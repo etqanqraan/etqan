@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#13422B" />
+<title>إتقان — متابعة الصلوات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+<link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
+<link rel="apple-touch-icon" sizes="512x512" href="assets/icon-512.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#13422B" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="إتقان" />
+<meta name="description" content="مؤسسة إتقان لتحفيظ القرآن الكريم — متابعة الصلوات والأذكار ودليل المؤسسة." />
+<meta property="og:title" content="مؤسسة إتقان لتحفيظ القرآن الكريم" />
+<meta property="og:description" content="متابعة الصلوات والأذكار ودليل المؤسسة." />
+<meta property="og:image" content="assets/hero.jpg" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --green: #13422B;
+    --green-2: #1C5C3C;
+    --green-soft: #E8F0EA;
+    --gold: #C5A059;
+    --gold-soft: #F4EBD8;
+    --cream: #F9F6EE;
+    --card: #FFFFFF;
+    --ink: #16241C;
+    --muted: #6E7C74;
+    --line: #E7E1D3;
+    --danger: #B3261E;
+    --ok: #1F7A4D;
+    --radius: 18px;
+    --shadow: 0 6px 18px rgba(19, 66, 43, .07);
+    --nav-h: 72px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  input, textarea, select { font-family: inherit; font-size: 15px; }
+  a { color: var(--green); }
+
+  /* ===== الهيكل ===== */
+  .shell { max-width: 520px; margin: 0 auto; min-height: 100vh; position: relative; }
+  @media (min-width: 600px) {
+    body { background: #EFEBE0; }
+    .shell { background: var(--cream); box-shadow: 0 0 40px rgba(19, 66, 43, .08); }
+  }
+
+  /* ===== شاشة الدخول ===== */
+  .login-wrap { min-height: 100vh; display: flex; flex-direction: column; padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
+  .login-hero { padding: 0 0 16px; }
+  .hero-banner { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: var(--shadow); background: #F9F6EE; }
+  .logo {
+    width: 84px; height: 84px; border-radius: 26px; margin: 0 auto 14px;
+    background: linear-gradient(150deg, var(--green), var(--green-2));
+    display: grid; place-items: center; color: var(--gold);
+    font-weight: 800; font-size: 26px; letter-spacing: 1px;
+    box-shadow: 0 10px 26px rgba(19, 66, 43, .22);
+    border: 2px solid rgba(197, 160, 89, .45);
+  }
+  .login-hero h1 { margin: 0; font-size: 23px; font-weight: 800; color: var(--green); }
+  .login-hero p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; border: 1px solid var(--line);
+  }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--green); margin-bottom: 6px; }
+  .input {
+    width: 100%; padding: 13px 14px; border-radius: 13px; border: 1.5px solid var(--line);
+    background: #FCFBF7; color: var(--ink); outline: none; transition: border-color .15s, background .15s;
+  }
+  .input:focus { border-color: var(--gold); background: #fff; }
+  .btn {
+    width: 100%; padding: 14px; border-radius: 13px; font-weight: 700; font-size: 15.5px;
+    background: linear-gradient(150deg, var(--green), var(--green-2)); color: #fff;
+    box-shadow: 0 8px 18px rgba(19, 66, 43, .18); transition: transform .08s, opacity .15s;
+  }
+  .btn:active { transform: scale(.985); }
+  .btn[disabled] { opacity: .6; box-shadow: none; }
+  .btn-gold { background: linear-gradient(150deg, var(--gold), #B08C46); box-shadow: 0 8px 18px rgba(197, 160, 89, .25); }
+  .btn-ghost { background: transparent; color: var(--green); border: 1.5px solid var(--line); box-shadow: none; }
+  .btn-danger { background: #FBEDEC; color: var(--danger); box-shadow: none; }
+  .alert {
+    margin-top: 12px; padding: 11px 13px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    background: #FBEDEC; color: var(--danger); border: 1px solid #F2D3D0;
+  }
+  .login-foot { margin-top: auto; text-align: center; color: var(--muted); font-size: 12px; padding-top: 22px; }
+
+  /* ===== الرأس ===== */
+  .app-header {
+    background: linear-gradient(150deg, var(--green), var(--green-2));
+    color: #fff; padding: 16px 18px 18px;
+    border-radius: 0 0 26px 26px; position: relative; overflow: hidden;
+  }
+  .app-header::after {
+    content: ""; position: absolute; inset: auto -40px -70px auto; width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(197, 160, 89, .28), transparent 68%);
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; z-index: 1; }
+  .brand { font-weight: 800; font-size: 17px; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
+  .brand-logo { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(197,160,89,.75); flex: 0 0 auto; }
+  .avatar-btn {
+    width: 40px; height: 40px; border-radius: 13px; background: rgba(255, 255, 255, .14);
+    border: 1.5px solid rgba(197, 160, 89, .6); color: #fff; font-weight: 700; display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+  .greet { margin-top: 11px; position: relative; z-index: 1; }
+  .greet .hi { font-size: 13px; color: rgba(255, 255, 255, .72); }
+  .greet .name { font-size: 20px; font-weight: 800; }
+  .greet .meta { font-size: 12.5px; color: rgba(255, 255, 255, .68); margin-top: 2px; }
+
+  /* ===== المحتوى ===== */
+  main { padding: 16px 16px calc(var(--nav-h) + 24px); }
+  .view { animation: fade .22s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .section-title { display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 10px; }
+  .section-title h2 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--green); }
+  .section-title .link { font-size: 12.5px; color: var(--gold); font-weight: 700; }
+  .muted { color: var(--muted); }
+  .tiny { font-size: 12px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat {
+    background: var(--card); border-radius: 16px; padding: 13px 10px; text-align: center;
+    border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+  .stat .num { font-size: 21px; font-weight: 800; color: var(--green); line-height: 1.2; }
+  .stat .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .stat.gold .num { color: var(--gold); }
+
+  .ring-card { display: flex; align-items: center; gap: 16px; }
+  .ring { position: relative; width: 92px; height: 92px; flex: 0 0 92px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .ring .val b { font-weight: 800; color: var(--green); font-size: 21px; }
+  .ring .val small { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+
+  .prayer-card {
+    background: var(--card); border-radius: 16px; padding: 13px 13px 11px; margin-bottom: 11px;
+    border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+  .prayer-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .prayer-name { font-weight: 800; color: var(--green); display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+  .prayer-name::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex: 0 0 auto; }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green); white-space: nowrap; flex: 0 0 auto; }
+  .pill.gold { background: var(--gold-soft); color: #8A6B2F; }
+  .pill.off { background: #F1EEE6; color: var(--muted); }
+  .states { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .state-btn {
+    padding: 9px 6px; border-radius: 11px; border: 1.5px solid var(--line); background: #FCFBF7;
+    font-size: 12.5px; font-weight: 700; color: var(--ink); text-align: center; transition: all .12s;
+  }
+  .state-btn small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 0; }
+  .state-btn.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .state-btn.on small { color: rgba(255, 255, 255, .72); }
+  .state-btn.on.zero { background: #6E7C74; border-color: #6E7C74; }
+
+  .sunnah-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #FCFBF7;
+    font-size: 12.5px; font-weight: 600; color: var(--ink); transition: all .12s;
+  }
+  .chip.on { background: var(--gold-soft); border-color: var(--gold); color: #7A5C24; }
+  .chip small { color: var(--muted); font-weight: 600; }
+  .chip.on small { color: #8A6B2F; }
+
+  .total-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--green-soft); border-radius: 14px; padding: 12px 14px; margin: 14px 0;
+    border: 1px solid #D9E6DC;
+  }
+  .total-bar .t { font-size: 13px; color: var(--green); font-weight: 700; }
+  .total-bar .v { font-size: 19px; font-weight: 800; color: var(--green); }
+
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; padding: 8px 15px; border-radius: 999px; background: var(--card);
+    border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; color: var(--muted);
+  }
+  .tab.on { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .dhikr-card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .dhikr-text { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+  .dhikr-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; gap: 10px; }
+  .counter {
+    display: flex; align-items: center; gap: 10px; background: var(--green-soft); border-radius: 12px; padding: 6px 8px;
+  }
+  .counter button { width: 30px; height: 30px; border-radius: 9px; background: #fff; color: var(--green); font-weight: 800; font-size: 16px; border: 1px solid #D9E6DC; }
+  .counter .c { font-weight: 800; color: var(--green); min-width: 46px; text-align: center; font-size: 13.5px; }
+  .counter.done { background: var(--gold-soft); }
+  .counter.done .c { color: #8A6B2F; }
+
+  .post-box { display: flex; flex-direction: column; gap: 10px; }
+  .post-box textarea { resize: none; min-height: 74px; }
+  .post { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .post-ava { width: 36px; height: 36px; border-radius: 11px; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .post-name { font-weight: 700; font-size: 13.5px; }
+  .post-meta { font-size: 11.5px; color: var(--muted); }
+  .post-text { font-size: 14.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+  .post-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .like-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); }
+  .like-btn.on { color: var(--danger); border-color: #F2D3D0; background: #FBEDEC; }
+
+  .lb-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
+  .lb-rank { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 12.5px; background: var(--green-soft); color: var(--green); }
+  .lb-rank.top { background: var(--gold-soft); color: #8A6B2F; }
+  .lb-name { font-weight: 700; font-size: 13.5px; }
+  .lb-pts { font-weight: 800; color: var(--gold); font-size: 14px; }
+
+  .list-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid var(--line); }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row .k { color: var(--muted); font-size: 13px; }
+  .list-row .v { font-weight: 700; font-size: 13.5px; }
+
+  /* ===== شريط التنقل ===== */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-around;
+    max-width: 520px; margin: 0 auto; backdrop-filter: blur(8px); z-index: 30;
+  }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: 11px; font-weight: 700; padding: 0; }
+  .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.on { color: var(--green); }
+  .nav-btn.on .nav-ico { background: var(--green-soft); }
+  .nav-ico { width: 40px; height: 26px; border-radius: 9px; display: grid; place-items: center; transition: background .15s; }
+
+  /* ===== تنبيهات ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--nav-h) + 18px); transform: translate(-50%, 14px);
+    background: var(--green); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    box-shadow: 0 10px 24px rgba(19, 66, 43, .28); opacity: 0; pointer-events: none; transition: all .22s; z-index: 60; max-width: 88vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { background: var(--danger); }
+  .sync-badge {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50;
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--gold-soft); color: #7A5C24; border: 1px solid var(--gold); box-shadow: var(--shadow);
+  }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 26px 10px; }
+
+  /* ===== صفحات مستقلة: طلب انضمام + دليل المؤسسة ===== */
+  .page { position: fixed; inset: 0; background: var(--cream); z-index: 45; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .page-head {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; color: #fff; background: linear-gradient(150deg, var(--green), var(--green-2));
+    border-radius: 0 0 22px 22px; box-shadow: 0 6px 18px rgba(19, 66, 43, .16);
+  }
+  .page-head h2 { margin: 0; font-size: 16px; font-weight: 800; flex: 1; }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(197, 160, 89, .55); color: #fff; font-size: 17px; font-weight: 700;
+    display: grid; place-items: center; flex: 0 0 auto;
+  }
+  .page-body { padding: 16px 16px calc(30px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; }
+
+  .seg { display: flex; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 5px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .seg button { flex: 1; padding: 10px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .seg button.on { background: var(--green); color: #fff; }
+
+  .q { margin-bottom: 16px; }
+  .q-title { display: block; font-size: 13.5px; font-weight: 700; color: var(--green); margin-bottom: 8px; }
+  .q-title .req { color: var(--danger); }
+  .q .hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    padding: 9px 13px; border-radius: 12px; border: 1.5px solid var(--line); background: #FCFBF7;
+    font-size: 12.5px; font-weight: 700; color: var(--ink); transition: all .12s;
+  }
+  .opt.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .scale button { padding: 10px 0; border-radius: 10px; border: 1.5px solid var(--line); background: #FCFBF7; font-weight: 700; font-size: 13px; color: var(--ink); }
+  .scale button.on { background: var(--green); color: #fff; border-color: var(--green); }
+  .consent { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; line-height: 1.7; color: var(--ink); margin: -2px 0 14px; }
+  .consent input { width: 18px; height: 18px; margin-top: 2px; accent-color: #13422B; flex: 0 0 auto; }
+  .file-row { display: flex; align-items: center; gap: 10px; }
+  .file-row .file-name { font-size: 12px; color: var(--muted); }
+  .form-err {
+    display: none; margin-bottom: 14px; padding: 11px 13px; border-radius: 12px;
+    background: #FBEDEC; color: var(--danger); border: 1px solid #F2D3D0; font-size: 13px; font-weight: 700;
+  }
+  .form-err.show { display: block; }
+
+  .success-card { text-align: center; padding: 30px 20px; }
+  .tick { width: 66px; height: 66px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 30px; margin: 0 auto 14px; }
+  .req-id { direction: ltr; font-size: 20px; font-weight: 800; color: var(--green); letter-spacing: 1px; margin: 6px 0 2px; }
+
+  .guide-search { position: relative; margin-bottom: 12px; }
+  .guide-search .input { padding-inline-start: 40px; }
+  .guide-search .ico { position: absolute; inset-inline-start: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; }
+  .cat-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .cat-chips::-webkit-scrollbar { display: none; }
+  .cat-chip { flex: 0 0 auto; padding: 7px 13px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .cat-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .topic { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin-bottom: 9px; box-shadow: var(--shadow); }
+  .topic h3 { margin: 0 0 4px; font-size: 14px; font-weight: 800; color: var(--green); }
+  .topic p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+  .topic .cat { font-size: 10.5px; color: var(--gold); font-weight: 800; }
+  .article h1 { font-size: 19px; margin: 0 0 6px; color: var(--green); line-height: 1.5; }
+  .article .meta { font-size: 11.5px; color: var(--gold); font-weight: 800; margin-bottom: 14px; }
+  .article p { font-size: 14.5px; line-height: 1.95; margin: 0 0 12px; color: var(--ink); }
+  .article ul { margin: 0 0 14px; padding-inline-start: 20px; }
+  .article li { font-size: 14px; line-height: 1.9; margin-bottom: 7px; }
+  .article h4 { font-size: 14.5px; color: var(--green); margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
+  .channels img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 15px; border: 1px solid var(--line); background: #fff; }
+  .login-links { display: flex; gap: 10px; margin-top: 14px; }
+  .login-links button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-inline-end: 5px; }
+  .login-links button {
+    flex: 1; padding: 12px 8px; border-radius: 13px; background: #fff; border: 1.5px solid var(--line);
+    font-size: 12.5px; font-weight: 700; color: var(--green); box-shadow: var(--shadow);
+  }
+
+  .skeleton { height: 74px; border-radius: 16px; background: linear-gradient(90deg, #F1EEE6, #FAF8F2, #F1EEE6); background-size: 200% 100%; animation: sk 1.2s infinite; margin-bottom: 10px; }
+  @keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ============ شاشة الدخول ============ -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-hero">
+      <img class="hero-banner" src="assets/hero.jpg" alt="مؤسسة إتقان لتحفيظ القرآن الكريم — معًا نحو الإتقان" width="1100" height="458" />
+    </div>
+
+    <div class="card">
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="loginId">الرقم المؤسسي أو البريد أو الهاتف</label>
+          <input id="loginId" class="input" type="text" inputmode="text" autocomplete="username" placeholder="مثال: 1001" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">كلمة المرور</label>
+          <input id="loginPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <button id="loginBtn" class="btn" type="submit">دخول</button>
+      </form>
+      <div id="loginError" class="alert hidden"></div>
+    </div>
+
+
+    <div class="login-links">
+      <button type="button" onclick="openApply()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.4v13.2"/><path d="M5.2 18.6h13.6"/><path d="M16.4 3.2a2 2 0 0 1 2.8 2.8l-6.4 6.4-3.4.6.6-3.4z"/></svg>قدّم طلب انضمام</button>
+      <button type="button" onclick="openGuide()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 5.4A2 2 0 0 1 6.6 3.4H19v15.2H6.6a2 2 0 0 0-2 2z"/><path d="M4.6 20.6a2 2 0 0 1 2-2H19"/><path d="M8.8 7.6h6.4"/></svg>دليل المؤسسة</button>
+    </div>
+
+    <div class="login-foot">الدخول متاح للحسابات المعتمدة من إدارة المؤسسة</div>
+  </div>
+
+  <!-- ============ التطبيق ============ -->
+  <div id="appView" class="hidden">
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand"><img class="brand-logo" src="assets/logo-round.png" alt="" width="30" height="30" /> إتقان</div>
+        <button class="avatar-btn" id="avatarBtn" type="button" onclick="go('account')"><span id="avatarText">إ</span></button>
+      </div>
+      <div class="greet">
+        <div class="hi" id="greetHi">أهلاً بك</div>
+        <div class="name" id="greetName">—</div>
+        <div class="meta" id="greetMeta">—</div>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-home" class="view"></section>
+      <section id="view-prayers" class="view hidden"></section>
+      <section id="view-adhkar" class="view hidden"></section>
+      <section id="view-community" class="view hidden"></section>
+      <section id="view-account" class="view hidden"></section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn on" data-nav="home" type="button" onclick="go('home')">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M10 20v-5h4v5"/></svg></span>
+        الرئيسية
+      </button>
+      <button class="nav-btn" data-nav="prayers" type="button" onclick="go('prayers')">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3.5 20.5v-8.4L12 5.2l8.5 6.9v8.4"/><path d="M9.6 20.5v-3.6a2.4 2.4 0 0 1 4.8 0v3.6"/><path d="M12 2.4v2.2"/><path d="M10.6 2.4h2.8"/></svg></span>
+        الصلوات
+      </button>
+      <button class="nav-btn" data-nav="adhkar" type="button" onclick="go('adhkar')">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/><path d="M8.6 7.6h7.6"/></svg></span>
+        الأذكار
+      </button>
+      <button class="nav-btn" data-nav="community" type="button" onclick="go('community')">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/></svg></span>
+        المجتمع
+      </button>
+      <button class="nav-btn" data-nav="account" type="button" onclick="go('account')">
+        <span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c0-3.6 3.2-6 7.2-6s7.2 2.4 7.2 6"/></svg></span>
+        حسابي
+      </button>
+    </nav>
+  </div>
+
+
+  <!-- ============ طلب انضمام ============ -->
+  <div id="applyView" class="page hidden">
+    <div class="page-head">
+      <button class="back-btn" type="button" onclick="closeApply()" aria-label="رجوع">→</button>
+      <h2>طلب انضمام</h2>
+    </div>
+    <div class="page-body" id="applyBody"></div>
+  </div>
+
+  <!-- ============ دليل المؤسسة ============ -->
+  <div id="guideView" class="page hidden">
+    <div class="page-head">
+      <button class="back-btn" type="button" onclick="guideBack()" aria-label="رجوع">→</button>
+      <h2 id="guideTitle">دليل المؤسسة</h2>
+    </div>
+    <div class="page-body" id="guideBody"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="syncBadge" class="sync-badge hidden"></div>
+</div>
+<script>
+/* محتوى دليل المؤسسة — مأخوذ حرفيًا من ملف «الدليل الشامل لمؤسسة إتقان» (Word) */
+const GUIDE_DOC = {"sections":[{"title":"كلمة إتقان","blocks":[{"t":"p","text":"بسم الله الرحمن الرحيم"},{"t":"p","text":"الحمد لله الذي أنزل القرآن هدىً ورحمة، وجعله نورًا للقلوب، والصلاة والسلام على سيدنا محمد ﷺ، خير من علَّم كتاب الله وبلَّغه."},{"t":"p","text":"مرحبًا بكم في مؤسسة إتقان القرآن الكريم، حيث نؤمن أن تعليم القرآن الكريم لا يقتصر على الحفظ أو التلاوة فحسب، بل يقوم على التعلم الصحيح، والمراجعة المستمرة، والمتابعة الدقيقة، والصبر، والاستمرار حتى يبلغ الطالب قدرًا من الإتقان يليق بكتاب الله تعالى."},{"t":"p","text":"جاءت إتقان لتكون بيئة قرآنية تعليمية مجانية وغير ربحية، متاحة للمسلمين من جميع أنحاء العالم، وعن بُعد، مع الحرص على أن تكون الحلقة الإلكترونية قريبة قدر الإمكان من روح الحلقة المباشرة؛ فنستمع إلى الطالب، ونرى أداءه عند الحاجة، ونتابع أخطاءه وتقدمه، ونبني له خطة تناسب قدرته واحتياجه."},{"t":"p","text":"ونؤمن أن الطلاب ليسوا سواء؛ لذلك لا نفرض طريقًا واحدًا على الجميع، بل يبدأ الطالب باختبار يحدد مستواه واحتياجه، ثم يعمل معلمه على بناء خطة تعليمية مناسبة له، قابلة للتعديل كلما تغيرت قدرته أو تقدمه."},{"t":"p","text":"وفي إتقان نولي الإتقان عناية خاصة؛ فالحفظ عندنا ليس سباقًا إلى عدد الأجزاء، والتلاوة ليست مجرد قراءة، وإنما رحلة متكاملة من التعلم، والتطبيق، والمراجعة، والاختبار، والتقويم، ثم البناء على ما تحقق."},{"t":"p","text":"ونعتز بما يقدمه معلمونا ومشرفونا من جهد تطوعي، وبما يحمله بعضهم من إجازات وأسانيد متصلة في القراءات والروايات المختلفة، سائلين الله أن يبارك في جهودهم وينفع بهم."},{"t":"p","text":"كما نؤمن أن نجاح المؤسسة لا يكون بالمعلمين والإدارة وحدهم؛ فالطالب شريك في رحلته، وولي الأمر شريك في متابعة أبنائه، وكل ملاحظة أو اقتراح بنّاء يمكن أن يسهم في تطوير تجربتنا."},{"t":"p","text":"نسأل الله أن يجعل القرآن ربيع قلوبنا، ونور صدورنا، وأن يرزقنا الإخلاص في تعليمه وتعلمه، وأن يجعلنا وإياكم من أهل القرآن وخاصته."}],"id":"s1"},{"title":"من نحن؟، رؤيتنا ورسالتنا وقيمنا","blocks":[{"t":"p","text":"مؤسسة إتقان القرآن الكريم مؤسسة قرآنية تعليمية غير ربحية ومجانية بالكامل، تعمل عبر الإنترنت، وتسعى إلى تعليم القرآن الكريم وتثبيته وإتقانه من خلال بيئة تعليمية منظمة ومرنة، تجمع بين التعليم الفردي والمتابعة المستمرة والاختبارات والتقويم."},{"t":"p","text":"تستهدف المؤسسة المسلمين في جميع أنحاء العالم، وتستقبل مختلف الفئات العمرية والمستويات، ولا تشترط حدًا أدنى من المستوى في التلاوة أو الحفظ؛ إذ يُقيَّم الطالب عند الالتحاق، ثم يُوجَّه إلى المسار والخطة المناسبين له."},{"t":"p","text":"وتعمل إتقان حاليًا من خلال مسارين أساسيين:- مسار الحفظ الغيبي.- مسار تعلم التلاوة والتجويد."},{"t":"p","text":"كما تعمل المؤسسة على تطوير أقسام وبرامج تعليمية أخرى، وسيتم الإعلان عنها عبر صفحاتها الرسمية عند جاهزيتها."},{"t":"sub","title":"رؤيتنا","body":"أن تكون إتقان بيئة قرآنية إلكترونية موثوقة، تجمع بين جودة التعليم، ودقة المتابعة، ومرونة الخطة، حتى يصل الطالب إلى أعلى مستوى ممكن من الإتقان بإذن الله."},{"t":"sub","title":"رسالتنا","body":"توفير تعليم قرآني مجاني ومنظم للمسلمين في جميع أنحاء العالم، من خلال معلمين ومشرفين مؤهلين، وخطط تعليمية فردية، ومتابعة دقيقة، واختبارات تقيس حقيقة تقدم الطالب، مع الاستفادة من التقنية في خدمة كتاب الله تعالى."}],"id":"s2"},{"title":"قيمنا","blocks":[{"t":"ul","items":["الإخلاص","الإتقان","الأمانة","الرحمة","الصبر","احترام الطالب","مراعاة الفروق الفردية","الاستمرارية","الدقة في المتابعة والتقييم","التعاون","المسؤولية","والمحافظة على خصوصية الطلاب."]}],"id":"s3"},{"title":"ماذا تقدم إتقان؟","blocks":[{"t":"p","text":"تقدم المؤسسة حاليًا:"},{"t":"p","text":"أولًا: مسار الحفظ الغيبي — للطلاب الراغبين في حفظ القرآن الكريم وتثبيته ومراجعته وفق خطة فردية."},{"t":"p","text":"ثانيًا: مسار تعلم التلاوة والتجويد — لمن يريد تعلم القراءة الصحيحة وتحسين التلاوة والتجويد، سواء كان قادرًا على القراءة من المصحف أو يحتاج إلى البدء من الأساسيات."},{"t":"p","text":"وتشمل المتابعة التعليمية، بحسب المسار:"},{"t":"ul","items":["الحضور والغياب","الأخطاء","الدرجات","مقدار الحفظ","المراجعة","الاختبارات","الملاحظات","التقارير الدورية","السجل التعليمي."]},{"t":"p","text":"فلسفة إتقان في التعليم"},{"t":"p","text":"تؤمن المؤسسة أن الطلاب ليسوا سواء. لذلك لا تعتمد إتقان على خطة واحدة جامدة للجميع."},{"t":"p","text":"رحلة الطالب تقوم على: اختبار وتقييم - تحديد المسار - خطة فردية - تعليم ومتابعة - مراجعة - اختبار - تقويم - تطوير الخطة."},{"t":"p","text":"يحدد المعلم مقدار الجديد والمراجعة بما يناسب قدرة الطالب وثبات حفظه وظروفه."},{"t":"p","text":"الغاية ليست أن يحفظ الطالب أكثر، وإنما أن يحفظ ويتقن ويثبت ما حفظه."}],"id":"s4"},{"title":"رحلة الطالب في مؤسسة إتقان","blocks":[{"t":"p","text":"1. التسجيل.2. اختبار تحديد المستوى.3. تحديد المسار.4. إلحاق الطالب بالحلقة.5. إعداد الخطة.6. التعليم والمتابعة.7. الاختبارات.8. الشهادات والإنجازات."}],"id":"s5"},{"title":"شروط القبول واختبار تحديد المستوى","blocks":[{"t":"p","text":"تستقبل المؤسسة المسلمين من مختلف أنحاء العالم ومن مختلف الفئات العمرية، ولا تشترط حدًا أدنى من القدرة على القراءة أو الحفظ."},{"t":"p","text":"يمكن لمن لا يستطيع القراءة من المصحف أن يبدأ من أساسيات القراءة والتهجي في المسار المناسب."},{"t":"p","text":"يخضع الطالب عند التسجيل لاختبار تحديد مستوى يهدف إلى معرفة مستوى التلاوة، ومستوى الحفظ إن وجد، وطبيعة الأخطاء، والاحتياج التعليمي، والمسار الأنسب له. وبناءً على النتيجة يحدد المشرف الطريق الأنسب."}],"id":"s6"},{"title":"مسار الحفظ الغيبي","blocks":[{"t":"p","text":"يهدف المسار إلى بناء حفظ متين ومستقر، وليس مجرد جمع أكبر عدد من الصفحات."},{"t":"p","text":"يعتمد على الجديد، والمراجعة القريبة، والمراجعة البعيدة. ولا يوجد مقدار موحد للمراجعة؛ بل يحدده المعلم وفق حالة الطالب."}],"id":"s7"},{"title":"الخطة الفردية في الحفظ","blocks":[{"t":"p","text":"يضع المعلم للطالب خطة من أول يوم، ويمكن تعديلها إذا تبين أن الطالب غير قادر على المقدار المحدد، أو قادر على مقدار أكبر، أو يحتاج إلى زيادة المراجعة، أو طرأت ظروف تستدعي تعديل الخطة."}],"id":"s8"},{"title":"إتمام الجزء واختباره . تكرار اختبار الجزء","blocks":[{"t":"p","text":"عند إتمام الطالب حفظ جزء كامل، يسمعه كاملًا على شيخه في جلسة واحدة."},{"t":"p","text":"رصيد الأخطاء المسموح به خمسة أخطاء، ويُحتسب التنبيهان خطأً واحدًا."},{"t":"p","text":"إذا تجاوز الطالب الرصيد المسموح به فلا يجتاز الاختبار، ويعاد في موعد آخر."}],"id":"s9"},{"title":"تكرار اختبار الجزء","blocks":[{"t":"p","text":"إذا تكرر عدم اجتياز اختبار الجزء ثلاث مرات، ينتقل الطالب إلى مراجعة أكثر تفصيلًا للجزء. ويحدد المعلم طريقة التقسيم: صفحة صفحة، أو صفحتين صفحتين، أو أكثر، حسب حالة الطالب، ثم يعود إلى الاختبار."}],"id":"s10"},{"title":"اختبار المرحلة — كل خمسة أجزاء","blocks":[{"t":"p","text":"عند إتمام خمسة أجزاء يخضع الطالب لاختبار تراكمي دقيق وموسع. يركز على المتشابهات، ومواضع الأخطاء السابقة، والمواضع التي ظهر فيها ضعف، ومدى ثبات الحفظ. لا يوجد عدد أخطاء ثابت معلن للنجاح أو الرسوب، ويعود التقويم النهائي إلى المختبر."}],"id":"s11"},{"title":"شهادات الحفظ","blocks":[{"t":"p","text":"كل جزء يجتازه الطالب بنجاح له شهادة خاصة، وكل مرحلة من خمسة أجزاء لها شهادة خاصة. وعند إتمام القرآن كاملًا واجتياز الاختبار الختامي يحصل الطالب على شهادة ختم وحفظ القرآن الكريم."}],"id":"s12"},{"title":"الاختبار الختامي لحفظ القرآن الكريم","blocks":[{"t":"p","text":"عند إتمام حفظ القرآن الكريم كاملًا يخضع الطالب لاختبار ختامي شامل للمصحف كاملًا، طويل وموسع ودقيق، يهدف إلى التحقق من ثبات الحفظ ودقة الاستحضار وضبط المتشابهات والمواضع السابقة للخطأ وسلامة الأداء. بعد اجتيازه يحصل على شهادة الختم، ويمكنه إن كان مهيأً الانتقال إلى مسار الإجازة."}],"id":"s13"},{"title":"مسار تعلم التلاوة والتجويد","blocks":[{"t":"p","text":"يستقبل المسار مختلف المستويات، بما في ذلك من يحتاج إلى تعلم القراءة والتهجي. قد تشمل الخطة تعليم القراءة، التهجي، مخارج وصفات الحروف، أحكام التجويد، التطبيق العملي، تحسين الأداء، ومعالجة الأخطاء الفردية."}],"id":"s14"},{"title":"اختبارات التلاوة والتجويد","blocks":[{"t":"p","text":"يخضع الطالب لاختبار خاص بكل جزء. يكون الاختبار عمليًا ويقيس تطبيق ما تعلمه أثناء التلاوة. لا يوجد عدد أخطاء ثابت معلن، ويكون المختبر مسؤولًا عن التقييم النهائي. ويحصل الطالب على شهادة عند اجتياز الجزء."}],"id":"s15"},{"title":"الحلقات الإلكترونية . وتنظيم أدوار التسميع","blocks":[{"t":"p","text":"تعمل إتقان بنظام الحلقات الإلكترونية مع الحرص على جعل التجربة قريبة من الحلقة المباشرة. مدة الحلقة غالبًا ساعتان، ولا يشترط حضور الطالب الساعتين كاملتين. لا يتجاوز عدد الطلاب في الحلقة 15 طالبًا."}],"id":"s16"},{"title":"تنظيم أدوار التسميع","blocks":[{"t":"p","text":"يرسل الطلاب في مجموعة Telegram ما يفيد استعدادهم للتسميع، ثم ينظم المعلم الأدوار ويعطي كل طالب دورًا محددًا مرقمًا. وإذا لم يكن الطالب مستعدًا عند دوره يمكن للمعلم تأجيله مؤقتًا بحيث ينتظر طالبًا أو طالبين وفق تقديره."}],"id":"s17"},{"title":"وسائل التواصل والتسميع","blocks":[{"t":"p","text":"التواصل يكون عبر Telegram، والتسميع إما عبر محادثة Telegram أو Google Meet بحسب تنظيم الحلقة."}],"id":"s18"},{"title":"مواعيد الحلقات","blocks":[{"t":"p","text":"يعتمد توقيت مكة المكرمة مرجعًا للمواعيد. ويمكن تغيير موعد الحلقة بالتنسيق بين الطلاب والمعلمين والمشرفين والإدارة."}],"id":"s19"},{"title":"الحضور والغياب","blocks":[{"t":"p","text":"يسجل الحضور والغياب بعذر أو بدون عذر. يقدم الطالب عذره للمعلم."},{"t":"p","text":"ثلاثة أيام غياب متتالية = إنذار.ثلاثة إنذارات في الشهر الواحد = حذف."},{"t":"p","text":"تسعى إتقان إلى التيسير ومراعاة ظروف الطلاب قدر الإمكان."}],"id":"s20"},{"title":"العودة بعد الحذف","blocks":[{"t":"p","text":"يمكن للطالب المحذوف التقديم مرة أخرى، ويدخل مجموعة خاصة يكون له فيها أولوية الانضمام مرة أخرى. وإذا طالت مدة الانقطاع يعاد تقييمه وفق تقدير المشرف."}],"id":"s21"},{"title":"التجميد المؤقت للملف","blocks":[{"t":"p","text":"يمكن اعتماد التجميد المؤقت كإجراء تنظيمي للظروف المؤقتة. خلاله لا يحسب الطالب غائبًا، وتتوقف المتابعة التعليمية مؤقتًا، ويحفظ ملفه وسجله وخطته. عند العودة تراجع حالته وقد يعاد تقييمه إذا اقتضى الأمر."}],"id":"s22"},{"title":"دور المعلم . ميثاق معلم إتقان","blocks":[{"t":"p","text":"المعلم محور الرحلة التعليمية: يحدد المستوى بالتعاون مع المشرف، يضع الخطة، يحدد الجديد والمراجعة، يتابع الحفظ والتلاوة، يسجل الأخطاء والدرجات والحضور، يجري الاختبارات، يقدم الملاحظات، ويعد التقارير الدورية."}],"id":"s23"},{"title":"ميثاق معلم إتقان","blocks":[{"t":"p","text":"يلتزم المعلم بالرحمة والصبر، احترام الطالب، عدم السخرية أو الإحراج، مراعاة الفروق الفردية، الأمانة في تسجيل الدرجات والأخطاء، الدقة، عدم التمييز، الخصوصية، التشجيع، والتعاون مع ولي الأمر عند الحاجة."}],"id":"s24"},{"title":"دور المشرفين والإدارة","blocks":[{"t":"p","text":"تعمل المؤسسة من خلال المعلمين والمشرفين والجهات التنظيمية والإدارية ومجلس الإدارة. يتابع المشرفون الطلاب والمعلمين في نطاق اختصاصهم، ويساعدون في حل المشكلات ومتابعة سير العملية. أما التفاصيل الداخلية الدقيقة فتخضع للوائح المؤسسة الداخلية."}],"id":"s25"},{"title":"ولي الأمر","blocks":[{"t":"p","text":"تولي إتقان اهتمامًا خاصًا بولي الأمر، خصوصًا مع الصغار. يمكنه التواصل مع المعلم أو المشرف لمعرفة مستوى أبنائه. وتعمل المؤسسة على تطوير حساب مستقل لولي الأمر. التعاون مع المعلم يساعد في الالتزام بالمواعيد ومتابعة الخطة وتشجيع الطالب."}],"id":"s26"},{"title":"المتابعة والتقارير","blocks":[{"t":"p","text":"يشمل سجل الطالب الأخطاء والدرجات والاختبارات ومقدار الحفظ والتسميع اليومي والحضور والغياب والملاحظات والتقدم والشهادات والإنجازات. ويمكنه استخراج تقرير عن رحلته منذ دخوله بحسب ما يتيحه النظام."}],"id":"s27"},{"title":"التقارير الدورية للمعلمين","blocks":[{"t":"p","text":"يصدر المعلم تقارير كل 15 يومًا، وشهرية، وكل 3 أشهر، وكل 6 أشهر، وتتضمن بحسب النظام أيام الحضور والغياب، متوسط الدرجات، عدد الصفحات المسمعة، مستوى الطالب وملاحظات المتابعة."}],"id":"s28"},{"title":"المنصة الإلكترونية","blocks":[{"t":"p","text":"تتيح المنصة للطالب متابعة أخطائه ودرجاته واختباراته ومقدار حفظه وتقدمه وتقاريره وشهاداته وسجله التعليمي، مع التركيز على مراجعة الأخطاء وتحسين المستوى."}],"id":"s29"},{"title":"الخصوصية وحماية بيانات الطلاب","blocks":[{"t":"p","text":"تحرص المؤسسة على التعامل مع البيانات الشخصية والتعليمية والدرجات والأخطاء والحضور والتقارير والتسجيلات عند وجودها بمسؤولية. يرى الطالب بياناته، ويرى المعلم بيانات طلابه، والمشرف ما يلزمه في نطاق إشرافه، وللإدارة صلاحيات أوسع بحسب مسؤولياتها. الوصول يكون بقدر الحاجة."}],"id":"s30"},{"title":"تسجيل جلسات التسميع","blocks":[{"t":"p","text":"الأصل أن التسميع مباشر، وقد يتم تسجيل بعض الجلسات أحيانًا عند الحاجة، وليس ذلك إلزاميًا في كل جلسة. ويجب التعامل مع التسجيلات كمادة خاصة وعدم مشاركتها أو استخدامها خارج الغرض المصرح به."}],"id":"s31"},{"title":"آداب الحلقة","blocks":[{"t":"ul","items":["إخلاص النية","تعظيم القرآن","احترام المعلم والزملاء","عدم المقاطعة","الالتزام بالدور","الاستعداد","المحافظة على الهدوء","عدم إرسال محتوى غير متعلق بالحَلَقة","احترام الخصوصية","وعدم تسجيل أو مشاركة الجلسات دون إذن."]}],"id":"s32"},{"title":"صوت الطالب — الشكاوى والمقترحات","blocks":[{"t":"p","text":"تستقبل المؤسسة الشكاوى والمقترحات والملاحظات وطلبات المساعدة والأفكار التطويرية عبر نموذج إلكتروني يمكن أن يسمح بعدم الإفصاح عن الاسم. تعامل المشاركات بسرية واحترام قدر الإمكان، ولا ينبغي أن يؤثر تقديم الشكوى أو الاقتراح سلبًا على معاملة الطالب أو تقييمه."}],"id":"s33"},{"title":"تقييم تجربة الطالب","blocks":[{"t":"p","text":"يمكن استخدام استبيانات مستقلة لتقييم تجربة الطالب مع الحلقة والمعلم ووسائل التواصل والنظام الإلكتروني والخدمات التعليمية، بهدف التطوير لا التأثير على درجات الطالب."}],"id":"s34"},{"title":"الشهادات والإنجازات","blocks":[{"t":"p","text":"تشمل شهادات الأجزاء، وشهادات المراحل، وشهادة ختم وحفظ القرآن الكريم بعد اجتياز الاختبار الختامي الشامل. تحمل الشهادات هوية المؤسسة وتصميمًا رسميًا موحدًا."}],"id":"s35"},{"title":"الإجازة","blocks":[{"t":"p","text":"الإجازة ليست تلقائية بعد الختم. بعد شهادة الختم يمكن أن يكون الطالب مؤهلًا مستقبلًا للانتقال إلى مسار الإجازة إذا كان مستعدًا علميًا وتعليميًا. المسار غير مفعل عمليًا حاليًا."}],"id":"s36"},{"title":"مجانية المؤسسة","blocks":[{"t":"p","text":"إتقان مؤسسة غير ربحية وجميع خدماتها التعليمية الحالية مجانية بالكامل. لا توجد حاليًا رسوم على الطلاب ولا خطط معلنة لفرض رسوم. المعلمون متطوعون، ولا يوجد حاليًا مصدر تمويل محدد للمؤسسة."}],"id":"s37"},{"title":"الانضمام إلى فريق إتقان","blocks":[{"t":"p","text":"تحتاج المؤسسة إلى متطوعين مؤهلين بحسب احتياجاتها في التعليم والإشراف والإدارة والتنظيم والتقنية والبرمجة والتصميم والترجمة وصناعة المحتوى وغيرها. يكون الانضمام وفق الاحتياج والمؤهلات والإجراءات المعتمدة."}],"id":"s38"},{"title":"الخدمات قيد التطوير","blocks":[{"t":"p","text":"يجري تطوير قسم الدروس والمحاضرات، وحساب ولي الأمر، وخدمات وأنظمة إلكترونية إضافية، والتوسع في اللغات والخدمات. لا تعد هذه الخدمات متاحة قبل الإعلان الرسمي عنها."}],"id":"s39"},{"title":"اللغات","blocks":[{"t":"p","text":"العربية هي اللغة الأساسية حاليًا. توجد خطط لاستقبال الإنجليزية، ويمكن التوسع إلى لغات أخرى مستقبلًا بحسب احتياجات المؤسسة وإمكاناتها."}],"id":"s40"},{"title":"لماذا إتقان؟","blocks":[{"t":"p","text":"لأن الطالب لا يعامل كرقم، ولأن الخطة فردية، ولأن الإتقان أهم من السرعة، ولأن المراجعة جزء أساسي من الحفظ، ولأن الاختبار جزء من التعليم، ولأن التقنية في خدمة القرآن، ولأن المؤسسة مجانية، ولأن المتابعة دقيقة."}],"id":"s41"},{"title":"الأسئلة الشائعة","blocks":[{"t":"p","text":"هل كل برامج إتقان مجانية؟ نعم.هل إتقان أونلاين؟ نعم.هل يمكن لأي مسلم من أي دولة الانضمام؟ نعم.هل يشترط مستوى معين؟ لا.هل توجد خطة موحدة؟ لا.هل يجب حضور الساعتين؟ لا.كيف يتم التسميع؟ Telegram أو Google Meet بحسب الحلقة.ماذا يحدث عند الغياب؟ يطبق نظام الغياب بعذر وبدون عذر.هل يمكن العودة بعد الحذف؟ نعم.هل يوجد اختبار لكل جزء؟ نعم.هل توجد مرحلة كل خمسة أجزاء؟ نعم في مسار الحفظ.هل يوجد اختبار ختم؟ نعم، اختبار شامل للمصحف كاملًا.هل الختم يعني الإجازة؟ لا.هل يمكن تقديم شكوى؟ نعم.هل يمكن التطوع؟ نعم"}],"id":"s42"},{"title":"كلمة ختامية","blocks":[{"t":"p","text":"رحلة القرآن ليست سباقًا مع الآخرين. قد يبدأ طالب من أول المصحف، وقد يبدأ آخر من منتصف الطريق، وقد يحتاج أحدهما إلى وقت أطول من الآخر. المهم أن يخرج الطالب من رحلته وقد أصبح أثبت حفظًا، وأصح تلاوة، وأقوى صلة بكتاب الله، وأكثر قدرة على الاستمرار."},{"t":"p","text":"في مؤسسة إتقان نريد أن تكون التقنية والخطة والاختبار والتقارير وسائل، أما الغاية فهي كتاب الله وإتقانه والعمل به."},{"t":"p","text":"نسأل الله أن يبارك في كل معلم ومشرف ومتطوع وطالب وولي أمر، وأن يجعل هذا العمل خالصًا لوجهه الكريم، وأن ينفع به المسلمين في كل مكان."}],"id":"s43"}]};
+</script>
+<script>
+/* ==========================================================================
+   إتقان — تطبيق متابعة الصلوات (نسخة جديدة، ملف واحد)
+   الباك: Apps Script موحّد — كل الطلبات بالتوكن، والرد { ok, data } / { ok, error }
+   ========================================================================== */
+
+const API_URL = "https://script.google.com/macros/s/AKfycbz_qLh5wKXeEn-HW3nlsYoBnd1VWL5UdQ_svsxTQktMOCwRu_ROx5FykK5B6NROq0Jc/exec";
+
+const STORE = {
+  token: "itqan_token",
+  user: "itqan_user",
+  cache: "itqan_cache",
+  queue: "itqan_queue",
+  adhkar: "itqan_adhkar_",
+  posts: "itqan_posts"
+};
+
+const PRAYERS = [
+  { key: "fajr", label: "الفجر", ico: "🌄" },
+  { key: "dhuhr", label: "الظهر", ico: "☀️" },
+  { key: "asr", label: "العصر", ico: "🌤️" },
+  { key: "maghrib", label: "المغرب", ico: "🌇" },
+  { key: "isha", label: "العشاء", ico: "🌙" }
+];
+
+/* أربع حالات لكل صلاة — النقاط على نفس مقياس التطبيق القديم */
+const STATES = [
+  { key: "jamaa", label: "في جماعة", pts: 35 },
+  { key: "ontime", label: "في وقتها", pts: 25 },
+  { key: "late", label: "متأخرة", pts: 10 },
+  { key: "none", label: "لم يصلِّ", pts: 0 }
+];
+
+const SUNNAHS = [
+  { id: "سنة الفجر", pts: 10 },
+  { id: "الظهر القبلية", pts: 5 },
+  { id: "الظهر البعدية", pts: 5 },
+  { id: "المغرب البعدية", pts: 5 },
+  { id: "العشاء البعدية", pts: 5 },
+  { id: "الضحى", pts: 10 },
+  { id: "الوتر / قيام الليل", pts: 10 }
+];
+
+const ROLE_LABELS = {
+  admin: "المدير العام", supervisor: "مشرف", teacher: "معلم",
+  tester: "لجنة الاختبارات", followup: "مسؤول المتابعة", student: "طالب"
+};
+
+const state = {
+  token: "",
+  user: null,
+  record: null,
+  history: [],
+  summary: null,
+  leaderboard: [],
+  posts: [],
+  adhkar: [],
+  adhkarCat: "",
+  adhkarCounts: {},
+  adhkarLogged: [],
+  queue: [],
+  view: "home",
+  busy: false,
+  draft: {}      // اختيارات اليوم قبل الحفظ: {fajr:{status,pts}, ...} + sunnahs[]
+};
+
+/* ------------------------------- أدوات ------------------------------- */
+
+function $(sel) { return document.querySelector(sel); }
+function el(id) { return document.getElementById(id); }
+
+function esc(v) {
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+let toastTimer = null;
+function toast(msg, type) {
+  const t = el("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (type === "err" ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = "toast"; }, 2600);
+}
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function todayISO(d) {
+  const x = d || new Date();
+  return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate());
+}
+
+const AR_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+function prettyDate(iso) {
+  if (!iso) return "";
+  const p = String(iso).split("-");
+  if (p.length !== 3) return iso;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return AR_DAYS[d.getDay()] + " " + Number(p[2]) + " " + AR_MONTHS[Number(p[1]) - 1];
+}
+
+function roleText(roles) {
+  const list = Array.isArray(roles) ? roles : String(roles || "").split(",").filter(Boolean);
+  const out = [];
+  list.forEach(function (r) {
+    const k = String(r).trim();
+    if (!k) return;
+    const label = ROLE_LABELS[k] || k;
+    if (out.indexOf(label) === -1) out.push(label);
+  });
+  return out.join(" • ") || "—";
+}
+
+function initials(name) {
+  const n = String(name || "").trim();
+  return n ? n.charAt(0) : "إ";
+}
+
+/* ------------------------------ التخزين ------------------------------ */
+
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* مساحة ممتلئة */ }
+}
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch (e) { return fallback; }
+}
+function drop(key) { try { localStorage.removeItem(key); } catch (e) { /* تجاهل */ } }
+
+function persistSession() {
+  save(STORE.token, state.token);
+  save(STORE.user, state.user);
+  save(STORE.cache, {
+    date: todayISO(),
+    record: state.record,
+    history: state.history,
+    summary: state.summary
+  });
+}
+
+function clearSession() {
+  drop(STORE.token);
+  drop(STORE.user);
+  drop(STORE.cache);
+  state.token = "";
+  state.user = null;
+  state.record = null;
+  state.history = [];
+  state.summary = null;
+  state.draft = {};
+}
+
+/* ------------------------------- الـ API ------------------------------ */
+
+async function api(action, payload) {
+  const body = Object.assign({}, payload || {});
+  body.action = action;
+  if (state.token) body.token = state.token;
+
+  let res = null;
+  try {
+    res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    throw { code: "NETWORK", message: "تعذر الاتصال بالخادم. تأكد من الإنترنت وجرّب تاني." };
+  }
+
+  let json = null;
+  try { json = await res.json(); } catch (e) {
+    throw { code: "BAD_RESPONSE", message: "تعذر قراءة رد الخادم. جرّب تاني." };
+  }
+
+  if (json && json.ok === true) return json.data === undefined ? null : json.data;
+
+  const err = (json && json.error) || {};
+  const code = err.code || "ERROR";
+
+  if ((code === "UNAUTHORIZED" || code === "FORBIDDEN") && action !== "login") {
+    if (code === "UNAUTHORIZED") { hardLogout("انتهت الجلسة. سجّل الدخول من جديد."); }
+  }
+  throw { code: code, message: err.message || "حدث خطأ غير متوقع." };
+}
+
+/* ------------------------------ الدخول ------------------------------ */
+
+function showLogin() {
+  el("appView").classList.add("hidden");
+  el("loginView").classList.remove("hidden");
+  el("loginError").classList.add("hidden");
+}
+
+function enterApp() {
+  el("loginView").classList.add("hidden");
+  el("appView").classList.remove("hidden");
+  paintHeader();
+  go(state.view || "home");
+  refreshLeaderboard();
+  loadAdhkar();
+  loadPosts();
+}
+
+function paintHeader() {
+  const u = state.user || {};
+  el("greetName").textContent = u.name || "—";
+  el("greetMeta").textContent = (roleText(u.roles) + (u.student_code ? " • رقم " + u.student_code : ""));
+  el("greetHi").textContent = greetingWord();
+  const ava = el("avatarBtn");
+  ava.innerHTML = u.avatar
+    ? '<img src="' + esc(u.avatar) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'' + esc(initials(u.name)) + '\'))" />'
+    : '<span>' + esc(initials(u.name)) + "</span>";
+}
+
+function greetingWord() {
+  const h = new Date().getHours();
+  if (h < 12) return "صباح الخير";
+  if (h < 17) return "نهارك سعيد";
+  return "مساء الخير";
+}
+
+function hardLogout(message) {
+  clearSession();
+  state.posts = [];
+  state.adhkar = [];
+  state.leaderboard = [];
+  showLogin();
+  if (message) toast(message, "err");
+}
+
+async function doLogin(ev) {
+  if (ev) ev.preventDefault();
+  const id = el("loginId").value.trim();
+  const pass = el("loginPass").value;
+  const errBox = el("loginError");
+  errBox.classList.add("hidden");
+
+  if (!id || !pass) {
+    errBox.textContent = "أدخل الرقم المؤسسي وكلمة المرور.";
+    errBox.classList.remove("hidden");
+    return;
+  }
+
+  const btn = el("loginBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الدخول...";
+
+  try {
+    const data = await api("login", { identifier: id, password: pass, date: todayISO() });
+    state.token = data.token || "";
+    state.user = data.user || null;
+    state.record = data.currentRecord || null;
+    state.history = Array.isArray(data.history) ? data.history : [];
+    state.summary = data.summary || null;
+    state.leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+    state.draft = {};
+    persistSession();
+    el("loginPass").value = "";
+    if (data.isPendingApproval) toast("حسابك قيد التدقيق الإداري");
+    enterApp();
+  } catch (err) {
+    errBox.textContent = err.message || "تعذر الدخول.";
+    errBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "دخول";
+  }
+}
+
+async function boot() {
+  state.token = load(STORE.token, "");
+  state.user = load(STORE.user, null);
+  const cache = load(STORE.cache, null);
+  state.queue = load(STORE.queue, []);
+  const adhkarCache = load(adhkarStorageKey(), null);
+  state.adhkarCounts = (adhkarCache && adhkarCache.counts) || {};
+  state.adhkarLogged = (adhkarCache && adhkarCache.logged) || [];
+  state.posts = load(STORE.posts, []);
+
+  if (!state.token || !state.user) { showLogin(); return; }
+
+  if (cache && cache.date === todayISO()) {
+    state.record = cache.record || null;
+    state.history = Array.isArray(cache.history) ? cache.history : [];
+    state.summary = cache.summary || null;
+  }
+
+  enterApp();   // بتفتح على الكاش فورًا
+
+  try {
+    const me = await api("me");
+    if (me && me.user) {
+      state.user = me.user;
+      save(STORE.user, state.user);
+      paintHeader();
+    }
+  } catch (err) {
+    if (err.code === "UNAUTHORIZED") return;   // hardLogout اتنفّذ جوه api
+    toast(err.message || "تعذر تحديث بيانات الحساب", "err");
+  }
+
+  if (myQueue().length) flushQueue(true);
+}
+
+/* ------------------------------ التنقل ------------------------------ */
+
+const VIEWS = ["home", "prayers", "adhkar", "community", "account"];
+
+function go(view) {
+  state.view = view;
+  VIEWS.forEach(function (v) {
+    const sec = el("view-" + v);
+    if (sec) sec.classList.toggle("hidden", v !== view);
+  });
+  document.querySelectorAll(".nav-btn").forEach(function (b) {
+    b.classList.toggle("on", b.getAttribute("data-nav") === view);
+  });
+  render(view);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function render(view) {
+  if (view === "home") renderHome();
+  if (view === "prayers") renderPrayers();
+  if (view === "adhkar") renderAdhkar();
+  if (view === "community") renderCommunity();
+  if (view === "account") renderAccount();
+}
+
+/* ------------------------------ الرئيسية ---------------------------- */
+
+function recordedCount() {
+  if (!state.record) return 0;
+  let n = 0;
+  PRAYERS.forEach(function (p) {
+    const item = state.record[p.key];
+    if (item && item.status) n++;
+  });
+  return n;
+}
+
+function myRank() {
+  if (!state.user || !state.leaderboard.length) return null;
+  for (let i = 0; i < state.leaderboard.length; i++) {
+    if (state.leaderboard[i].id === state.user.id) return i + 1;
+  }
+  return null;
+}
+
+function renderHome() {
+  const u = state.user || {};
+  const done = recordedCount();
+  const pct = Math.round((done / 5) * 100);
+  const circ = 2 * Math.PI * 40;
+  const rank = myRank();
+  const points = state.record ? Number(state.record.initialPoints || 0) : 0;
+  const approved = state.record ? Number(state.record.approvedPoints || 0) : 0;
+  const total = state.summary ? Number(state.summary.totalApprovedAllDays || 0) : 0;
+
+  let html = "";
+
+  html += '<div class="card">' +
+    '<div class="ring-card">' +
+    '<div class="ring">' +
+      '<svg width="92" height="92" viewBox="0 0 92 92">' +
+        '<circle cx="46" cy="46" r="40" fill="none" stroke="#EDE8DB" stroke-width="9"/>' +
+        '<circle cx="46" cy="46" r="40" fill="none" stroke="#13422B" stroke-width="9" stroke-linecap="round" ' +
+          'stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + (circ * (1 - done / 5)).toFixed(1) + '"/>' +
+      '</svg>' +
+      '<div class="val"><b>' + done + '</b><small>من 5</small></div>' +
+    '</div>' +
+    '<div style="flex:1">' +
+      '<div style="font-weight:800;color:#13422B;font-size:15px;">ملخص اليوم</div>' +
+      '<div class="muted tiny" style="margin:3px 0 0;">' + esc(prettyDate(todayISO())) + '</div>' +
+      '<div class="tiny" style="margin-top:6px;color:var(--green);font-weight:700;">' +
+        (done === 5 ? "أتممت صلوات اليوم ✓" : "باقي " + (5 - done) + " صلوات") + '</div>' +
+    '</div>' +
+    '</div>' +
+    '<button class="btn btn-gold" style="margin-top:14px;padding:11px;font-size:14px;" onclick="go(\'prayers\')">' +
+      (done ? "تعديل سجل اليوم" : "سجّل صلوات اليوم") + '</button>' +
+  '</div>';
+
+  html += '<div class="section-title"><h2>أرقامك</h2><span class="link" onclick="go(\'community\')">لوحة الشرف</span></div>';
+  html += '<div class="stat-grid">' +
+    '<div class="stat"><div class="num">' + points + '</div><div class="lbl">نقاط اليوم</div></div>' +
+    '<div class="stat gold"><div class="num">' + (rank ? "#" + rank : "—") + '</div><div class="lbl">ترتيبك</div></div>' +
+    '<div class="stat"><div class="num">' + total + '</div><div class="lbl">نقاط معتمدة</div></div>' +
+  '</div>';
+
+  if (state.record && state.record.reviewStatus) {
+    html += '<div class="card" style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;">' +
+      '<span class="muted tiny">حالة مراجعة اليوم</span>' +
+      '<span class="pill ' + (state.record.reviewStatus === "قيد المراجعة" ? "off" : "gold") + '">' + esc(state.record.reviewStatus) + '</span>' +
+    '</div>';
+  }
+
+  const recent = (state.history || []).filter(function (h) { return h.date !== todayISO(); }).slice(0, 3);
+  html += '<div class="section-title"><h2>آخر أيامك</h2><span class="link" onclick="go(\'prayers\')">السجل</span></div>';
+  if (!recent.length) {
+    html += '<div class="empty">مفيش أيام مسجّلة قبل كده.</div>';
+  } else {
+    recent.forEach(function (h) {
+      const cnt = PRAYERS.filter(function (p) { return h[p.key] && h[p.key].status; }).length;
+      html += '<div class="list-row" style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;">' +
+        '<div><div style="font-weight:700;font-size:13.5px;">' + esc(prettyDate(h.date)) + '</div>' +
+        '<div class="muted tiny">' + cnt + ' من 5 • ' + esc(h.reviewStatus || "") + '</div></div>' +
+        '<div style="font-weight:800;color:var(--green);">' + Number(h.initialPoints || 0) + '</div>' +
+      '</div>';
+    });
+  }
+
+  el("view-home").innerHTML = html;
+}
+
+/* ------------------------------ الصلوات ----------------------------- */
+
+function draftForToday() {
+  const d = { sunnahs: [] };
+  PRAYERS.forEach(function (p) { d[p.key] = { status: "", pts: null }; });
+  return d;
+}
+
+function buildDraftFromRecord() {
+  const d = draftForToday();
+  const r = state.record;
+  if (!r) return d;
+  PRAYERS.forEach(function (p) {
+    const item = r[p.key];
+    if (item && item.status) {
+      const match = STATES.filter(function (s) { return s.label === item.status; })[0];
+      d[p.key] = { status: item.status, pts: match ? match.pts : (item.points === null ? null : Number(item.points)) };
+    }
+  });
+  d.sunnahs = Array.isArray(r.sunnahs) ? r.sunnahs.slice() : [];
+  return d;
+}
+
+function ensureDraft() {
+  if (!state.draft || !state.draft.__date || state.draft.__date !== todayISO()) {
+    state.draft = buildDraftFromRecord();
+    state.draft.__date = todayISO();
+  }
+}
+
+function draftTotals() {
+  let prayersPts = 0, done = 0;
+  PRAYERS.forEach(function (p) {
+    const s = state.draft[p.key];
+    if (s && s.status) { done++; prayersPts += Number(s.pts || 0); }
+  });
+  let sunnahPts = 0;
+  SUNNAHS.forEach(function (s) {
+    if (state.draft.sunnahs.indexOf(s.id) !== -1) sunnahPts += s.pts;
+  });
+  return { prayersPts: prayersPts, sunnahPts: sunnahPts, done: done, total: prayersPts + sunnahPts };
+}
+
+function pickState(key, idx) {
+  ensureDraft();
+  const s = STATES[idx];
+  const cur = state.draft[key];
+  if (cur && cur.status === s.label) return;   // نفس الاختيار
+  state.draft[key] = { status: s.label, pts: s.pts };
+  renderPrayers();
+}
+
+function toggleSunnah(id) {
+  ensureDraft();
+  const i = state.draft.sunnahs.indexOf(id);
+  if (i === -1) state.draft.sunnahs.push(id);
+  else state.draft.sunnahs.splice(i, 1);
+  renderPrayers();
+}
+
+function renderPrayers() {
+  ensureDraft();
+  const t = draftTotals();
+  let html = "";
+
+  html += '<div class="section-title"><h2>سجل اليوم</h2><span class="link">' + esc(prettyDate(todayISO())) + '</span></div>';
+
+  if (state.record && state.record.reviewStatus && state.record.reviewStatus !== "قيد المراجعة") {
+    html += '<div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
+      '<span class="tiny muted">مراجعة المشرف</span><span class="pill gold">' + esc(state.record.reviewStatus) + '</span></div>';
+  }
+
+  PRAYERS.forEach(function (p) {
+    const cur = state.draft[p.key];
+    const has = Boolean(cur && cur.status);
+    html += '<div class="prayer-card">' +
+      '<div class="prayer-top">' +
+        '<div class="prayer-name">' + p.label + '</div>' +
+        '<span class="pill ' + (has ? "" : "off") + '">' + (has ? esc(cur.status) + " • " + Number(cur.pts || 0) : "لم يُسجَّل") + '</span>' +
+      '</div>' +
+      '<div class="states">' +
+        STATES.map(function (s, i) {
+          const on = has && cur.status === s.label;
+          return '<button type="button" class="state-btn' + (on ? " on" : "") + (on && s.pts === 0 ? " zero" : "") + '" ' +
+            'onclick="pickState(\'' + p.key + '\',' + i + ')">' + esc(s.label) +
+            '<small>' + (s.pts > 0 ? "+" + s.pts + " نقطة" : "بدون نقاط") + '</small></button>';
+        }).join("") +
+      '</div>' +
+    '</div>';
+  });
+
+  html += '<div class="section-title"><h2>السنن والنوافل</h2><span class="link">' + (t.sunnahPts ? "+" + t.sunnahPts + " نقطة" : "اختياري") + '</span></div>';
+  html += '<div class="card"><div class="sunnah-list">' +
+    SUNNAHS.map(function (s) {
+      const on = state.draft.sunnahs.indexOf(s.id) !== -1;
+      return '<button type="button" class="chip' + (on ? " on" : "") + '" onclick="toggleSunnah(\'' + esc(s.id) + '\')">' +
+        esc(s.id) + ' <small>+' + s.pts + '</small></button>';
+    }).join("") +
+  '</div></div>';
+
+  html += '<div class="total-bar"><span class="t">إجمالي نقاط اليوم المبدئية</span><span class="v">' + t.total + '</span></div>';
+
+  html += '<button class="btn" id="saveDayBtn" onclick="saveDay()" ' + (state.busy ? "disabled" : "") + '>' +
+    (state.busy ? "جاري الحفظ..." : (t.done ? "حفظ اليوم (" + t.done + " من 5)" : "حفظ اليوم")) + '</button>';
+
+  const pending = myQueue().length;
+  if (pending) {
+    html += '<div class="card" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;">' +
+      '<div><div style="font-weight:700;font-size:13.5px;">في ' + pending + ' تقرير مستني المزامنة</div>' +
+      '<div class="muted tiny">هيتبعت تلقائي لما النت يرجع</div></div>' +
+      '<button class="btn btn-ghost" style="width:auto;padding:9px 14px;font-size:13px;" onclick="flushQueue(false)">مزامنة</button>' +
+    '</div>';
+  }
+
+  const past = (state.history || []).filter(function (h) { return h.date !== todayISO(); }).slice(0, 7);
+  if (past.length) {
+    html += '<div class="section-title"><h2>آخر الأيام</h2></div>';
+    past.forEach(function (h) {
+      const cnt = PRAYERS.filter(function (p) { return h[p.key] && h[p.key].status; }).length;
+      html += '<div class="list-row" style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;">' +
+        '<div><div style="font-weight:700;font-size:13.5px;">' + esc(prettyDate(h.date)) + '</div>' +
+        '<div class="muted tiny">' + cnt + ' من 5 • معتمد: ' + Number(h.approvedPoints || 0) + '</div></div>' +
+        '<span class="pill ' + (h.reviewStatus === "قيد المراجعة" ? "off" : "gold") + '">' + esc(h.reviewStatus || "—") + '</span>' +
+      '</div>';
+    });
+  }
+
+  el("view-prayers").innerHTML = html;
+}
+
+function buildPayload() {
+  const t = draftTotals();
+  const prayers = {};
+  PRAYERS.forEach(function (p) {
+    const cur = state.draft[p.key];
+    prayers[p.key] = {
+      status: cur && cur.status ? cur.status : "",
+      points: cur && cur.status ? Number(cur.pts || 0) : ""
+    };
+  });
+  return {
+    action: "submitPrayers",
+    date: todayISO(),
+    prayers: prayers,
+    sunnahs: state.draft.sunnahs.slice(),
+    sunnahPoints: t.sunnahPts
+  };
+}
+
+async function saveDay() {
+  if (state.busy) return;
+  const t = draftTotals();
+  if (!t.done) { toast("اختر حالة صلاة واحدة على الأقل", "err"); return; }
+
+  const payload = buildPayload();
+  delete payload.action;
+
+  if (!navigator.onLine) {
+    enqueue(payload);
+    toast("محفوظ على الجهاز — هيتبعت لما النت يرجع");
+    return;
+  }
+
+  state.busy = true;
+  renderPrayers();
+  try {
+    const data = await api("submitPrayers", payload);
+    if (data && data.record) {
+      state.record = data.record;
+      state.draft = buildDraftFromRecord();
+      state.draft.__date = todayISO();
+      const idx = state.history.findIndex ? state.history.findIndex(function (h) { return h.date === todayISO(); }) : -1;
+      if (idx >= 0) state.history[idx] = data.record;
+      else state.history.unshift(data.record);
+      persistSession();
+    }
+    toast("تم حفظ سجل اليوم");
+  } catch (err) {
+    if (err.code === "UNAUTHORIZED") { state.busy = false; return; }
+    enqueue(payload);
+    toast("تعذر الإرسال — اتضاف لطابور المزامنة", "err");
+  } finally {
+    state.busy = false;
+    render(state.view);
+    updateSyncBadge();
+  }
+}
+
+/* --------------------------- طابور الأوفلاين ------------------------ */
+
+function myQueue() {
+  const uid = state.user ? String(state.user.id) : "";
+  return (state.queue || []).filter(function (q) { return String(q.uid || "") === uid; });
+}
+
+function enqueue(payload) {
+  state.queue.push({ payload: payload, at: Date.now(), uid: state.user ? String(state.user.id) : "" });
+  save(STORE.queue, state.queue);
+  updateSyncBadge();
+}
+
+function updateSyncBadge() {
+  const b = el("syncBadge");
+  if (!b) return;
+  const mine = myQueue().length;
+  if (mine) {
+    b.textContent = "🟡 " + mine + " في انتظار المزامنة";
+    b.classList.remove("hidden");
+  } else if (!navigator.onLine) {
+    b.textContent = "📴 أوفلاين";
+    b.classList.remove("hidden");
+  } else {
+    b.textContent = "";
+    b.classList.add("hidden");
+  }
+}
+
+async function flushQueue(silent) {
+  const mine = myQueue();
+  if (!mine.length) { if (!silent) toast("كل البيانات متزامنة"); return; }
+  if (!navigator.onLine) { if (!silent) toast("لا يوجد اتصال", "err"); return; }
+
+  const remaining = [];
+  let sent = 0;
+  for (let i = 0; i < mine.length; i++) {
+    const item = mine[i];
+    try {
+      const data = await api("submitPrayers", item.payload);
+      sent++;
+      if (data && data.record && item.payload.date === todayISO()) {
+        state.record = data.record;
+        persistSession();
+      }
+    } catch (err) {
+      remaining.push(item);
+      if (err.code === "UNAUTHORIZED") break;
+    }
+  }
+  const uid = state.user ? String(state.user.id) : "";
+  state.queue = (state.queue || []).filter(function (q) { return String(q.uid || "") !== uid; }).concat(remaining);
+  save(STORE.queue, state.queue);
+  updateSyncBadge();
+  if (state.view === "prayers") renderPrayers();
+  if (sent && !silent) toast("تمت مزامنة " + sent + " تقرير");
+}
+
+/* ------------------------------ الأذكار ----------------------------- */
+
+function adhkarStorageKey() { return STORE.adhkar + todayISO(); }
+
+function persistAdhkar() {
+  save(adhkarStorageKey(), { counts: state.adhkarCounts, logged: state.adhkarLogged });
+}
+
+function adhkarCategories() {
+  const out = [];
+  (state.adhkar || []).forEach(function (d) {
+    const c = String(d.category || "عام").trim();
+    if (out.indexOf(c) === -1) out.push(c);
+  });
+  return out;
+}
+
+function categoryItems(cat) {
+  return (state.adhkar || []).filter(function (d) { return String(d.category || "عام").trim() === cat; });
+}
+
+function isDone(d) {
+  return Number(state.adhkarCounts[d.id] || 0) >= Number(d.target || 1);
+}
+
+function setAdhkarCat(cat) {
+  state.adhkarCat = cat;
+  renderAdhkar();
+}
+
+function bumpDhikr(id, delta) {
+  const item = (state.adhkar || []).filter(function (d) { return String(d.id) === String(id); })[0];
+  if (!item) return;
+  const target = Number(item.target || 1);
+  let n = Number(state.adhkarCounts[id] || 0) + delta;
+  if (n < 0) n = 0;
+  if (n > target) n = target;
+  state.adhkarCounts[id] = n;
+  persistAdhkar();
+  renderAdhkar();
+}
+
+async function logCategory(cat) {
+  const items = categoryItems(cat);
+  const done = items.filter(isDone);
+  if (!done.length) { toast("اقرأ ذكر واحد على الأقل الأول", "err"); return; }
+
+  const label = "أذكار " + cat;
+  if (state.adhkarLogged.indexOf(label) !== -1) { toast("فئة «" + cat + "» مسجّلة النهاردة", "err"); return; }
+
+  const points = done.reduce(function (s, d) { return s + Number(d.points || 0); }, 0);
+  try {
+    const data = await api("logAdhkarPoints", { date: todayISO(), label: label, points: points });
+    if (data && data.alreadyLogged) {
+      state.adhkarLogged.push(label);
+      persistAdhkar();
+      toast("فئة «" + cat + "» مسجّلة بالفعل");
+    } else {
+      state.adhkarLogged.push(label);
+      persistAdhkar();
+      if (data && data.initialPoints !== undefined && state.record) state.record.initialPoints = data.initialPoints;
+      if (data && data.sunnahPoints !== undefined && state.record) state.record.sunnahPoints = data.sunnahPoints;
+      persistSession();
+      toast("تم تسجيل +" + points + " نقطة");
+    }
+    renderAdhkar();
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تسجيل النقاط", "err");
+  }
+}
+
+function renderAdhkar() {
+  const cats = adhkarCategories();
+  if (!cats.length) {
+    el("view-adhkar").innerHTML =
+      '<div class="section-title"><h2>الأذكار</h2></div>' +
+      '<div class="empty">' + (state.busy ? "جاري التحميل..." : "مفيش أذكار متاحة حالياً. اسحب لتحديث.") + '</div>';
+    return;
+  }
+  if (!state.adhkarCat || cats.indexOf(state.adhkarCat) === -1) state.adhkarCat = cats[0];
+
+  let html = '<div class="section-title"><h2>الأذكار</h2><span class="link" onclick="loadAdhkar(true)">تحديث</span></div>';
+  html += '<div class="tabs">' + cats.map(function (c) {
+    return '<button type="button" class="tab' + (c === state.adhkarCat ? " on" : "") + '" onclick="setAdhkarCat(\'' + esc(c) + '\')">' + esc(c) + '</button>';
+  }).join("") + '</div>';
+
+  const items = categoryItems(state.adhkarCat);
+  const doneCount = items.filter(isDone).length;
+  const logged = state.adhkarLogged.indexOf("أذكار " + state.adhkarCat) !== -1;
+
+  html += '<div class="card" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">' +
+    '<div><div style="font-weight:700;font-size:13.5px;">' + esc(state.adhkarCat) + '</div>' +
+    '<div class="muted tiny">' + doneCount + ' من ' + items.length + ' مكتمل' + (logged ? " • تم تسجيل النقاط" : "") + '</div></div>' +
+    '<button class="btn ' + (logged ? "btn-ghost" : "btn-gold") + '" style="width:auto;padding:9px 14px;font-size:13px;" ' +
+      (logged ? "disabled" : "") + ' onclick="logCategory(\'' + esc(state.adhkarCat) + '\')">' +
+      (logged ? "مسجّل ✓" : "تسجيل النقاط") + '</button>' +
+  '</div>';
+
+  items.forEach(function (d) {
+    const target = Number(d.target || 1);
+    const n = Number(state.adhkarCounts[d.id] || 0);
+    const done = n >= target;
+    html += '<div class="dhikr-card">' +
+      '<div class="dhikr-text">' + esc(d.text) + '</div>' +
+      '<div class="dhikr-foot">' +
+        '<div class="counter' + (done ? " done" : "") + '">' +
+          '<button type="button" onclick="bumpDhikr(\'' + esc(d.id) + '\',1)">+</button>' +
+          '<span class="c" dir="ltr">' + n + ' / ' + target + '</span>' +
+          '<button type="button" onclick="bumpDhikr(\'' + esc(d.id) + '\',-1)">−</button>' +
+        '</div>' +
+        '<span class="pill ' + (done ? "gold" : "off") + '">' + (done ? "تم ✓" : "+" + Number(d.points || 0) + " نقطة") + '</span>' +
+      '</div>' +
+    '</div>';
+  });
+
+  el("view-adhkar").innerHTML = html;
+}
+
+async function loadAdhkar(force) {
+  if (state.adhkar.length && !force) return;
+  state.busy = true;
+  if (state.view === "adhkar") renderAdhkar();
+  try {
+    const data = await api("getAdhkar");
+    state.adhkar = Array.isArray(data.items) ? data.items : [];
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تحميل الأذكار", "err");
+  } finally {
+    state.busy = false;
+    if (state.view === "adhkar") renderAdhkar();
+  }
+}
+
+/* ------------------------------ المجتمع ----------------------------- */
+
+function timeAgo(iso) {
+  if (!iso) return "";
+  const d = new Date(String(iso).replace(" ", "T"));
+  if (isNaN(d.getTime())) return "";
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return "الآن";
+  if (diff < 3600) return "من " + Math.floor(diff / 60) + " دقيقة";
+  if (diff < 86400) return "من " + Math.floor(diff / 3600) + " ساعة";
+  if (diff < 604800) return "من " + Math.floor(diff / 86400) + " يوم";
+  return prettyDate(String(iso).slice(0, 10));
+}
+
+async function loadPosts(force) {
+  if (state.posts.length && !force) return;
+  try {
+    const data = await api("getPosts", {});
+    state.posts = Array.isArray(data.posts) ? data.posts : [];
+    save(STORE.posts, state.posts.slice(0, 30));
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تحميل المنشورات", "err");
+  }
+  if (state.view === "community") renderCommunity();
+}
+
+async function refreshLeaderboard() {
+  try {
+    const res = await fetch(API_URL + "?action=getLeaderboard");
+    const json = await res.json();
+    if (json && json.ok && json.data && Array.isArray(json.data.leaderboard)) {
+      state.leaderboard = json.data.leaderboard;
+      if (state.view === "home" || state.view === "community") render(state.view);
+    }
+  } catch (e) { /* لوحة الشرف اختيارية */ }
+}
+
+async function submitPost() {
+  const box = el("postText");
+  const text = (box.value || "").trim();
+  if (!text) { toast("اكتب حاجة الأول", "err"); return; }
+  const btn = el("postBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري النشر...";
+  try {
+    const data = await api("addPost", { text: text, category: "منشور" });
+    if (data && data.post) state.posts.unshift(data.post);
+    box.value = "";
+    toast("تم النشر");
+    renderCommunity();
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر النشر", "err");
+    btn.disabled = false;
+    btn.textContent = "نشر";
+  }
+}
+
+async function toggleLike(postId) {
+  const post = state.posts.filter(function (p) { return String(p.post_id) === String(postId); })[0];
+  if (!post) return;
+  try {
+    const data = await api("togglePostLike", { postId: postId });
+    post.liked_by_me = Boolean(data.liked);
+    post.likes_count = Number(data.likes_count || 0);
+    renderCommunity();
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر الإعجاب", "err");
+  }
+}
+
+function renderCommunity() {
+  let html = '<div class="section-title"><h2>المجتمع</h2><span class="link" onclick="loadPosts(true)">تحديث</span></div>';
+
+  html += '<div class="card" style="margin-bottom:16px;">' +
+    '<div class="post-box">' +
+      '<textarea id="postText" class="input" placeholder="اكتب خاطرة أو فائدة لإخوانك..."></textarea>' +
+      '<button class="btn btn-gold" id="postBtn" onclick="submitPost()">نشر</button>' +
+    '</div>' +
+  '</div>';
+
+  html += '<div class="section-title"><h2>لوحة الشرف</h2><span class="link tiny">أعلى النقاط المعتمدة</span></div>';
+  const top = (state.leaderboard || []).slice(0, 5);
+  if (!top.length) {
+    html += '<div class="empty">لسه مفيش نقاط معتمدة.</div>';
+  } else {
+    top.forEach(function (u, i) {
+      html += '<div class="lb-row">' +
+        '<div style="display:flex;align-items:center;gap:10px;">' +
+          '<span class="lb-rank' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</span>' +
+          '<div><div class="lb-name">' + esc(u.name || "") + (state.user && u.id === state.user.id ? " <span class=\"tiny muted\">(أنت)</span>" : "") + '</div>' +
+          '<div class="muted tiny">' + esc(roleText(u.role)) + ' • ' + Number(u.days || 0) + ' يوم</div></div>' +
+        '</div>' +
+        '<span class="lb-pts">' + Number(u.approvedPoints || 0) + '</span>' +
+      '</div>';
+    });
+  }
+
+  html += '<div class="section-title"><h2>المنشورات</h2></div>';
+  if (!state.posts.length) {
+    html += '<div class="empty">مفيش منشورات لسه. ابدأ أول واحد.</div>';
+  } else {
+    state.posts.forEach(function (p) {
+      html += '<div class="post">' +
+        '<div class="post-head">' +
+          '<div class="post-ava">' + esc(initials(p.author_name)) + '</div>' +
+          '<div><div class="post-name">' + esc(p.author_name || "") + '</div>' +
+          '<div class="post-meta">' + esc(timeAgo(p.created_at)) + (p.category ? " • " + esc(p.category) : "") + '</div></div>' +
+        '</div>' +
+        (p.text ? '<div class="post-text">' + esc(p.text) + '</div>' : "") +
+        (p.image_url ? '<img src="' + esc(p.image_url) + '" alt="" style="width:100%;border-radius:12px;margin-top:10px;" />' : "") +
+        '<div class="post-actions">' +
+          '<button type="button" class="like-btn' + (p.liked_by_me ? " on" : "") + '" onclick="toggleLike(\'' + esc(p.post_id) + '\')">' +
+            (p.liked_by_me ? "❤️" : "🤍") + ' <span>' + Number(p.likes_count || 0) + '</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  el("view-community").innerHTML = html;
+}
+
+/* ------------------------------ حسابي ------------------------------- */
+
+function renderAccount() {
+  const u = state.user || {};
+  const stats = state.summary || {};
+  let html = '<div class="section-title"><h2>حسابي</h2></div>';
+
+  html += '<div class="card" style="text-align:center;padding:22px 18px;">' +
+    '<div class="logo" style="width:66px;height:66px;border-radius:20px;font-size:20px;margin-bottom:10px;">' + esc(initials(u.name)) + '</div>' +
+    '<div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
+    '<div class="muted tiny" style="margin-top:2px;">' + esc(roleText(u.roles)) + '</div>' +
+    (u.student_code ? '<div class="pill gold" style="margin-top:10px;display:inline-block;">رقم مؤسسي ' + esc(u.student_code) + '</div>' : "") +
+  '</div>';
+
+  html += '<div class="card" style="margin-top:14px;padding:6px 16px;">' +
+    '<div class="list-row"><span class="k">الحالة</span><span class="v">' + (u.status === "active" ? "مُفعّل" : esc(u.status || "—")) + '</span></div>' +
+    '<div class="list-row"><span class="k">البريد</span><span class="v tiny" style="direction:ltr;">' + esc(u.email || "—") + '</span></div>' +
+    '<div class="list-row"><span class="k">الهاتف</span><span class="v tiny" style="direction:ltr;">' + esc(u.phone || "—") + '</span></div>' +
+    '<div class="list-row"><span class="k">أيام مسجّلة</span><span class="v">' + Number(stats.totalRecordsCount || state.history.length || 0) + '</span></div>' +
+    '<div class="list-row"><span class="k">إجمالي النقاط المعتمدة</span><span class="v" style="color:var(--gold);">' + Number(stats.totalApprovedAllDays || 0) + '</span></div>' +
+  '</div>';
+
+  html += '<div class="section-title"><h2>تغيير كلمة المرور</h2></div>';
+  html += '<div class="card">' +
+    '<div class="field"><label for="curPass">كلمة المرور الحالية</label>' +
+      '<input id="curPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" /></div>' +
+    '<div class="field"><label for="newPass">كلمة المرور الجديدة</label>' +
+      '<input id="newPass" class="input" type="password" autocomplete="new-password" placeholder="4 خانات على الأقل" /></div>' +
+    '<div class="field"><label for="newPass2">تأكيد كلمة المرور</label>' +
+      '<input id="newPass2" class="input" type="password" autocomplete="new-password" placeholder="••••••••" /></div>' +
+    '<button class="btn" id="passBtn" onclick="changePassword()">حفظ كلمة المرور</button>' +
+  '</div>';
+
+  html += '<div style="margin-top:18px;"><button class="btn btn-danger" onclick="confirmLogout()">تسجيل خروج</button></div>';
+  html += '<div class="login-foot">إتقان — الإصدار الأول</div>';
+
+  el("view-account").innerHTML = html;
+}
+
+async function changePassword() {
+  const cur = (el("curPass").value || "").trim();
+  const next = (el("newPass").value || "").trim();
+  const next2 = (el("newPass2").value || "").trim();
+
+  if (!cur || !next) { toast("اكمل الحقول الأول", "err"); return; }
+  if (next.length < 4) { toast("كلمة المرور الجديدة 4 خانات على الأقل", "err"); return; }
+  if (next !== next2) { toast("كلمتا المرور غير متطابقتين", "err"); return; }
+
+  const btn = el("passBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الحفظ...";
+  try {
+    await api("changePassword", { currentPassword: cur, newPassword: next });
+    el("curPass").value = "";
+    el("newPass").value = "";
+    el("newPass2").value = "";
+    toast("تم تغيير كلمة المرور");
+  } catch (err) {
+    if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تغيير كلمة المرور", "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "حفظ كلمة المرور";
+  }
+}
+
+function confirmLogout() {
+  if (window.confirm("تسجيل الخروج من الحساب؟")) hardLogout("تم تسجيل الخروج");
+}
+
+
+/* ============================ طلب انضمام ============================ */
+
+const AP_ROLES = [
+  { key: "طالب", label: "طالب" },
+  { key: "معلم", label: "معلم / محفّظ" },
+  { key: "إدارة", label: "إدارة" }
+];
+const AP_DAYS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+const AP_TIMES = [
+  "بعد الفجر (5 ص - 10 ص)",
+  "قبل الظهر (10 ص - 1 م)",
+  "بين الظهر والعصر (1 م - 5 م)",
+  "بين العصر والمغرب (5 م - 8 م)",
+  "بعد العشاء (10 م - 1 ص)"
+];
+const AP_SOCIAL = ["قناة الواتساب", "قناة الفيسبوك", "قناة التيليجرام", "انستجرام"];
+const AP_ADMIN_FIELDS = ["إدارة حلقات", "استقبال طلاب", "اختبار الطلاب", "تصميم شهادات", "تصميم فيديوهات تعليمية", "أخرى"];
+const AP_COUNTRIES = [
+  { n: "مصر", d: "+20" }, { n: "السعودية", d: "+966" }, { n: "الإمارات", d: "+971" },
+  { n: "الكويت", d: "+965" }, { n: "قطر", d: "+974" }, { n: "البحرين", d: "+973" },
+  { n: "عُمان", d: "+968" }, { n: "الأردن", d: "+962" }, { n: "فلسطين", d: "+970" },
+  { n: "العراق", d: "+964" }, { n: "لبنان", d: "+961" }, { n: "سوريا", d: "+963" },
+  { n: "اليمن", d: "+967" }, { n: "ليبيا", d: "+218" }, { n: "تونس", d: "+216" },
+  { n: "الجزائر", d: "+213" }, { n: "المغرب", d: "+212" }, { n: "السودان", d: "+249" },
+  { n: "موريتانيا", d: "+222" }, { n: "تركيا", d: "+90" }, { n: "المملكة المتحدة", d: "+44" },
+  { n: "الولايات المتحدة", d: "+1" }, { n: "كندا", d: "+1" }, { n: "ألمانيا", d: "+49" },
+  { n: "فرنسا", d: "+33" }, { n: "إيطاليا", d: "+39" }, { n: "إسبانيا", d: "+34" },
+  { n: "أستراليا", d: "+61" }, { n: "ماليزيا", d: "+60" }, { n: "إندونيسيا", d: "+62" }
+];
+
+const applyState = {
+  role: "طالب", gender: "", days: [], times: [], social: [], adminFields: [],
+  workType: "", tajweed: "", fileName: "", fileData: "", guardianConsent: false, draft: {}, submitted: null
+};
+
+function apVal(id) { const e = el(id); return e ? String(e.value || "").trim() : ""; }
+
+function apRemember() {
+  applyState.draft = {
+    fullName: apVal("apName"), birthDate: apVal("apBirth"), email: apVal("apEmail"),
+    country: apVal("apCountry"), tg: apVal("apTg"), wa: apVal("apWa"), guardian: apVal("apGuardian"),
+    tgUser: apVal("apTgUser"), mem: apVal("apMem"), hours: apVal("apHours"),
+    maxStudents: apVal("apMax"), minSalary: apVal("apMin"), maxSalary: apVal("apMaxSalary"),
+    volunteerReason: apVal("apVolunteer"), notes: apVal("apNotes")
+  };
+}
+
+function apField(id, label, opts) {
+  const o = opts || {};
+  const val = applyState.draft[o.key || ""] || "";
+  return '<div class="q"><label class="q-title" for="' + id + '">' + label + (o.req ? ' <span class="req">*</span>' : "") + "</label>" +
+    '<input id="' + id + '" class="input" type="' + (o.type || "text") + '"' +
+    (o.inputmode ? ' inputmode="' + o.inputmode + '"' : "") +
+    (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") +
+    (val ? ' value="' + esc(val) + '"' : "") +
+    (o.min ? ' min="' + o.min + '"' : "") + " />" +
+    (o.hint ? '<div class="hint">' + esc(o.hint) + "</div>" : "") + "</div>";
+}
+
+function apChips(group, items, single) {
+  const chosen = single ? [applyState[group]] : (applyState[group] || []);
+  return '<div class="opt-grid">' + items.map(function (it) {
+    const value = typeof it === "string" ? it : it.v;
+    const label = typeof it === "string" ? it : it.l;
+    const on = chosen.indexOf(value) !== -1;
+    const fn = single ? "apPick" : "apToggle";
+    return '<button type="button" class="opt' + (on ? " on" : "") + '" data-g="' + esc(group) + '" data-v="' + esc(value) + '" ' +
+      'onclick="' + fn + '(\'' + group + '\',this)">' + esc(label) + "</button>";
+  }).join("") + "</div>";
+}
+
+function apToggle(group, btn) {
+  const value = btn.getAttribute("data-v");
+  const arr = applyState[group] || (applyState[group] = []);
+  const i = arr.indexOf(value);
+  if (i === -1) arr.push(value); else arr.splice(i, 1);
+  btn.classList.toggle("on");
+}
+
+function apPick(group, btn) {
+  const value = btn.getAttribute("data-v");
+  applyState[group] = value;
+  btn.parentNode.querySelectorAll(".opt").forEach(function (b) { b.classList.remove("on"); });
+  btn.classList.add("on");
+  if (group === "workType") apWorkType(value);
+}
+
+function apSetRole(role) {
+  apRemember();
+  applyState.role = role;
+  renderApply();
+}
+
+function apWorkType(value) {
+  const v = el("apVolunteerBlock"), s = el("apSalaryBlock");
+  if (v) v.classList.toggle("hidden", value !== "متطوع");
+  if (s) s.classList.toggle("hidden", value !== "براتب");
+}
+
+function apAgeFrom(birth) {
+  if (!birth) return null;
+  const d = new Date(birth + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  return age;
+}
+
+function apShowAge() {
+  const age = apAgeFrom(apVal("apBirth"));
+  const box = el("apAgeHint");
+  if (!box) return;
+  box.textContent = age === null ? "" : "العمر: " + age + " سنة" + (age < 15 ? " — مطلوب رقم ولي الأمر" : "");
+  const g = el("apGuardianBlock");
+  if (g) g.classList.toggle("hidden", !(age !== null && age < 15));
+}
+
+function apPickFile(input) {
+  const f = input.files && input.files[0];
+  const nameBox = el("apFileName");
+  applyState.fileData = "";
+  applyState.fileName = "";
+  if (!f) { if (nameBox) nameBox.textContent = "لم يتم اختيار ملف"; return; }
+  if (f.size > 5 * 1024 * 1024) {
+    input.value = "";
+    if (nameBox) nameBox.textContent = "الملف أكبر من 5 ميجابايت";
+    return;
+  }
+  applyState.fileName = f.name;
+  if (nameBox) nameBox.textContent = f.name;
+}
+
+function renderApply() {
+  if (applyState.submitted) { renderApplySuccess(); return; }
+  const isTeacher = applyState.role === "معلم";
+  const isAdmin = applyState.role === "إدارة";
+  const staff = isTeacher || isAdmin;
+
+  let h = '<div class="seg">' + AP_ROLES.map(function (r) {
+    return '<button type="button" class="' + (applyState.role === r.key ? "on" : "") + '" onclick="apSetRole(\'' + r.key + '\')">' + r.label + "</button>";
+  }).join("") + "</div>";
+
+  h += '<div class="form-err" id="apError"></div>';
+
+  h += '<div class="card" style="margin-bottom:14px;">';
+  h += apField("apName", "الاسم كامل (ثلاثي)", { req: true, key: "fullName", placeholder: "مثال: محمد أحمد علي" });
+  h += apField("apBirth", "تاريخ الميلاد", { req: true, key: "birthDate", type: "date" });
+  h += '<div class="hint" id="apAgeHint" style="margin:-8px 0 14px;"></div>';
+  h += '<div class="q"><label class="q-title">النوع <span class="req">*</span></label>' + apChips("gender", ["ذكر", "أنثى"], true) + "</div>";
+  h += apField("apEmail", "البريد الإلكتروني", { req: true, key: "email", type: "email", inputmode: "email", placeholder: "name@example.com" });
+  h += '<div class="q"><label class="q-title" for="apCountry">الدولة <span class="req">*</span></label>' +
+    '<select id="apCountry" class="input">' + AP_COUNTRIES.map(function (c) {
+      const sel = (applyState.draft.country || "مصر") === c.n ? " selected" : "";
+      return '<option value="' + esc(c.n) + '"' + sel + ">" + esc(c.n) + " (" + c.d + ")</option>";
+    }).join("") + "</select></div>";
+  h += apField("apTg", "رقم تليجرام", { key: "tg", inputmode: "tel", placeholder: "+201000000000" });
+  h += apField("apWa", "رقم واتساب", { key: "wa", inputmode: "tel", placeholder: "+201000000000" });
+  h += '<div id="apGuardianBlock" class="hidden">' +
+    apField("apGuardian", "رقم ولي الأمر", { key: "guardian", inputmode: "tel", hint: "مطلوب لمن هم دون 15 عامًا" }) +
+    '<label class="consent"><input type="checkbox" id="apGuardianConsent" onchange="applyState.guardianConsent=this.checked" />' +
+    "<span>أُقر بأنني ولي أمر المتقدم، وأوافق على انضمامه ومتابعة بياناته التعليمية.</span></label>" +
+    "</div>";
+  h += apField("apTgUser", "معرّف التليجرام (اختياري)", { key: "tgUser", placeholder: "@username" });
+  h += '<div class="q"><label class="q-title">نحن على وسائل التواصل</label>' + apChips("social", AP_SOCIAL, false) + "</div>";
+  h += "</div>";
+
+  h += '<div class="card" style="margin-bottom:14px;">';
+  h += apField("apMem", "كم تحفظ من القرآن الكريم؟", { key: "mem", placeholder: "مثال: 5 أجزاء / جزء عم" });
+  h += '<div class="q"><label class="q-title">مستوى التجويد (من 10)</label>' +
+    '<div class="scale">' + Array.from({ length: 10 }, function (_, i) {
+      const v = String(i + 1);
+      return '<button type="button" class="' + (applyState.tajweed === v ? "on" : "") + '" data-g="tajweed" data-v="' + v + '" onclick="apPick(\'tajweed\',this)">' + v + "</button>";
+    }).join("") + "</div></div>";
+  h += '<div class="q"><label class="q-title">الأيام المناسبة <span class="req">*</span></label>' + apChips("days", AP_DAYS, false) + "</div>";
+  h += '<div class="q"><label class="q-title">الأوقات المناسبة <span class="req">*</span></label>' + apChips("times", AP_TIMES, false) + "</div>";
+  h += "</div>";
+
+  if (staff) {
+    h += '<div class="card" style="margin-bottom:14px;">';
+    h += apField("apHours", "ساعات العمل اليومية", { key: "hours", type: "number", min: "1", placeholder: "مثال: 3" });
+    if (isTeacher) h += apField("apMax", "أقصى عدد طلاب في الحلقة", { key: "maxStudents", type: "number", min: "1", placeholder: "مثال: 10" });
+    if (isAdmin) h += '<div class="q"><label class="q-title">المجال الذي تستطيع العمل به <span class="req">*</span></label>' + apChips("adminFields", AP_ADMIN_FIELDS, false) + "</div>";
+    h += '<div class="q"><label class="q-title">نظام العمل <span class="req">*</span></label>' + apChips("workType", ["متطوع", "براتب"], true) + "</div>";
+    h += '<div id="apVolunteerBlock" class="' + (applyState.workType === "متطوع" ? "" : "hidden") + '">' +
+      apField("apVolunteer", "سبب التطوع", { key: "volunteerReason" }) + "</div>";
+    h += '<div id="apSalaryBlock" class="' + (applyState.workType === "براتب" ? "" : "hidden") + '">' +
+      apField("apMin", "الحد الأدنى للراتب (بالجنيه)", { key: "minSalary", type: "number", min: "0" }) +
+      apField("apMaxSalary", "الحد الأقصى للراتب (اختياري)", { key: "maxSalary", type: "number", min: "0" }) + "</div>";
+    h += '<div class="q"><label class="q-title">مستندات (اختياري)</label>' +
+      '<div class="file-row"><input id="apFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onchange="apPickFile(this)" />' +
+      '<span class="file-name" id="apFileName">لم يتم اختيار ملف</span></div>' +
+      '<div class="hint">أقصى حجم 5 ميجابايت</div></div>';
+    h += "</div>";
+  }
+
+  h += '<div class="card" style="margin-bottom:14px;">' +
+    '<div class="q" style="margin:0;"><label class="q-title" for="apNotes">ملاحظات إضافية</label>' +
+    '<textarea id="apNotes" class="input" rows="3" placeholder="أي شيء تحب أن تعرفه الإدارة عنك...">' + esc(applyState.draft.notes || "") + "</textarea></div></div>";
+
+  h += '<button class="btn" id="apSubmit" onclick="submitApplication()">إرسال طلب الالتحاق</button>';
+  h += '<div class="login-foot">بياناتك تُستخدم لمراجعة الطلب فقط</div>';
+
+  el("applyBody").innerHTML = h;
+  apShowAge();
+  apWorkType(applyState.workType);
+}
+
+function apError(msg) {
+  const box = el("apError");
+  if (!box) { toast(msg, "err"); return; }
+  box.textContent = msg;
+  box.classList.add("show");
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function apNormalizePhone(value, dial) {
+  let v = String(value || "").replace(/[\s\-()]/g, "").trim();
+  if (!v) return "";
+  if (v.indexOf("+") === 0) return v;
+  if (v.indexOf("00") === 0) return "+" + v.slice(2);
+  v = v.replace(/^0+/, "");
+  return dial + v;
+}
+
+function apBuildPayload() {
+  const draft = applyState.draft;
+  const country = AP_COUNTRIES.filter(function (c) { return c.n === apVal("apCountry"); })[0] || AP_COUNTRIES[0];
+  const birth = apVal("apBirth");
+  const age = apAgeFrom(birth);
+  return {
+    action: "submitApplication",
+    role: applyState.role,
+    fullName: apVal("apName"),
+    birthDate: birth,
+    age: age === null ? "" : age,
+    gender: apVal("apGenderValue") || applyState.gender,
+    email: apVal("apEmail").toLowerCase(),
+    country: country.n,
+    telegramPhone: apNormalizePhone(apVal("apTg"), country.d),
+    whatsappPhone: apNormalizePhone(apVal("apWa"), country.d),
+    guardianPhone: apNormalizePhone(apVal("apGuardian"), country.d),
+    guardianConsent: (age !== null && age < 15 && applyState.guardianConsent) ? "true" : "",
+    telegramUsername: apVal("apTgUser"),
+    socialChannels: applyState.social.slice(),
+    memorization: apVal("apMem"),
+    tajweedLevel: applyState.tajweed,
+    days: applyState.days.slice(),
+    times: applyState.times.slice(),
+    dailyHours: staffVal("apHours"),
+    maxStudents: staffVal("apMax"),
+    adminFields: applyState.adminFields.slice(),
+    workType: applyState.workType,
+    volunteerReason: staffVal("apVolunteer"),
+    minSalary: staffVal("apMin"),
+    maxSalary: staffVal("apMaxSalary"),
+    notes: apVal("apNotes"),
+    fileName: applyState.fileName,
+    fileData: applyState.fileData
+  };
+}
+
+function staffVal(id) { const e = el(id); return e ? String(e.value || "").trim() : ""; }
+
+function apValidate(payload) {
+  if (!payload.fullName || payload.fullName.length < 3) return "اكتب الاسم كامل (ثلاثي).";
+  if (!payload.birthDate) return "تاريخ الميلاد مطلوب.";
+  if (payload.age === "" || payload.age < 5 || payload.age > 100) return "تاريخ الميلاد غير صحيح.";
+  if (!payload.gender) return "اختر النوع.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return "البريد الإلكتروني غير صحيح.";
+  if (payload.age < 15 && !payload.guardianPhone) return "رقم ولي الأمر مطلوب لمن هم دون 15 عامًا.";
+  if (payload.age < 15 && payload.guardianConsent !== "true") return "لازم موافقة ولي الأمر للمتابعة.";
+  if (!payload.telegramPhone && !payload.whatsappPhone) return "أدخل رقم تليجرام أو واتساب على الأقل.";
+  if (!applyState.days.length) return "اختر يومًا واحدًا على الأقل.";
+  if (!applyState.times.length) return "اختر وقتًا واحدًا على الأقل.";
+  if (applyState.role !== "طالب") {
+    if (!applyState.workType) return "اختر نظام العمل (متطوع أو براتب).";
+    if (applyState.workType === "براتب" && !payload.minSalary) return "اكتب الحد الأدنى للراتب.";
+    if (applyState.role === "إدارة" && !applyState.adminFields.length) return "اختر مجالًا واحدًا على الأقل.";
+  }
+  return null;
+}
+
+async function submitApplication() {
+  apRemember();
+  const payload = apBuildPayload();
+  const err = apValidate(payload);
+  if (err) { apError(err); return; }
+
+  const btn = el("apSubmit");
+  btn.disabled = true;
+  btn.textContent = "جاري الإرسال...";
+
+  try {
+    if (applyState.fileName && !applyState.fileData) {
+      const input = el("apFile");
+      const f = input && input.files && input.files[0];
+      if (f) applyState.fileData = await new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || "")); };
+        reader.onerror = function () { reject(new Error("read")); };
+        reader.readAsDataURL(f);
+      });
+      payload.fileData = applyState.fileData;
+      payload.fileName = applyState.fileName;
+    }
+
+    const data = await api("submitApplication", payload);
+    applyState.submitted = { requestId: (data && data.requestId) || "", name: payload.fullName };
+    renderApplySuccess();
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "إرسال طلب الالتحاق";
+    apError(e.message || "تعذر إرسال الطلب. جرّب تاني.");
+  }
+}
+
+function renderApplySuccess() {
+  const s = applyState.submitted || {};
+  el("applyBody").innerHTML =
+    '<div class="card success-card">' +
+      '<div class="tick">✓</div>' +
+      '<div style="font-weight:800;font-size:17px;color:var(--green);">تم استلام طلبك</div>' +
+      '<p class="muted tiny" style="margin:6px 0 14px;">احتفظ برقم المتابعة، هتحتاجه في أي استفسار.</p>' +
+      '<div class="req-id">' + esc(s.requestId || "—") + "</div>" +
+      '<div class="tiny muted" style="margin-bottom:16px;">رقم المتابعة</div>' +
+      '<button class="btn btn-ghost" style="margin-bottom:10px;" onclick="apCopyRequest()">نسخ الرقم</button>' +
+      '<button class="btn" onclick="apReset()">تقديم طلب آخر</button>' +
+    "</div>" +
+    '<div class="login-foot">سيتواصل معك فريق إتقان بعد مراجعة الطلب</div>';
+}
+
+function apCopyRequest() {
+  const s = applyState.submitted || {};
+  const text = String(s.requestId || "");
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast("تم نسخ الرقم"); }, function () { toast(text); });
+  } else {
+    toast(text);
+  }
+}
+
+function apReset() {
+  applyState.submitted = null;
+  applyState.days = []; applyState.times = []; applyState.social = [];
+  applyState.adminFields = []; applyState.workType = ""; applyState.tajweed = "";
+  applyState.gender = ""; applyState.fileName = ""; applyState.fileData = ""; applyState.guardianConsent = false;
+  applyState.draft = {};
+  renderApply();
+  el("applyView").scrollTop = 0;
+}
+
+function openApply() {
+  el("applyView").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  applyState.submitted = null;
+  renderApply();
+}
+
+function closeApply() {
+  el("applyView").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+
+/* ============================ دليل المؤسسة ============================ */
+
+const guideState = { q: "", topic: null };
+
+function openGuide() {
+  el("guideView").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  guideState.topic = null;
+  guideState.q = "";
+  renderGuide();
+  el("guideView").scrollTop = 0;
+}
+
+function closeGuide() {
+  el("guideView").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+function guideBack() {
+  if (guideState.topic !== null) {
+    guideState.topic = null;
+    el("guideTitle").textContent = "دليل المؤسسة";
+    renderGuide();
+    return;
+  }
+  closeGuide();
+}
+
+function guideText(s) {
+  let t = s.title + " ";
+  (s.blocks || []).forEach(function (b) {
+    if (b.t === "p") t += b.text + " ";
+    else if (b.t === "sub") t += b.title + " " + b.body + " ";
+    else if (b.t === "ul") t += (b.items || []).join(" ") + " ";
+  });
+  return t.toLowerCase();
+}
+
+function guideMatch(s, q) {
+  if (!q) return true;
+  const needle = q.toLowerCase();
+  return guideText(s).indexOf(needle) !== -1;
+}
+
+function guideSearch(v) {
+  guideState.q = v;
+  renderGuideList();
+}
+
+function renderGuide() {
+  if (guideState.topic !== null) { renderGuideArticle(); return; }
+  el("guideBody").innerHTML =
+    '<div class="guide-search"><span class="ico">🔍</span>' +
+      '<input id="guideQ" class="input" type="search" placeholder="ابحث في الدليل..." value="' + esc(guideState.q) + '" oninput="guideSearch(this.value)" />' +
+    "</div>" +
+    '<div id="guideList"></div>';
+  renderGuideList();
+}
+
+function renderGuideList() {
+  const q = String(guideState.q || "").trim();
+  const list = GUIDE_DOC.sections.filter(function (s) { return guideMatch(s, q); });
+  const box = el("guideList");
+  if (!box) return;
+
+  let html = "";
+  if (!q) {
+    html += '<div class="section-title" style="margin-top:4px;"><h2>قنوات إتقان</h2></div>' +
+      '<div class="channels">' +
+        '<img src="assets/badge-hifz.jpg" alt="حلقة حفظ" />' +
+        '<img src="assets/badge-lessons.jpg" alt="قناة الدروس التعليمية" />' +
+        '<img src="assets/badge-reception.jpg" alt="مجموعة الاستقبال" />' +
+      "</div>";
+  }
+  html += '<div class="section-title"><h2>' + (q ? "نتيجة البحث" : "موضوعات الدليل") + "</h2>" +
+    '<span class="link tiny">' + list.length + " موضوع</span></div>";
+
+  if (!list.length) {
+    html += '<div class="empty">مفيش موضوع فيه «' + esc(q) + '». جرّب كلمة تانية.</div>';
+  } else {
+    list.forEach(function (s) {
+      const i = GUIDE_DOC.sections.indexOf(s);
+      const first = (s.blocks || []).filter(function (b) { return b.t === "p"; })[0];
+      const preview = first ? first.text : ((s.blocks || [])[0] && (s.blocks[0].title || (s.blocks[0].items || [])[0]) || "");
+      html += '<div class="topic" onclick="guideOpen(' + i + ')">' +
+        "<h3>" + esc(s.title) + "</h3>" +
+        '<p>' + esc(String(preview).slice(0, 110)) + (String(preview).length > 110 ? "…" : "") + "</p>" +
+      "</div>";
+    });
+  }
+  box.innerHTML = html;
+}
+
+function guideOpen(index) {
+  guideState.topic = index;
+  el("guideTitle").textContent = GUIDE_DOC.sections[index].title;
+  renderGuideArticle();
+  el("guideView").scrollTop = 0;
+}
+
+function renderGuideArticle() {
+  const s = GUIDE_DOC.sections[guideState.topic];
+  if (!s) { guideState.topic = null; renderGuide(); return; }
+  let html = '<div class="article">';
+  (s.blocks || []).forEach(function (b) {
+    if (b.t === "p") html += "<p>" + esc(b.text) + "</p>";
+    else if (b.t === "ul") html += "<ul>" + (b.items || []).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
+    else if (b.t === "sub") html += "<h4>" + esc(b.title) + "</h4><p>" + esc(b.body) + "</p>";
+  });
+  html += "</div>";
+  html += '<button class="btn btn-ghost" style="margin-top:8px;" onclick="guideBack()">رجوع للموضوعات</button>';
+  el("guideBody").innerHTML = html;
+}
+
+/* ------------------------------ التشغيل ----------------------------- */
+
+el("loginForm").addEventListener("submit", doLogin);
+
+window.addEventListener("online", function () {
+  updateSyncBadge();
+  if (state.token && state.queue.length) flushQueue(true);
+});
+window.addEventListener("offline", updateSyncBadge);
+
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && state.token) refreshLeaderboard();
+});
+
+boot();
+</script>
+</body>
+</html>
