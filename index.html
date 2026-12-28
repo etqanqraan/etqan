@@ -18,7 +18,7 @@
 <meta property="og:title" content="مؤسسة إتقان لتحفيظ القرآن الكريم" />
 <meta property="og:description" content="متابعة الصلوات والأذكار ودليل المؤسسة." />
 <meta property="og:image" content="assets/hero.jpg" />
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <style>
   :root {
@@ -47,7 +47,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body {
-    font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-body);
     background: var(--cream);
     color: var(--ink);
     font-size: 15px;
@@ -408,6 +408,12 @@
   .prog-row .num { font-family: var(--font-display); font-size: 26px; color: var(--gold); line-height: 1.1; }
   .prog-row h3 { font-family: var(--font-display); font-size: 23px; color: var(--green); margin: 0 0 8px; font-weight: 700; }
   .prog-row p { margin: 0; font-size: 13.5px; line-height: 2; color: var(--ink); max-width: 64ch; }
+  .prog-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; line-height: 1.9; }
+  .extras { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--gold-rule); }
+  .extras-head { font-size: 10.5px; letter-spacing: 2px; color: var(--gold); font-weight: 800; margin-bottom: 16px; }
+  .extras-grid { display: grid; gap: 18px; }
+  .extra h4 { font-family: var(--font-display); font-size: 19px; color: var(--green); margin: 0 0 6px; font-weight: 700; }
+  .extra p { margin: 0; font-size: 12.8px; line-height: 1.95; color: var(--muted); max-width: 58ch; }
 
   /* --- اقتباس --- */
   .quote-section { padding: 46px 0 54px; }
@@ -465,6 +471,7 @@
   /* ══════════ سطح المكتب ══════════ */
   @media (min-width: 760px) {
     .ch-grid { grid-template-columns: repeat(3, 1fr); }
+    .extras-grid { grid-template-columns: 1fr 1fr; gap: 26px; }
     .footer-grid { grid-template-columns: 1fr auto; align-items: center; }
     .f-note { grid-column: 1 / -1; }
   }
@@ -489,6 +496,10 @@
     .prog-row .num { font-size: 34px; }
     .prog-row h3 { font-size: 29px; }
     .prog-row p { font-size: 14.5px; }
+    .extras { margin-top: 54px; padding-top: 30px; }
+    .extras-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+    .extra h4 { font-size: 23px; }
+    .extra p { font-size: 13.5px; }
     .quote-section { padding: 64px 0 76px; }
     .arch-panel { padding: 78px 60px 56px; }
     .arch-panel blockquote { font-size: 30px; }
@@ -521,6 +532,134 @@
     .page-head { padding: 16px 22px; }
     .page-head h2 { font-size: 17px; }
   }
+
+  /* --- مبدّل اللغة --- */
+  .lang-switch { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+  .lang-switch button { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; padding: 6px 9px; color: var(--muted); background: transparent; line-height: 1; }
+  .lang-switch button[aria-pressed="true"] { background: var(--green); color: var(--cream); }
+  .app-header .lang-switch { border-color: rgba(224,192,122,.45); }
+  .app-header .lang-switch button { color: rgba(247,240,224,.7); }
+  .app-header .lang-switch button[aria-pressed="true"] { background: var(--gold); color: #201a08; }
+  .lang-note { font-size: 11.5px; color: var(--gold-light); margin-top: 10px; line-height: 1.7; }
+
+  /* --- القراءات --- */
+  .readings { padding: 6px 0 50px; }
+  .rd-grid { display: grid; gap: 26px; align-items: center; border-top: 1px solid var(--gold-rule); padding-top: 34px; }
+  .rd-art img { display: block; width: 100%; max-width: 210px; aspect-ratio: 1; border-radius: 50%; margin: 0 auto; box-shadow: 0 0 0 1px var(--gold-rule), 0 0 0 9px var(--cream), 0 0 0 10px var(--gold-rule); }
+  .rd-copy h2 { font-family: var(--font-display); font-size: 30px; color: var(--green); margin: 12px 0 14px; font-weight: 700; }
+  .rd-copy p { font-size: 14px; line-height: 2.1; margin: 0 0 12px; color: var(--ink); max-width: 62ch; }
+  .rd-copy .rd-note { color: var(--muted); font-size: 13px; }
+  .rd-copy .link-arrow { margin-top: 4px; }
+
+  /* --- أدوات --- */
+  .tools-strip { padding: 0 0 50px; }
+  .tools-grid { display: grid; gap: 0; margin-top: 14px; border-top: 1px solid var(--line); }
+  .tool { padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .tool h3 { font-family: var(--font-display); font-size: 19px; color: var(--green); margin: 0 0 6px; font-weight: 700; }
+  .tool p { margin: 0; font-size: 12.8px; line-height: 1.95; color: var(--muted); max-width: 58ch; }
+
+  /* --- الإنجليزية --- */
+  html[lang="en"] { --font-display: "Marcellus", Georgia, "Times New Roman", serif; --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html[lang="en"] body { font-family: var(--font-body); letter-spacing: .1px; }
+  html[lang="en"] .hero h1 { font-size: 44px; line-height: 1.18; letter-spacing: -.3px; }
+  html[lang="en"] .eyebrow { letter-spacing: 2.2px; }
+  html[lang="en"] .arch-panel blockquote { font-size: 21px; line-height: 1.6; }
+  html[lang="en"] .prog-row h3, html[lang="en"] .rd-copy h2 { font-size: 24px; }
+  html[lang="en"] .brand, html[lang="en"] .site-brand .name { letter-spacing: .2px; }
+
+  @media (min-width: 900px) {
+    .rd-grid { grid-template-columns: 300px 1fr; gap: 60px; padding-top: 44px; }
+    .rd-copy h2 { font-size: 38px; }
+    .rd-art img { max-width: 250px; }
+    .tools-grid { grid-template-columns: 1fr 1fr; gap: 0 46px; }
+    .tool h3 { font-size: 23px; }
+    .lang-switch button { font-size: 12px; padding: 7px 11px; }
+    html[lang="en"] .hero h1 { font-size: 54px; }
+  }
+
+  .n-en { display: none; }
+  html[lang="en"] .n-en { display: inline; }
+  html[lang="en"] .n-ar { display: none; }
+
+  /* --- المحتوى العربي داخل الواجهة الإنجليزية --- */
+  html[lang="en"] .back-btn { transform: scaleX(-1); }
+  html[lang="en"] .topic h3, html[lang="en"] .topic p,
+  html[lang="en"] .article p, html[lang="en"] .article li, html[lang="en"] .article h4 {
+    direction: rtl; text-align: right; font-family: "Cairo", system-ui, sans-serif;
+  }
+
+  /* --- تابعنا --- */
+  .follow-block { margin-top: 44px; padding-top: 24px; border-top: 1px solid rgba(224,192,122,.32); }
+  .follow-head { font-size: 10.5px; letter-spacing: 2px; font-weight: 800; color: var(--gold-light); }
+  .follow-row { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 14px; }
+  .follow-row a {
+    display: inline-flex; align-items: center; gap: 9px; padding: 9px 15px;
+    border: 1px solid rgba(224,192,122,.42); border-radius: 2px;
+    color: var(--cream); text-decoration: none; font-size: 12.5px; font-weight: 600;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .follow-row a:hover { border-color: var(--gold); color: var(--gold-light); background: rgba(224,192,122,.07); }
+  .follow-row svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  html[lang="en"] .follow-row a { letter-spacing: .2px; }
+
+  .ch { display: flex; flex-direction: column; align-items: center; }
+  .ch p { flex: 1 1 auto; }
+  .ch .go { margin-top: 10px; }
+
+  /* --- شارة المجانية --- */
+  .free-badge { display: inline-block; margin-top: 18px; padding: 8px 14px; border: 1px solid var(--gold-rule); border-radius: 2px; font-size: 12px; color: var(--green); font-weight: 700; letter-spacing: .2px; }
+
+  /* --- الحلقات --- */
+  .circles { padding: 8px 0 40px; }
+  .cr-head { display: grid; gap: 22px; align-items: center; border-top: 1px solid var(--gold-rule); padding-top: 34px; }
+  .cr-head-copy h2 { font-family: var(--font-display); font-size: 30px; color: var(--green); margin: 12px 0 0; font-weight: 700; }
+  .cr-free { margin: 12px 0 0; font-size: 13.5px; font-weight: 700; color: var(--gold); }
+  .cr-art img { display: block; width: 100%; max-width: 170px; aspect-ratio: 1; border-radius: 50%; margin: 0 auto; box-shadow: 0 0 0 1px var(--gold-rule), 0 0 0 9px var(--cream), 0 0 0 10px var(--gold-rule); }
+  .cr-list { margin-top: 26px; border-top: 1px solid var(--gold-rule); }
+  .cr-row { display: grid; grid-template-columns: 46px 1fr; gap: 14px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .cr-row .num { font-family: var(--font-display); font-size: 24px; color: var(--gold); line-height: 1.1; }
+  .cr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .cr-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .6px; color: var(--green); background: var(--green-soft); border: 1px solid rgba(20,80,60,.14); padding: 3px 9px; border-radius: 2px; }
+  .cr-date { font-size: 11.5px; color: var(--muted); }
+  .cr-row h3 { font-family: var(--font-display); font-size: 22px; color: var(--green); margin: 0 0 8px; font-weight: 700; }
+  .cr-row p { margin: 0 0 12px; font-size: 13.5px; line-height: 2; color: var(--ink); max-width: 66ch; }
+  .cr-row .link-arrow { font-size: 12.5px; }
+
+  /* --- حملة --- */
+  .campaign { padding: 6px 0 46px; }
+  .camp-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--paper); border: 1px solid var(--line); border-inline-start: 3px solid var(--gold); padding: 20px 22px; }
+  .camp-copy h3 { font-family: var(--font-display); font-size: 22px; color: var(--green); margin: 8px 0 6px; font-weight: 700; }
+  .camp-copy p { margin: 0; font-size: 13px; line-height: 1.9; color: var(--muted); max-width: 62ch; }
+  .camp-soon { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--gold); border: 1px solid var(--gold-rule); padding: 5px 11px; border-radius: 2px; white-space: nowrap; }
+
+  /* --- الإعلانات --- */
+  .news { padding: 0 0 46px; }
+  .news h2 { font-family: var(--font-display); font-size: 30px; color: var(--green); margin: 12px 0 20px; font-weight: 700; }
+  .news-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--gold-rule); }
+  .news-list li { display: grid; grid-template-columns: 118px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .n-date { font-size: 11.5px; color: var(--gold); font-weight: 700; letter-spacing: .3px; }
+  .n-text { font-size: 13.5px; line-height: 1.8; color: var(--ink); }
+
+  /* --- واتساب عائم --- */
+  .fab { position: fixed; inset-inline-end: 18px; bottom: 20px; width: 54px; height: 54px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(20,80,60,.3), 0 0 0 1.5px rgba(200,161,58,.55); z-index: 65; }
+  .fab svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .fab:hover { background: var(--green-2); }
+  #applyView .page-body { padding-bottom: 96px; }
+  @media (max-width: 899px) { #appView:not(.hidden) ~ .fab { bottom: calc(var(--nav-h) + 18px); } }
+  @media (min-width: 900px) {
+    .cr-head { grid-template-columns: 1fr 200px; gap: 50px; padding-top: 44px; }
+    .cr-head-copy h2 { font-size: 38px; }
+    .cr-row { grid-template-columns: 74px 1fr; gap: 28px; padding: 32px 0; }
+    .cr-row .num { font-size: 32px; }
+    .cr-row h3 { font-size: 26px; }
+    .cr-row p { font-size: 14.5px; }
+    .news h2 { font-size: 38px; }
+    .news-list li { grid-template-columns: 160px 1fr; padding: 16px 0; }
+    .n-text { font-size: 14px; }
+    .fab { width: 58px; height: 58px; inset-inline-end: 26px; bottom: 26px; }
+  }
+
+  @media (min-width: 900px) { .ch-grid { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
@@ -534,17 +673,23 @@
       <div class="wrap">
         <a class="site-brand" href="#" onclick="return false;">
           <img src="assets/logo-round.png" alt="" width="40" height="40" />
-          <span><span class="name">إتقان</span><span class="sub">لتحفيظ القرآن الكريم</span></span>
+          <span><span class="name" data-i18n="brand.name">إتقان</span><span class="sub" data-i18n="brand.sub">لتحفيظ القرآن الكريم</span></span>
         </a>
         <nav class="site-nav">
-          <a href="#channels">القنوات</a>
-          <a href="#programs">البرامج</a>
-          <a href="#about">عن المؤسسة</a>
-          <a href="#" onclick="openGuide();return false;">الدليل</a>
+          <a href="#channels" data-i18n="nav.channels">القنوات</a>
+          <a href="#programs" data-i18n="nav.programs">البرامج</a>
+          <a href="#circles" data-i18n="nav.circles">الحلقات</a>
+          <a href="#news" data-i18n="nav.news">الإعلانات</a>
+          <a href="#about" data-i18n="nav.about">عن المؤسسة</a>
+          <a href="#" onclick="openGuide();return false;" data-i18n="nav.guide">الدليل</a>
         </nav>
         <div class="site-actions">
-          <button class="link-login" type="button" onclick="openLogin()">دخول</button>
-          <button class="btn-line" type="button" onclick="openApply()">تقديم طلب انضمام</button>
+          <div class="lang-switch" role="group">
+            <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
+            <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+          </div>
+          <button class="link-login" type="button" onclick="openLogin()" data-i18n="nav.login">دخول</button>
+          <button class="btn-line" type="button" onclick="openApply()" data-i18n="nav.apply">تقديم طلب انضمام</button>
         </div>
       </div>
     </header>
@@ -552,18 +697,19 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="eyebrow">مؤسسة قرآنية تعليمية · عن بُعد · مجانية</div>
-          <h1>مؤسسة إتقان<br />لتحفيظ القرآن الكريم</h1>
+          <div class="eyebrow" data-i18n="hero.eyebrow">مؤسسة قرآنية تعليمية · عن بُعد · مجانية</div>
+          <h1><span data-i18n="hero.h1a">مؤسسة إتقان</span><br /><span data-i18n="hero.h1b">لتحفيظ القرآن الكريم</span></h1>
           <div class="rule-gold"></div>
-          <p class="lead">مؤسسة قرآنية تعليمية غير ربحية ومجانية بالكامل، تعمل عبر الإنترنت، وتسعى إلى تعليم القرآن الكريم وتثبيته وإتقانه من خلال بيئة تعليمية منظمة ومرنة، تجمع بين التعليم الفردي والمتابعة المستمرة والاختبارات والتقويم.</p>
+          <p class="lead" data-i18n="hero.lead">مؤسسة قرآنية تعليمية غير ربحية ومجانية بالكامل، تعمل عبر الإنترنت، وتسعى إلى تعليم القرآن الكريم وتثبيته وإتقانه من خلال بيئة تعليمية منظمة ومرنة، تجمع بين التعليم الفردي والمتابعة المستمرة والاختبارات والتقويم.</p>
           <div class="hero-actions">
-            <button class="btn-solid" type="button" onclick="openApply()">تقديم طلب انضمام</button>
-            <button class="link-arrow" type="button" onclick="openGuide()">دليل المؤسسة</button>
+            <button class="btn-solid" type="button" onclick="openApply()" data-i18n="hero.cta1">تقديم طلب انضمام</button>
+            <button class="link-arrow" type="button" onclick="openGuide()" data-i18n="hero.cta2">دليل المؤسسة</button>
           </div>
+          <div class="free-badge" data-i18n="hero.free">مجانية بالكامل · بلا أي رسوم على الطلاب والطالبات</div>
         </div>
         <figure class="hero-figure">
-          <div class="frame"><img src="assets/hero.jpg" alt="مؤسسة إتقان لتحفيظ القرآن الكريم" width="1100" height="458" /></div>
-          <figcaption>معًا نحو الإتقان</figcaption>
+          <div class="frame"><img src="assets/hero.jpg" alt="" width="1100" height="458" /></div>
+          <figcaption data-i18n="hero.caption">معًا نحو الإتقان</figcaption>
         </figure>
       </div>
     </section>
@@ -572,51 +718,86 @@
 
     <section class="band" id="channels">
       <div class="wrap">
-        <div class="eyebrow">قنوات المؤسسة</div>
-        <h2>لكل قناة بابها</h2>
-        <p class="intro">حلقة الحفظ، حلقة القراءات، تطبيق الصلوات، بوت التواصل مع الإدارة، وبوت رفيق إتقان — من هنا تصل إلى ما يناسبك.</p>
+        <div class="eyebrow" data-i18n="ch.eyebrow">قنوات المؤسسة</div>
+        <h2 data-i18n="ch.title">لكل قناة بابها</h2>
+        <p class="intro" data-i18n="ch.intro">حلقة الحفظ، حلقة القراءات، تطبيق الصلوات، بوت التواصل مع الإدارة، وبوت رفيق إتقان — من هنا يصل الطلاب والطالبات إلى ما يناسبهم.</p>
         <div class="ch-grid" id="channelsGrid"></div>
+        <div class="follow-block">
+          <div class="follow-head" data-i18n="fl.eyebrow">تابعنا</div>
+          <div class="follow-row" id="followRow"></div>
+        </div>
       </div>
     </section>
 
     <section class="prog-section" id="programs">
       <div class="wrap">
         <div class="prog-head">
-          <div class="eyebrow">البرامج</div>
-          <h2>مساران أساسيان، وحلقات للقراءات</h2>
+          <div class="eyebrow" data-i18n="pg.eyebrow">المسارات</div>
+          <h2 data-i18n="pg.title">مساران أساسيان</h2>
+          <p class="prog-note" data-i18n="pg.note">وتعمل إتقان حاليًا من خلال مسارين أساسيين.</p>
         </div>
         <div class="prog-list">
           <div class="prog-row">
-            <div class="num">٠١</div>
+            <div class="num"><span class="n-ar">٠١</span><span class="n-en">01</span></div>
             <div>
-              <h3>حلقات الحفظ</h3>
-              <p>مسار الحفظ الغيبي: بناء حفظ متين ومستقر يقوم على الجديد والمراجعة القريبة والمراجعة البعيدة، بخطة فردية يضعها المعلم من أول يوم، وتُعدَّل إذا تبيّن أن الطالب غير قادر على المقدار المحدد، أو قادر على أكثر منه، أو احتاج إلى زيادة المراجعة.</p>
+              <h3 data-i18n="pg.t1">مسار الحفظ الغيبي</h3>
+              <p data-i18n="pg.d1">للطلاب والطالبات الراغبين في حفظ القرآن الكريم وتثبيته ومراجعته وفق خطة فردية. ويعتمد على الجديد، والمراجعة القريبة، والمراجعة البعيدة؛ ولا يوجد مقدار موحد للمراجعة، بل يحدده المعلم وفق حالة الطالب.</p>
             </div>
           </div>
           <div class="prog-row">
-            <div class="num">٠٢</div>
+            <div class="num"><span class="n-ar">٠٢</span><span class="n-en">02</span></div>
             <div>
-              <h3>حلقات القراءات</h3>
-              <p>حلقات للقراءات والروايات المختلفة، وبعض معلمي إتقان يحملون إجازات وأسانيد متصلة في القراءات والروايات. ومسار الإجازة غير مفعّل عمليًا حاليًا.</p>
-            </div>
-          </div>
-          <div class="prog-row">
-            <div class="num">٠٣</div>
-            <div>
-              <h3>تطبيق الصلوات</h3>
-              <p>متابعة الفرائض والسنن: تسجّل صلوات اليوم، وتُحسب لك نقاط، وتظهر في لوحة الشرف، ويطّلع المشرف على سجلك ويراجعه.</p>
+              <h3 data-i18n="pg.t2">مسار تعلم التلاوة والتجويد</h3>
+              <p data-i18n="pg.d2">لمن يريد تعلم القراءة الصحيحة وتحسين التلاوة والتجويد، سواء كان قادرًا على القراءة من المصحف أو يحتاج إلى البدء من الأساسيات.</p>
             </div>
           </div>
         </div>
+        <p class="prog-note" style="margin-top:18px;" data-i18n="pg.incl">الحلقات مفتوحة للطلاب والطالبات على حد سواء.</p>
+        <p class="prog-note" data-i18n="pg.free">وجميع المسارات مجانية بالكامل، بلا أي رسوم.</p>
+      </div>
+    </section>
+
+    <section class="circles" id="circles">
+      <div class="wrap">
+        <div class="cr-head">
+          <div class="cr-head-copy">
+            <div class="eyebrow" data-i18n="cr.eyebrow">الحلقات</div>
+            <h2 data-i18n="cr.title">حلقات مفتوحة للتسجيل الآن</h2>
+            <p class="cr-free" data-i18n="cr.free">جميع المسارات والحلقات مجانية بالكامل، بلا أي رسوم.</p>
+          </div>
+          <div class="cr-art"><img src="assets/ch-recitations.jpg" alt="" width="200" height="200" loading="lazy" /></div>
+        </div>
+        <div class="cr-list" id="circlesList"></div>
+      </div>
+    </section>
+
+    <section class="campaign">
+      <div class="wrap">
+        <div class="camp-card">
+          <div class="camp-copy">
+            <div class="eyebrow" data-i18n="cp.eyebrow">حملات المؤسسة</div>
+            <h3 data-i18n="cp.title">تطبيق الصلوات</h3>
+            <p data-i18n="cp.body">متابعة الفرائض والسنن وتسجيل النقاط ولوحة الشرف — قريبًا داخل منصة إتقان.</p>
+          </div>
+          <span class="camp-soon" data-i18n="cp.soon">قريبًا</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="news" id="news">
+      <div class="wrap">
+        <div class="eyebrow" data-i18n="nw.eyebrow">آخر الإعلانات</div>
+        <h2 data-i18n="nw.title">ما نُشر حديثًا</h2>
+        <ul class="news-list" id="newsList"></ul>
       </div>
     </section>
 
     <section class="quote-section">
       <div class="wrap">
         <div class="arch-panel">
-          <blockquote>الغاية ليست أن يحفظ الطالب أكثر، وإنما أن يحفظ ويتقن ويثبت ما حفظه.</blockquote>
-          <cite>من دليل مؤسسة إتقان</cite>
-          <button class="link-arrow" type="button" onclick="openGuide()">اقرأ الدليل كاملًا</button>
+          <blockquote data-i18n="q.text">الغاية ليست أن يحفظ الطالب أكثر، وإنما أن يحفظ ويتقن ويثبت ما حفظه.</blockquote>
+          <cite data-i18n="q.cite">من دليل مؤسسة إتقان</cite>
+          <button class="link-arrow" type="button" onclick="openGuide()" data-i18n="q.cta">اقرأ الدليل كاملًا</button>
         </div>
       </div>
     </section>
@@ -624,27 +805,27 @@
     <section class="about-section" id="about">
       <div class="wrap about-grid">
         <div class="about-copy">
-          <div class="eyebrow">عن المؤسسة</div>
-          <h2>ليست خطة واحدة للجميع</h2>
-          <p>تستهدف المؤسسة المسلمين في جميع أنحاء العالم، وتستقبل مختلف الفئات العمرية والمستويات، ولا تشترط حدًا أدنى من المستوى في التلاوة أو الحفظ؛ إذ يُقيَّم الطالب عند الالتحاق، ثم يُوجَّه إلى المسار والخطة المناسبين له.</p>
-          <p>وتؤمن إتقان أن الطلاب ليسوا سواء، لذلك رحلة الطالب تقوم على: اختبار وتقييم، ثم تحديد المسار، ثم خطة فردية، ثم تعليم ومتابعة، ثم مراجعة واختبار وتقويم، ثم تطوير الخطة.</p>
+          <div class="eyebrow" data-i18n="ab.eyebrow">عن المؤسسة</div>
+          <h2 data-i18n="ab.title">ليست خطة واحدة للجميع</h2>
+          <p data-i18n="ab.p1">تستهدف المؤسسة المسلمين والمسلمات في جميع أنحاء العالم، وتستقبل مختلف الفئات العمرية والمستويات، ولا تشترط حدًا أدنى من المستوى في التلاوة أو الحفظ؛ إذ يُقيَّم الطلاب والطالبات عند الالتحاق، ثم يُوجَّهون إلى المسار والخطة المناسبين لهم.</p>
+          <p data-i18n="ab.p2">وتؤمن إتقان أن الطلاب والطالبات ليسوا سواء، لذلك تقوم رحلتهم على: اختبار وتقييم، ثم تحديد المسار، ثم خطة فردية، ثم تعليم ومتابعة، ثم مراجعة واختبار وتقويم، ثم تطوير الخطة.</p>
         </div>
         <ul class="facts">
-          <li>مجانية بالكامل، ولا توجد رسوم على الطلاب</li>
-          <li>مساران: الحفظ الغيبي، وتعلم التلاوة والتجويد</li>
-          <li>لا يتجاوز عدد الطلاب في الحلقة 15 طالبًا</li>
-          <li>التواصل والتسميع عبر تليجرام أو Google Meet</li>
-          <li>توقيت مكة المكرمة مرجعًا لمواعيد الحلقات</li>
-          <li>شهادات للأجزاء والمراحل وختم القرآن الكريم</li>
+          <li data-i18n="ab.f1">مجانية بالكامل، ولا توجد رسوم على الطلاب والطالبات</li>
+          <li data-i18n="ab.f2">مساران: الحفظ الغيبي، وتعلم التلاوة والتجويد</li>
+          <li data-i18n="ab.f3">لا يزيد عدد الطلاب والطالبات في الحلقة على 15</li>
+          <li data-i18n="ab.f4">التواصل والتسميع عبر تليجرام أو Google Meet</li>
+          <li data-i18n="ab.f5">توقيت مكة المكرمة مرجعًا لمواعيد الحلقات</li>
+          <li data-i18n="ab.f6">شهادات للأجزاء والمراحل وختم القرآن الكريم</li>
         </ul>
       </div>
     </section>
 
     <section class="cta-section">
       <div class="wrap">
-        <h2>التقديم على إتقان</h2>
-        <p>تستقبل المؤسسة المسلمين من مختلف أنحاء العالم ومن مختلف الفئات العمرية، ولا تشترط حدًا أدنى من القدرة على القراءة أو الحفظ.</p>
-        <button class="btn-solid" type="button" onclick="openApply()">تقديم طلب انضمام</button>
+        <h2 data-i18n="cta.title">التقديم على إتقان</h2>
+        <p data-i18n="cta.p">تستقبل المؤسسة المسلمين والمسلمات من مختلف أنحاء العالم ومن مختلف الفئات العمرية، ولا تشترط حدًا أدنى من القدرة على القراءة أو الحفظ.</p>
+        <button class="btn-solid" type="button" onclick="openApply()" data-i18n="cta.btn">تقديم طلب انضمام</button>
       </div>
     </section>
 
@@ -652,41 +833,43 @@
       <div class="wrap footer-grid">
         <div class="f-brand">
           <img src="assets/logo-round.png" alt="" width="34" height="34" />
-          <div><div class="t">إتقان</div><div class="s">معًا نحو الإتقان</div></div>
+          <div><div class="t" data-i18n="brand.name">إتقان</div><div class="s" data-i18n="brand.tag">معًا نحو الإتقان</div></div>
         </div>
         <div class="f-links">
-          <a href="#channels">القنوات</a>
-          <a href="#programs">البرامج</a>
-          <a href="#about">عن المؤسسة</a>
-          <button type="button" onclick="openGuide()">دليل المؤسسة</button>
-          <button type="button" onclick="openApply()">طلب انضمام</button>
-          <button type="button" onclick="openLogin()">دخول</button>
+          <a href="#channels" data-i18n="nav.channels">القنوات</a>
+          <a href="#programs" data-i18n="nav.programs">البرامج</a>
+          <a href="#circles" data-i18n="nav.circles">الحلقات</a>
+          <a href="#news" data-i18n="nav.news">الإعلانات</a>
+          <a href="#about" data-i18n="nav.about">عن المؤسسة</a>
+          <button type="button" onclick="openGuide()" data-i18n="ft.guide">دليل المؤسسة</button>
+          <button type="button" onclick="openApply()" data-i18n="ft.apply">طلب انضمام</button>
+          <button type="button" onclick="openLogin()" data-i18n="nav.login">دخول</button>
         </div>
-        <div class="f-note">مؤسسة إتقان لتحفيظ القرآن الكريم — مؤسسة قرآنية تعليمية غير ربحية، تعمل عبر الإنترنت.</div>
+        <div class="f-note" data-i18n="ft.note">مؤسسة إتقان لتحفيظ القرآن الكريم — مؤسسة قرآنية تعليمية غير ربحية، تعمل عبر الإنترنت.</div>
       </div>
     </footer>
 
     <div id="loginModal" class="modal hidden">
       <div class="modal-bg" onclick="closeLogin()"></div>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-        <button class="modal-close" type="button" onclick="closeLogin()" aria-label="إغلاق">×</button>
-        <h2 id="loginTitle">الدخول إلى إتقان</h2>
-        <p class="sub">لمتابعة الصلوات والأذكار والنقاط.</p>
+        <button class="modal-close" type="button" onclick="closeLogin()" data-i18n-aria="lg.close" aria-label="إغلاق">×</button>
+        <h2 id="loginTitle" data-i18n="lg.title">الدخول إلى إتقان</h2>
+        <p class="sub" data-i18n="lg.sub">لمتابعة الصلوات والأذكار والنقاط.</p>
         <form id="loginForm" autocomplete="on">
           <div class="field">
-            <label for="loginId">الرقم المؤسسي أو البريد أو الهاتف</label>
-            <input id="loginId" class="input" type="text" inputmode="text" autocomplete="username" placeholder="مثال: 1001" required />
+            <label for="loginId" data-i18n="lg.id">الرقم المؤسسي أو البريد أو الهاتف</label>
+            <input id="loginId" class="input" type="text" inputmode="text" autocomplete="username" data-i18n-ph="lg.idph" placeholder="مثال: 1001" required />
           </div>
           <div class="field">
-            <label for="loginPass">كلمة المرور</label>
+            <label for="loginPass" data-i18n="lg.pass">كلمة المرور</label>
             <input id="loginPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" required />
           </div>
-          <button id="loginBtn" class="btn" type="submit">دخول</button>
+          <button id="loginBtn" class="btn" type="submit" data-i18n="lg.btn">دخول</button>
         </form>
         <div id="loginError" class="alert hidden"></div>
         <div class="modal-links">
-          <button type="button" onclick="closeLogin();openApply()">تقديم طلب انضمام</button>
-          <button type="button" onclick="closeLogin();openGuide()">دليل المؤسسة</button>
+          <button type="button" onclick="closeLogin();openApply()" data-i18n="ft.apply">تقديم طلب انضمام</button>
+          <button type="button" onclick="closeLogin();openGuide()" data-i18n="ft.guide">دليل المؤسسة</button>
         </div>
       </div>
     </div>
@@ -697,8 +880,15 @@
     <header class="app-header">
       <div class="header-row">
         <div class="brand"><img class="brand-logo" src="assets/logo-round.png" alt="" width="30" height="30" /> إتقان</div>
-        <button class="avatar-btn" id="avatarBtn" type="button" onclick="go('account')"><span id="avatarText">إ</span></button>
+        <div class="site-actions">
+          <div class="lang-switch" role="group">
+            <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
+            <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+          </div>
+          <button class="avatar-btn" id="avatarBtn" type="button" onclick="go('account')"><span id="avatarText">إ</span></button>
+        </div>
       </div>
+      <div class="lang-note hidden" id="appLangNote"></div>
       <div class="greet">
         <div class="hi" id="greetHi">أهلاً بك</div>
         <div class="name" id="greetName">—</div>
@@ -742,8 +932,8 @@
   <!-- ============ طلب انضمام ============ -->
   <div id="applyView" class="page hidden">
     <div class="page-head">
-      <button class="back-btn" type="button" onclick="closeApply()" aria-label="رجوع">→</button>
-      <h2>طلب انضمام</h2>
+      <button class="back-btn" type="button" onclick="closeApply()" data-i18n-aria="gd.backAria" aria-label="رجوع">→</button>
+      <h2 data-i18n="ap.page">طلب انضمام</h2>
     </div>
     <div class="page-body" id="applyBody"></div>
   </div>
@@ -751,44 +941,399 @@
   <!-- ============ دليل المؤسسة ============ -->
   <div id="guideView" class="page hidden">
     <div class="page-head">
-      <button class="back-btn" type="button" onclick="guideBack()" aria-label="رجوع">→</button>
-      <h2 id="guideTitle">دليل المؤسسة</h2>
+      <button class="back-btn" type="button" onclick="guideBack()" data-i18n-aria="gd.backAria" aria-label="رجوع">→</button>
+      <h2 id="guideTitle" data-i18n="gd.pageTitle">دليل المؤسسة</h2>
     </div>
     <div class="page-body" id="guideBody"></div>
   </div>
 
+  <a class="fab" href="https://wa.me/201060816919" target="_blank" rel="noopener" data-i18n-aria="fab.aria" aria-label="تواصل معنا على واتساب">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 12a8.2 8.2 0 0 1-12.2 7.2L4 20.3l1.2-3.9A8.2 8.2 0 1 1 20.2 12z"/><path d="M9.6 9.2a2.6 2.6 0 0 0 5.2 5.2"/></svg>
+  </a>
   <div id="toast" class="toast"></div>
   <div id="syncBadge" class="sync-badge hidden"></div>
 </div>
 <script>
 /* ══════════════════════════════════════════════════════════════════════
-   إعدادات سريعة — عدّل هنا وبس
-   روابط قنوات المؤسسة: حط رابط كل قناة بين علامتي التنصيص.
-   لو الرابط فاضي (""), الكارت هيظهر بـ«الرابط قريبًا» ومش هيتفتح.
+   1) نصوص الموقع بالعربي والإنجليزي — كل نص ظاهر بيجي من هنا
+   2) روابط قنوات المؤسسة: حط رابط كل قناة بين علامتي التنصيص.
+      لو الرابط فاضي (""), الكارت هيظهر بدون رابط ومش هيتفتح.
    ══════════════════════════════════════════════════════════════════════ */
+const STR = {
+  ar: {
+    "meta.title": "مؤسسة إتقان لتحفيظ القرآن الكريم",
+    "brand.name": "إتقان",
+    "brand.sub": "لتحفيظ القرآن الكريم",
+    "brand.tag": "معًا نحو الإتقان",
+    "nav.channels": "القنوات",
+    "nav.programs": "البرامج",
+    "nav.readings": "القراءات",
+    "nav.circles": "الحلقات",
+    "nav.news": "الإعلانات",
+    "nav.about": "عن المؤسسة",
+    "nav.guide": "الدليل",
+    "nav.login": "دخول",
+    "nav.apply": "تقديم طلب انضمام",
+    "hero.eyebrow": "مؤسسة قرآنية تعليمية · عن بُعد · مجانية",
+    "hero.h1a": "مؤسسة إتقان",
+    "hero.h1b": "لتحفيظ القرآن الكريم",
+    "hero.lead": "مؤسسة قرآنية تعليمية غير ربحية ومجانية بالكامل، تعمل عبر الإنترنت، وتسعى إلى تعليم القرآن الكريم وتثبيته وإتقانه من خلال بيئة تعليمية منظمة ومرنة، تجمع بين التعليم الفردي والمتابعة المستمرة والاختبارات والتقويم.",
+    "hero.cta1": "تقديم طلب انضمام",
+    "hero.cta2": "دليل المؤسسة",
+    "hero.caption": "معًا نحو الإتقان",
+    "hero.free": "مجانية بالكامل · بلا أي رسوم على الطلاب والطالبات",
+    "fab.aria": "تواصل معنا على واتساب",
+    "ch.eyebrow": "قنوات المؤسسة",
+    "ch.title": "لكل قناة بابها",
+    "ch.intro": "حلقة الحفظ، حلقة القراءات، تطبيق الصلوات، وبوت رفيق إتقان — من هنا يصل الطلاب والطالبات إلى ما يناسبهم.",
+    "ch.open": "افتح القناة",
+    "ch.applyCta": "الالتحاق عبر تقديم طلب انضمام",
+    "fl.eyebrow": "تابعنا",
+    "pg.eyebrow": "المسارات",
+    "pg.title": "مساران أساسيان",
+    "pg.note": "وتعمل إتقان حاليًا من خلال مسارين أساسيين.",
+    "pg.t1": "مسار الحفظ الغيبي",
+    "pg.d1": "للطلاب والطالبات الراغبين في حفظ القرآن الكريم وتثبيته ومراجعته وفق خطة فردية. ويعتمد على الجديد، والمراجعة القريبة، والمراجعة البعيدة؛ ولا يوجد مقدار موحد للمراجعة، بل يحدده المعلم وفق حالة الطالب.",
+    "pg.t2": "مسار تعلم التلاوة والتجويد",
+    "pg.d2": "لمن يريد تعلم القراءة الصحيحة وتحسين التلاوة والتجويد، سواء كان قادرًا على القراءة من المصحف أو يحتاج إلى البدء من الأساسيات.",
+    "pg.incl": "الحلقات مفتوحة للطلاب والطالبات على حد سواء.",
+    "pg.free": "وجميع المسارات مجانية بالكامل، بلا أي رسوم.",
+    "cr.eyebrow": "الحلقات",
+    "cr.title": "حلقات مفتوحة للتسجيل الآن",
+    "cr.free": "جميع المسارات والحلقات مجانية بالكامل، بلا أي رسوم.",
+    "cr.apply": "الالتحاق عبر تقديم طلب انضمام",
+    "cp.eyebrow": "حملات المؤسسة",
+    "cp.title": "تطبيق الصلوات",
+    "cp.body": "متابعة الفرائض والسنن وتسجيل النقاط ولوحة الشرف — قريبًا داخل منصة إتقان.",
+    "cp.soon": "قريبًا",
+    "nw.eyebrow": "آخر الإعلانات",
+    "nw.title": "ما نُشر حديثًا",
+    "rd.eyebrow": "القراءات",
+    "rd.title": "حلقات القراءات",
+    "rd.body": "حلقات للقراءات والروايات المختلفة، ويحمل بعض معلمي إتقان ومعلماتها إجازات وأسانيد متصلة في القراءات والروايات.",
+    "rd.body2": "والالتحاق بحلقات القراءات يكون بتقديم طلب انضمام.",
+    "rd.cta": "الالتحاق عبر تقديم طلب انضمام",
+    "tl.eyebrow": "أدوات المؤسسة",
+    "tl.t1": "تطبيق الصلوات",
+    "tl.d1": "تسجيل صلوات اليوم والسنن والنقاط ولوحة الشرف من داخل المنصة.",
+    "tl.t2": "بوت التواصل مع الإدارة",
+    "tl.d2": "للاستفسارات والتواصل مع الإدارة.",
+    "q.text": "الغاية ليست أن يحفظ الطالب أكثر، وإنما أن يحفظ ويتقن ويثبت ما حفظه.",
+    "q.cite": "من دليل مؤسسة إتقان",
+    "q.cta": "اقرأ الدليل كاملًا",
+    "ab.eyebrow": "عن المؤسسة",
+    "ab.title": "ليست خطة واحدة للجميع",
+    "ab.p1": "تستهدف المؤسسة المسلمين والمسلمات في جميع أنحاء العالم، وتستقبل مختلف الفئات العمرية والمستويات، ولا تشترط حدًا أدنى من المستوى في التلاوة أو الحفظ؛ إذ يُقيَّم الطلاب والطالبات عند الالتحاق، ثم يُوجَّهون إلى المسار والخطة المناسبين لهم.",
+    "ab.p2": "وتؤمن إتقان أن الطلاب والطالبات ليسوا سواء، لذلك تقوم رحلتهم على: اختبار وتقييم، ثم تحديد المسار، ثم خطة فردية، ثم تعليم ومتابعة، ثم مراجعة واختبار وتقويم، ثم تطوير الخطة.",
+    "ab.f1": "مجانية بالكامل، ولا توجد رسوم على الطلاب والطالبات",
+    "ab.f2": "مساران: الحفظ الغيبي، وتعلم التلاوة والتجويد",
+    "ab.f3": "لا يزيد عدد الطلاب والطالبات في الحلقة على 15",
+    "ab.f4": "التواصل والتسميع عبر تليجرام أو Google Meet",
+    "ab.f5": "توقيت مكة المكرمة مرجعًا لمواعيد الحلقات",
+    "ab.f6": "شهادات للأجزاء والمراحل وختم القرآن الكريم",
+    "cta.title": "التقديم على إتقان",
+    "cta.p": "تستقبل المؤسسة المسلمين والمسلمات من مختلف أنحاء العالم ومن مختلف الفئات العمرية، ولا تشترط حدًا أدنى من القدرة على القراءة أو الحفظ.",
+    "cta.btn": "تقديم طلب انضمام",
+    "ft.guide": "دليل المؤسسة",
+    "ft.apply": "طلب انضمام",
+    "ft.note": "مؤسسة إتقان لتحفيظ القرآن الكريم — مؤسسة قرآنية تعليمية غير ربحية، تعمل عبر الإنترنت.",
+    "lg.title": "الدخول إلى إتقان",
+    "lg.sub": "لمتابعة الصلوات والأذكار والنقاط.",
+    "lg.id": "الرقم المؤسسي أو البريد أو الهاتف",
+    "lg.idph": "مثال: 1001",
+    "lg.pass": "كلمة المرور",
+    "lg.btn": "دخول",
+    "lg.close": "إغلاق",
+    "gd.pageTitle": "دليل المؤسسة",
+    "gd.search": "ابحث في الدليل...",
+    "gd.results": "نتيجة البحث",
+    "gd.topics": "موضوعات الدليل",
+    "gd.count": "{n} موضوع",
+    "gd.empty": "مفيش موضوع فيه «{q}». جرّب كلمة تانية.",
+    "gd.back": "رجوع للموضوعات",
+    "gd.backAria": "رجوع",
+    "gd.coming": "النسخة الإنجليزية من هذا الموضوع قيد الإعداد. النص العربي معروض أدناه.",
+    "app.note": "",
+    "ap.page": "طلب انضمام"
+  },
+  en: {
+    "meta.title": "Itqan Foundation for Qur'an Memorization",
+    "brand.name": "Itqan",
+    "brand.sub": "for Qur'an Memorization",
+    "brand.tag": "Together toward mastery",
+    "nav.channels": "Channels",
+    "nav.programs": "Tracks",
+    "nav.readings": "Qira'at",
+    "nav.circles": "Circles",
+    "nav.news": "Announcements",
+    "nav.about": "About",
+    "nav.guide": "Guide",
+    "nav.login": "Sign in",
+    "nav.apply": "Apply to join",
+    "hero.eyebrow": "A Qur'an teaching foundation · Online · Free of charge",
+    "hero.h1a": "Itqan Foundation",
+    "hero.h1b": "for Qur'an Memorization",
+    "hero.lead": "A non-profit Qur'an teaching foundation, entirely free of charge, working online to teach the Holy Qur'an, consolidate it and perfect it through an organised and flexible learning environment that combines one-to-one teaching, continuous follow-up, examinations and assessment.",
+    "hero.cta1": "Apply to join",
+    "hero.cta2": "Foundation guide",
+    "hero.caption": "Together toward mastery",
+    "hero.free": "Entirely free of charge · no fees for students",
+    "fab.aria": "Contact us on WhatsApp",
+    "ch.eyebrow": "Foundation channels",
+    "ch.title": "Each channel has its own door",
+    "ch.intro": "The memorization circle, the qira'at circle, the prayer tracker and the Rafiq Itqan bot. From here, students find what suits them.",
+    "ch.open": "Open the channel",
+    "ch.applyCta": "Join by applying",
+    "fl.eyebrow": "Follow us",
+    "pg.eyebrow": "Tracks",
+    "pg.title": "Two core tracks",
+    "pg.note": "Itqan currently works through two core tracks.",
+    "pg.t1": "The unseen memorization track",
+    "pg.d1": "For students who want to memorize the Holy Qur'an, consolidate it and revise it on an individual plan. It rests on the new portion, the near revision and the far revision; there is no single amount of revision for everyone, the teacher sets it according to each student's situation.",
+    "pg.t2": "The recitation and tajweed track",
+    "pg.d2": "For anyone who wants to learn correct reading and improve recitation and tajweed, whether they can already read from the mushaf or need to start from the basics.",
+    "pg.incl": "Circles are open to male and female students alike.",
+    "pg.free": "All tracks are entirely free of charge.",
+    "cr.eyebrow": "Circles",
+    "cr.title": "Circles open for registration now",
+    "cr.free": "All tracks and circles are entirely free of charge, with no fees of any kind.",
+    "cr.apply": "Join by applying",
+    "cp.eyebrow": "Foundation campaigns",
+    "cp.title": "Prayer tracker",
+    "cp.body": "Tracking the obligatory and voluntary prayers, points and the leaderboard — coming soon inside the Itqan platform.",
+    "cp.soon": "Coming soon",
+    "nw.eyebrow": "Latest announcements",
+    "nw.title": "Recently published",
+    "rd.eyebrow": "Qira'at",
+    "rd.title": "Qira'at circles",
+    "rd.body": "Circles for the different qira'at and riwayat. Some of Itqan's male and female teachers hold ijazahs and connected chains of transmission in the qira'at and riwayat.",
+    "rd.body2": "Joining the qira'at circles is by applying to join.",
+    "rd.cta": "Join by applying",
+    "tl.eyebrow": "Foundation tools",
+    "tl.t1": "Prayer tracker",
+    "tl.d1": "Log the day's prayers and voluntary prayers, points and the leaderboard from inside the platform.",
+    "tl.t2": "Admin contact bot",
+    "tl.d2": "For questions and for reaching the administration.",
+    "q.text": "The aim is not that a student memorizes more, but that they memorize, master and consolidate what they have memorized.",
+    "q.cite": "From the Itqan Foundation guide",
+    "q.cta": "Read the full guide",
+    "ab.eyebrow": "About the foundation",
+    "ab.title": "No single plan for everyone",
+    "ab.p1": "The foundation serves Muslim men and women all over the world and accepts every age group and level, setting no minimum level of recitation or memorization. Students are assessed on joining and then guided to the track and plan that suit them.",
+    "ab.p2": "Itqan holds that students are not alike, so their journey runs: test and assessment, then choosing the track, then an individual plan, then teaching and follow-up, then revision, examination and evaluation, then developing the plan.",
+    "ab.f1": "Entirely free of charge; no fees for students",
+    "ab.f2": "Two tracks: unseen memorization, and recitation and tajweed",
+    "ab.f3": "No more than 15 students in a circle",
+    "ab.f4": "Communication and recitation over Telegram or Google Meet",
+    "ab.f5": "Makkah time is the reference for circle times",
+    "ab.f6": "Certificates for each juz', each stage and the completion of the Qur'an",
+    "cta.title": "Applying to Itqan",
+    "cta.p": "The foundation accepts Muslim men and women from all over the world and of all ages, and sets no minimum ability to read or memorize.",
+    "cta.btn": "Apply to join",
+    "ft.guide": "Foundation guide",
+    "ft.apply": "Application",
+    "ft.note": "Itqan Foundation for Qur'an Memorization — a non-profit Qur'an teaching foundation, working online.",
+    "lg.title": "Sign in to Itqan",
+    "lg.sub": "To follow your prayers, adhkar and points.",
+    "lg.id": "Institutional number, email or phone",
+    "lg.idph": "e.g. 1001",
+    "lg.pass": "Password",
+    "lg.btn": "Sign in",
+    "lg.close": "Close",
+    "gd.pageTitle": "Foundation guide",
+    "gd.search": "Search the guide...",
+    "gd.results": "Search results",
+    "gd.topics": "Guide topics",
+    "gd.count": "{n} topics",
+    "gd.empty": "No topic matches {q}. Try another word.",
+    "gd.back": "Back to topics",
+    "gd.backAria": "Back",
+    "gd.coming": "An English version of this topic is being prepared. The Arabic text is shown below.",
+    "app.note": "The student area is currently available in Arabic only.",
+    "ap.page": "Application"
+  }
+};
+
+var LANG = "ar";
+try { if (localStorage.getItem("itqan_lang") === "en") { LANG = "en"; } } catch (e) { /* تجاهل */ }
+
+function t(key) {
+  var d = STR[LANG] || STR.ar;
+  var v = d[key];
+  if (v === undefined || v === "") { v = STR.ar[key]; }
+  return v === undefined ? key : v;
+}
+function isEN() { return LANG === "en"; }
+
+function applyI18n() {
+  var root = document.documentElement;
+  root.setAttribute("lang", LANG);
+  root.setAttribute("dir", LANG === "ar" ? "rtl" : "ltr");
+  document.title = t("meta.title");
+  var i, n;
+  n = document.querySelectorAll("[data-i18n]");
+  for (i = 0; i < n.length; i++) { n[i].textContent = t(n[i].getAttribute("data-i18n")); }
+  n = document.querySelectorAll("[data-i18n-ph]");
+  for (i = 0; i < n.length; i++) { n[i].setAttribute("placeholder", t(n[i].getAttribute("data-i18n-ph"))); }
+  n = document.querySelectorAll("[data-i18n-aria]");
+  for (i = 0; i < n.length; i++) { n[i].setAttribute("aria-label", t(n[i].getAttribute("data-i18n-aria"))); }
+  n = document.querySelectorAll("[data-lang-btn]");
+  for (i = 0; i < n.length; i++) { n[i].setAttribute("aria-pressed", n[i].getAttribute("data-lang-btn") === LANG ? "true" : "false"); }
+  var note = document.getElementById("appLangNote");
+  if (note) { note.textContent = t("app.note"); note.classList.toggle("hidden", !isEN()); }
+}
+
+function setLang(lang) {
+  LANG = lang === "en" ? "en" : "ar";
+  try { localStorage.setItem("itqan_lang", LANG); } catch (e) { /* تجاهل */ }
+  applyI18n();
+  renderChannels();
+  renderFollow();
+  renderCircles();
+  renderNews();
+  var gv = document.getElementById("guideView");
+  if (gv && !gv.classList.contains("hidden") && typeof renderGuide === "function") {
+    if (typeof guideState !== "undefined" && guideState.topic === null) {
+      var gt = document.getElementById("guideTitle");
+      if (gt) { gt.textContent = t("gd.pageTitle"); }
+    }
+    renderGuide();
+  }
+  var av = document.getElementById("applyView");
+  if (av && !av.classList.contains("hidden") && typeof renderApply === "function") {
+    if (!applyState.submitted && typeof apRemember === "function") { apRemember(); }
+    renderApply();
+  }
+  if (typeof paintHeader === "function" && typeof state !== "undefined" && state.token) { paintHeader(); }
+}
+
+/* ---- قنوات المؤسسة ---- */
 const CHANNELS = [
-  { id: "recitations", name: "حلقة القراءات",           desc: "القراءات العشر ورواتها، بأسانيد متصلة",      img: "assets/ch-recitations.jpg", url: "" },
-  { id: "hifz",        name: "حلقة حفظ",                desc: "حلقة الحفظ الغيبي على تليجرام",              img: "assets/ch-hifz.jpg",        url: "" },
-  { id: "prayer-app",  name: "تطبيق الصلوات",           desc: "متابعة الفرائض والسنن",                      img: "assets/ch-prayer.jpg",      url: "" },
-  { id: "admin-bot",   name: "بوت التواصل مع الإدارة",  desc: "للاستفسارات والتواصل مع الإدارة",            img: "assets/ch-admin.jpg",       url: "" },
-  { id: "rafiq",       name: "رفيق إتقان",              desc: "بوت إتقان على تليجرام",                      img: "assets/ch-rafiq.jpg",       url: "" }
+  { id: "hifz",        ar: "حلقة حفظ",               en: "Memorization circle", descAr: "الالتحاق بالحلقة يكون بتقديم طلب انضمام", descEn: "Joining the circle is by application", img: "assets/ch-hifz.jpg",        url: "", apply: true },
+  { id: "recitations", ar: "حلقة القراءات",          en: "Qira'at circle",      descAr: "القراءات والروايات المختلفة",              descEn: "The different qira'at and riwayat", img: "assets/ch-recitations.jpg", url: "", apply: true },
+  { id: "prayer-app",  ar: "تطبيق الصلوات",           en: "Prayer tracker",      descAr: "قريبًا داخل منصة إتقان",                   descEn: "Coming soon inside the Itqan platform", img: "assets/ch-prayer.jpg",      url: "" },
+  { id: "rafiq",       ar: "رفيق إتقان",              en: "Rafiq Itqan",         descAr: "بوت إتقان على تليجرام",                   descEn: "Itqan's bot on Telegram", img: "assets/ch-rafiq.jpg",       url: "" }
 ];
+
+const CIRCLES = [
+  {
+    id: "women",
+    ar: "قسم الإناث — استقبال الطالبات", en: "Women's section — student intake",
+    dateAr: "٢٩ نوفمبر ٢٠٢٦", dateEn: "29 November 2026",
+    genderAr: "للإناث فقط", genderEn: "Women only",
+    bodyAr: "حلقة نسائية أونلاين بإشراف معلمات متخصصات: تصحيح القراءة وضبط التلاوة، وأحكام التجويد وتطبيقها، ومراجعة وتثبيت، لكل الأعمار، ومجانية. التسجيل متاح حاليًا في حلقة واحدة فقط، والمقاعد محدودة جدًا.",
+    bodyEn: "An online women's circle led by specialised female teachers: correcting reading and settling recitation, the rules of tajweed and putting them into practice, revision and consolidation, for all ages, free of charge. Registration is currently open in one circle only, and places are very limited."
+  },
+  {
+    id: "intl",
+    ar: "الحلقة الدولية للناطقين بغير العربية", en: "ETQAN International Qur'an Circle",
+    dateAr: "٢٢ سبتمبر ٢٠٢٦", dateEn: "22 September 2026",
+    genderAr: "للذكور فقط", genderEn: "Men only",
+    bodyAr: "حلقة أونلاين مجانية للناطقين بغير العربية، لكل المسلمين من كل الدول ولكل الأعمار؛ للمبتدئ ولمن يقرأ ويريد تحسين تلاوته أو البدء في الحفظ. تشمل قراءة وتلاوة، وتجويدًا وتصحيح نطق، وحفظًا ومراجعة، ومتابعة فردية وتقييم مستوى.",
+    bodyEn: "A free online circle for non-Arabic speakers, open to Muslims from every country and of every age: for the beginner, and for anyone who reads and wants to improve their recitation or begin memorizing. It covers reading and recitation, tajweed and correcting pronunciation, memorization and revision, individual follow-up and level assessment."
+  },
+  {
+    id: "qiraat",
+    ar: "حلقة القراءات القرآنية", en: "Qur'anic qira'at circle",
+    dateAr: "٢٣ أكتوبر ٢٠٢٦", dateEn: "23 October 2026",
+    genderAr: "للذكور فقط", genderEn: "Men only",
+    bodyAr: "دراسة القراءات وطرقها ورواياتها، تأصيل نظري مع تطبيق وإقراء، بإشراف مقرئين مجازين.",
+    bodyEn: "The study of the qira'at, their methods and their narrations: grounding in the theory together with practice and recitation, under certified reciters."
+  }
+];
+
+const ANNOUNCEMENTS = [
+  { dateAr: "٢٩ نوفمبر ٢٠٢٦", dateEn: "29 November 2026",
+    ar: "استقبال الطالبات: قسم الإناث، التسجيل في حلقة واحدة والمقاعد محدودة",
+    en: "Women's intake: the women's section, registration in one circle with limited places" },
+  { dateAr: "٢٣ أكتوبر ٢٠٢٦", dateEn: "23 October 2026",
+    ar: "إطلاق حلقة القراءات القرآنية",
+    en: "Launch of the Qur'anic qira'at circle" },
+  { dateAr: "١٤ أكتوبر ٢٠٢٦", dateEn: "14 October 2026",
+    ar: "انضمام المؤسسة إلى التجمع العالمي للقرآن الكريم في مساره التأسيسي",
+    en: "The foundation joins the Global Qur'an Gathering in its founding track" },
+  { dateAr: "٢٢ سبتمبر ٢٠٢٦", dateEn: "22 September 2026",
+    ar: "الحلقة الدولية للناطقين بغير العربية",
+    en: "The international circle for non-Arabic speakers" },
+  { dateAr: "٧ سبتمبر ٢٠٢٦", dateEn: "7 September 2026",
+    ar: "حصاد شهر جديد من الإتقان: شهادات الطلاب",
+    en: "Another month's harvest of Itqan: student certificates" }
+];
+
+function renderCircles() {
+  const box = document.getElementById("circlesList");
+  if (!box) return;
+  const numsAr = ["٠١", "٠٢", "٠٣", "٠٤", "٠٥", "٠٦"];
+  box.innerHTML = CIRCLES.map(function (c, k) {
+    const n = k + 1;
+    return '<article class="cr-row">' +
+      '<div class="num"><span class="n-ar">' + (numsAr[k] || n) + '</span><span class="n-en">0' + n + "</span></div>" +
+      '<div class="cr-body">' +
+        '<div class="cr-meta"><span class="cr-tag">' + (isEN() ? c.genderEn : c.genderAr) + "</span>" +
+        '<span class="cr-date">' + (isEN() ? c.dateEn : c.dateAr) + "</span></div>" +
+        "<h3>" + (isEN() ? c.en : c.ar) + "</h3>" +
+        "<p>" + (isEN() ? c.bodyEn : c.bodyAr) + "</p>" +
+        '<button class="link-arrow" type="button" onclick="openApply()">' + t("cr.apply") + "</button>" +
+      "</div></article>";
+  }).join("");
+}
+
+function renderNews() {
+  const box = document.getElementById("newsList");
+  if (!box) return;
+  box.innerHTML = ANNOUNCEMENTS.map(function (a) {
+    return '<li><span class="n-date">' + (isEN() ? a.dateEn : a.dateAr) + "</span>" +
+      '<span class="n-text">' + (isEN() ? a.en : a.ar) + "</span></li>";
+  }).join("");
+}
+
+const FOLLOW = [
+  { id: "facebook",  ar: "فيسبوك",        en: "Facebook",  url: "https://www.facebook.com/share/1BzgJh13yV/",
+    ico: '<path fill="currentColor" stroke="none" d="M13.4 21v-7.2h2.4l.4-2.9h-2.8V9.1c0-.8.3-1.3 1.2-1.3h1.5V5.2c-.3 0-1.2-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v2.2H8v2.9h2.5V21z"/>' },
+  { id: "instagram", ar: "إنستجرام",      en: "Instagram", url: "https://instagram.com/etqan_qraan",
+    ico: '<rect x="4" y="4" width="16" height="16" rx="4.6"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.7" cy="7.3" r=".9" fill="currentColor" stroke="none"/>' },
+  { id: "wa-channel", ar: "قناة واتساب",  en: "WhatsApp channel", url: "https://whatsapp.com/channel/0029Vb8FNnP5a241Lohx8q1u",
+    ico: '<path d="M20.2 12a8.2 8.2 0 0 1-12.2 7.2L4 20.3l1.2-3.9A8.2 8.2 0 1 1 20.2 12z"/><path d="M9.3 9.4c.4 2.4 2.5 4.5 4.9 4.9"/>' },
+  { id: "telegram",  ar: "قناة تليجرام",  en: "Telegram channel", url: "https://t.me/etqanQraan",
+    ico: '<path d="M20.8 4.4 3.7 11l4.9 1.7 1.7 5.1 2.7-3 4.1 3z"/><path d="M8.6 12.7 20.8 4.4"/>' },
+  { id: "wa-direct", ar: "واتساب مباشر",  en: "WhatsApp direct", url: "https://wa.me/201060816919",
+    ico: '<path d="M20.2 12a8.2 8.2 0 0 1-12.2 7.2L4 20.3l1.2-3.9A8.2 8.2 0 1 1 20.2 12z"/><path d="M9.6 9.2a2.6 2.6 0 0 0 5.2 5.2"/>' }
+];
+
+function renderFollow() {
+  const box = document.getElementById("followRow");
+  if (!box) return;
+  box.innerHTML = FOLLOW.map(function (f) {
+    return '<a href="' + f.url + '" target="_blank" rel="noopener">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + f.ico + "</svg>" +
+      "<span>" + (isEN() ? f.en : f.ar) + "</span></a>";
+  }).join("");
+}
 
 function renderChannels() {
   const box = document.getElementById("channelsGrid");
   if (!box) return;
   box.innerHTML = CHANNELS.map(function (c) {
-    const has = !!(c.url && String(c.url).trim());
+    const name = isEN() ? c.en : c.ar;
+    const desc = isEN() ? c.descEn : c.descAr;
+    const isApply = !!c.apply;
+    const has = isApply || !!(c.url && String(c.url).trim());
     const tag = has ? "a" : "div";
-    const attrs = has ? ' href="' + c.url + '" target="_blank" rel="noopener"' : "";
+    const attrs = isApply ? ' href="#" onclick="openApply();return false;"'
+      : (has ? ' href="' + c.url + '" target="_blank" rel="noopener"' : "");
     return "<" + tag + ' class="ch' + (has ? "" : " off") + '"' + attrs + ">" +
-      '<img src="' + c.img + '" alt="' + c.name + '" loading="lazy" width="132" height="132" />' +
-      "<h3>" + c.name + "</h3><p>" + c.desc + "</p>" +
-      (has ? '<span class="go">افتح القناة</span>' : "") +
+      '<img src="' + c.img + '" alt="' + name + '" loading="lazy" width="132" height="132" />' +
+      "<h3>" + name + "</h3><p>" + desc + "</p>" +
+      (isApply ? '<span class="go">' + t("ch.applyCta") + "</span>" : (has ? '<span class="go">' + t("ch.open") + "</span>" : "")) +
       "</" + tag + ">";
   }).join("");
 }
+
+applyI18n();
 renderChannels();
+renderFollow();
+renderCircles();
+renderNews();
 </script>
 <script>
 /* محتوى دليل المؤسسة — مأخوذ حرفيًا من ملف «الدليل الشامل لمؤسسة إتقان» (Word) */
@@ -1803,32 +2348,130 @@ function confirmLogout() {
 
 /* ============================ طلب انضمام ============================ */
 
-const AP_ROLES = [
-  { key: "طالب", label: "طالب" },
-  { key: "معلم", label: "معلم / محفّظ" },
-  { key: "إدارة", label: "إدارة" }
-];
-const AP_DAYS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
-const AP_TIMES = [
-  "بعد الفجر (5 ص - 10 ص)",
-  "قبل الظهر (10 ص - 1 م)",
-  "بين الظهر والعصر (1 م - 5 م)",
-  "بين العصر والمغرب (5 م - 8 م)",
-  "بعد العشاء (10 م - 1 ص)"
-];
-const AP_SOCIAL = ["قناة الواتساب", "قناة الفيسبوك", "قناة التيليجرام", "انستجرام"];
-const AP_ADMIN_FIELDS = ["إدارة حلقات", "استقبال طلاب", "اختبار الطلاب", "تصميم شهادات", "تصميم فيديوهات تعليمية", "أخرى"];
+function apL(ar, en) { return isEN() ? en : ar; }
+
+const AP_T = {
+  ar: {
+    name: "الاسم كامل (ثلاثي)", namePh: "مثال: محمد أحمد علي",
+    birth: "تاريخ الميلاد", gender: "النوع (اختياري)",
+    male: "ذكر", female: "أنثى",
+    email: "البريد الإلكتروني", country: "الدولة",
+    tg: "رقم تليجرام", wa: "رقم واتساب", phonePh: "+201000000000",
+    guardian: "رقم ولي الأمر", guardianHint: "مطلوب لمن هم دون 15 عامًا",
+    consent: "أُقر بأنني ولي أمر المتقدم أو المتقدمة، وأوافق على انضمامه ومتابعة بياناته التعليمية.",
+    tgUser: "معرّف التليجرام (اختياري)", tgUserPh: "@username",
+    social: "نحن على وسائل التواصل",
+    mem: "كم تحفظ من القرآن الكريم؟", memPh: "مثال: 5 أجزاء / جزء عم",
+    tajweed: "مستوى التجويد (من 10)",
+    days: "الأيام المناسبة", times: "الأوقات المناسبة",
+    hours: "ساعات العمل اليومية", hoursPh: "مثال: 3",
+    max: "أقصى عدد طلاب في الحلقة", maxPh: "مثال: 10",
+    adminField: "المجال الذي تستطيع العمل به", workType: "نظام العمل",
+    volunteer: "سبب التطوع", minSalary: "الحد الأدنى للراتب (بالجنيه)", maxSalary: "الحد الأقصى للراتب (اختياري)",
+    docs: "مستندات (اختياري)", noFile: "لم يتم اختيار ملف", maxSize: "أقصى حجم 5 ميجابايت",
+    notes: "ملاحظات إضافية", notesPh: "أي شيء تحب أن تعرفه الإدارة عنك...",
+    submit: "إرسال طلب الالتحاق", foot: "بياناتك تُستخدم لمراجعة الطلب فقط",
+    sending: "جاري الإرسال...", errGeneric: "تعذر إرسال الطلب. جرّب تاني.",
+    eName: "اكتب الاسم كامل (ثلاثي).", eBirth: "تاريخ الميلاد مطلوب.",
+    eBirthBad: "تاريخ الميلاد غير صحيح.", eEmail: "البريد الإلكتروني غير صحيح.",
+    eGuardian: "رقم ولي الأمر مطلوب لمن هم دون 15 عامًا.",
+    eConsent: "لازم موافقة ولي الأمر للمتابعة.",
+    ePhone: "أدخل رقم تليجرام أو واتساب على الأقل.",
+    eDays: "اختر يومًا واحدًا على الأقل.", eTimes: "اختر وقتًا واحدًا على الأقل.",
+    eWork: "اختر نظام العمل (متطوع أو براتب).", eMin: "اكتب الحد الأدنى للراتب.",
+    eAdmin: "اختر مجالًا واحدًا على الأقل.",
+    okTitle: "تم استلام طلبك", okSub: "احتفظ برقم المتابعة، هتحتاجه في أي استفسار.",
+    okLabel: "رقم المتابعة", copy: "نسخ الرقم", copied: "تم نسخ الرقم", again: "تقديم طلب آخر",
+    okFoot: "سيتواصل معك فريق إتقان بعد مراجعة الطلب",
+    workVol: "متطوع", workPaid: "براتب"
+  },
+  en: {
+    name: "Full name (three parts)", namePh: "e.g. Mohamed Ahmed Ali",
+    birth: "Date of birth", gender: "Gender (optional)",
+    male: "Male", female: "Female",
+    email: "Email address", country: "Country",
+    tg: "Telegram number", wa: "WhatsApp number", phonePh: "+201000000000",
+    guardian: "Guardian phone number", guardianHint: "Required for applicants under 15",
+    consent: "I confirm that I am the applicant's guardian and agree to their joining and to the follow-up of their learning data.",
+    tgUser: "Telegram username (optional)", tgUserPh: "@username",
+    social: "We are on social media",
+    mem: "How much of the Qur'an have you memorized?", memPh: "e.g. 5 juz' / Juz' Amma",
+    tajweed: "Tajweed level (out of 10)",
+    days: "Suitable days", times: "Suitable times",
+    hours: "Daily working hours", hoursPh: "e.g. 3",
+    max: "Maximum students per circle", maxPh: "e.g. 10",
+    adminField: "The area you can work in", workType: "Type of work",
+    volunteer: "Reason for volunteering", minSalary: "Minimum salary (EGP)", maxSalary: "Maximum salary (optional)",
+    docs: "Documents (optional)", noFile: "No file chosen", maxSize: "Maximum size 5 MB",
+    notes: "Additional notes", notesPh: "Anything you would like the administration to know...",
+    submit: "Send the application", foot: "Your data is used to review the application only",
+    sending: "Sending...", errGeneric: "The application could not be sent. Please try again.",
+    eName: "Write the full name (three parts).", eBirth: "Date of birth is required.",
+    eBirthBad: "The date of birth is not valid.", eEmail: "The email address is not valid.",
+    eGuardian: "A guardian phone number is required for applicants under 15.",
+    eConsent: "The guardian's consent is required to continue.",
+    ePhone: "Enter at least a Telegram or a WhatsApp number.",
+    eDays: "Choose at least one day.", eTimes: "Choose at least one time.",
+    eWork: "Choose the type of work (volunteer or paid).", eMin: "Write the minimum salary.",
+    eAdmin: "Choose at least one area.",
+    okTitle: "Your application was received", okSub: "Keep the reference number; you will need it for any enquiry.",
+    okLabel: "Reference number", copy: "Copy the number", copied: "Number copied", again: "Send another application",
+    okFoot: "The Itqan team will contact you after reviewing the application",
+    workVol: "Volunteer", workPaid: "Paid"
+  }
+};
+function at(k) {
+  var d = AP_T[LANG] || AP_T.ar;
+  var v = d[k];
+  if (v === undefined) { v = AP_T.ar[k]; }
+  return v === undefined ? k : v;
+}
+
+function apRoles() {
+  return [{ v: "طالب", l: apL("طالب", "Student") },
+          { v: "معلم", l: apL("معلم / محفّظ", "Teacher / instructor") },
+          { v: "إدارة", l: apL("إدارة", "Administration") }];
+}
+function apDays() {
+  return [["السبت", "Saturday"], ["الأحد", "Sunday"], ["الإثنين", "Monday"], ["الثلاثاء", "Tuesday"],
+          ["الأربعاء", "Wednesday"], ["الخميس", "Thursday"], ["الجمعة", "Friday"]]
+    .map(function (d) { return { v: d[0], l: apL(d[0], d[1]) }; });
+}
+function apTimes() {
+  return [["بعد الفجر (5 ص - 10 ص)", "After Fajr (5 - 10 am)"],
+          ["قبل الظهر (10 ص - 1 م)", "Late morning (10 am - 1 pm)"],
+          ["بين الظهر والعصر (1 م - 5 م)", "Afternoon (1 - 5 pm)"],
+          ["بين العصر والمغرب (5 م - 8 م)", "Late afternoon (5 - 8 pm)"],
+          ["بعد العشاء (10 م - 1 ص)", "After Isha (10 pm - 1 am)"]]
+    .map(function (d) { return { v: d[0], l: apL(d[0], d[1]) }; });
+}
+function apSocial() {
+  return [["قناة الواتساب", "WhatsApp channel"], ["قناة الفيسبوك", "Facebook channel"],
+          ["قناة التيليجرام", "Telegram channel"], ["انستجرام", "Instagram"]]
+    .map(function (d) { return { v: d[0], l: apL(d[0], d[1]) }; });
+}
+function apAdminFields() {
+  return [["إدارة حلقات", "Circle management"], ["استقبال طلاب", "Student intake"],
+          ["اختبار الطلاب", "Testing students"], ["تصميم شهادات", "Certificate design"],
+          ["تصميم فيديوهات تعليمية", "Educational video design"], ["أخرى", "Other"]]
+    .map(function (d) { return { v: d[0], l: apL(d[0], d[1]) }; });
+}
 const AP_COUNTRIES = [
-  { n: "مصر", d: "+20" }, { n: "السعودية", d: "+966" }, { n: "الإمارات", d: "+971" },
-  { n: "الكويت", d: "+965" }, { n: "قطر", d: "+974" }, { n: "البحرين", d: "+973" },
-  { n: "عُمان", d: "+968" }, { n: "الأردن", d: "+962" }, { n: "فلسطين", d: "+970" },
-  { n: "العراق", d: "+964" }, { n: "لبنان", d: "+961" }, { n: "سوريا", d: "+963" },
-  { n: "اليمن", d: "+967" }, { n: "ليبيا", d: "+218" }, { n: "تونس", d: "+216" },
-  { n: "الجزائر", d: "+213" }, { n: "المغرب", d: "+212" }, { n: "السودان", d: "+249" },
-  { n: "موريتانيا", d: "+222" }, { n: "تركيا", d: "+90" }, { n: "المملكة المتحدة", d: "+44" },
-  { n: "الولايات المتحدة", d: "+1" }, { n: "كندا", d: "+1" }, { n: "ألمانيا", d: "+49" },
-  { n: "فرنسا", d: "+33" }, { n: "إيطاليا", d: "+39" }, { n: "إسبانيا", d: "+34" },
-  { n: "أستراليا", d: "+61" }, { n: "ماليزيا", d: "+60" }, { n: "إندونيسيا", d: "+62" }
+  { n: "مصر", e: "Egypt", d: "+20" }, { n: "السعودية", e: "Saudi Arabia", d: "+966" },
+  { n: "الإمارات", e: "United Arab Emirates", d: "+971" }, { n: "الكويت", e: "Kuwait", d: "+965" },
+  { n: "قطر", e: "Qatar", d: "+974" }, { n: "البحرين", e: "Bahrain", d: "+973" },
+  { n: "عُمان", e: "Oman", d: "+968" }, { n: "الأردن", e: "Jordan", d: "+962" },
+  { n: "فلسطين", e: "Palestine", d: "+970" }, { n: "العراق", e: "Iraq", d: "+964" },
+  { n: "لبنان", e: "Lebanon", d: "+961" }, { n: "سوريا", e: "Syria", d: "+963" },
+  { n: "اليمن", e: "Yemen", d: "+967" }, { n: "ليبيا", e: "Libya", d: "+218" },
+  { n: "تونس", e: "Tunisia", d: "+216" }, { n: "الجزائر", e: "Algeria", d: "+213" },
+  { n: "المغرب", e: "Morocco", d: "+212" }, { n: "السودان", e: "Sudan", d: "+249" },
+  { n: "موريتانيا", e: "Mauritania", d: "+222" }, { n: "تركيا", e: "Türkiye", d: "+90" },
+  { n: "المملكة المتحدة", e: "United Kingdom", d: "+44" }, { n: "الولايات المتحدة", e: "United States", d: "+1" },
+  { n: "كندا", e: "Canada", d: "+1" }, { n: "ألمانيا", e: "Germany", d: "+49" },
+  { n: "فرنسا", e: "France", d: "+33" }, { n: "إيطاليا", e: "Italy", d: "+39" },
+  { n: "إسبانيا", e: "Spain", d: "+34" }, { n: "أستراليا", e: "Australia", d: "+61" },
+  { n: "ماليزيا", e: "Malaysia", d: "+60" }, { n: "إندونيسيا", e: "Indonesia", d: "+62" }
 ];
 
 const applyState = {
@@ -1915,7 +2558,7 @@ function apShowAge() {
   const age = apAgeFrom(apVal("apBirth"));
   const box = el("apAgeHint");
   if (!box) return;
-  box.textContent = age === null ? "" : "العمر: " + age + " سنة" + (age < 15 ? " — مطلوب رقم ولي الأمر" : "");
+  box.textContent = age === null ? "" : (isEN() ? ("Age: " + age + (age < 15 ? " — guardian number required" : "")) : ("العمر: " + age + " سنة" + (age < 15 ? " — مطلوب رقم ولي الأمر" : "")));
   const g = el("apGuardianBlock");
   if (g) g.classList.toggle("hidden", !(age !== null && age < 15));
 }
@@ -1925,10 +2568,10 @@ function apPickFile(input) {
   const nameBox = el("apFileName");
   applyState.fileData = "";
   applyState.fileName = "";
-  if (!f) { if (nameBox) nameBox.textContent = "لم يتم اختيار ملف"; return; }
+  if (!f) { if (nameBox) nameBox.textContent = at("noFile"); return; }
   if (f.size > 5 * 1024 * 1024) {
     input.value = "";
-    if (nameBox) nameBox.textContent = "الملف أكبر من 5 ميجابايت";
+    if (nameBox) nameBox.textContent = isEN() ? "The file is larger than 5 MB" : "الملف أكبر من 5 ميجابايت";
     return;
   }
   applyState.fileName = f.name;
@@ -1941,69 +2584,71 @@ function renderApply() {
   const isAdmin = applyState.role === "إدارة";
   const staff = isTeacher || isAdmin;
 
-  let h = '<div class="seg">' + AP_ROLES.map(function (r) {
-    return '<button type="button" class="' + (applyState.role === r.key ? "on" : "") + '" onclick="apSetRole(\'' + r.key + '\')">' + r.label + "</button>";
+  let h = '<div class="seg">' + apRoles().map(function (r) {
+    return '<button type="button" class="' + (applyState.role === r.v ? "on" : "") + '" onclick="apSetRole(\'' + r.v + '\')">' + r.l + "</button>";
   }).join("") + "</div>";
 
   h += '<div class="form-err" id="apError"></div>';
 
   h += '<div class="card" style="margin-bottom:14px;">';
-  h += apField("apName", "الاسم كامل (ثلاثي)", { req: true, key: "fullName", placeholder: "مثال: محمد أحمد علي" });
-  h += apField("apBirth", "تاريخ الميلاد", { req: true, key: "birthDate", type: "date" });
+  h += apField("apName", at("name"), { req: true, key: "fullName", placeholder: at("namePh") });
+  h += apField("apBirth", at("birth"), { req: true, key: "birthDate", type: "date" });
   h += '<div class="hint" id="apAgeHint" style="margin:-8px 0 14px;"></div>';
-  h += '<div class="q"><label class="q-title">النوع <span class="req">*</span></label>' + apChips("gender", ["ذكر", "أنثى"], true) + "</div>";
-  h += apField("apEmail", "البريد الإلكتروني", { req: true, key: "email", type: "email", inputmode: "email", placeholder: "name@example.com" });
-  h += '<div class="q"><label class="q-title" for="apCountry">الدولة <span class="req">*</span></label>' +
+  h += '<div class="q"><label class="q-title">' + at("gender") + '</label>' +
+    apChips("gender", [{ v: "ذكر", l: at("male") }, { v: "أنثى", l: at("female") }], true) + "</div>";
+  h += apField("apEmail", at("email"), { req: true, key: "email", type: "email", inputmode: "email", placeholder: "name@example.com" });
+  h += '<div class="q"><label class="q-title" for="apCountry">' + at("country") + ' <span class="req">*</span></label>' +
     '<select id="apCountry" class="input">' + AP_COUNTRIES.map(function (c) {
       const sel = (applyState.draft.country || "مصر") === c.n ? " selected" : "";
-      return '<option value="' + esc(c.n) + '"' + sel + ">" + esc(c.n) + " (" + c.d + ")</option>";
+      return '<option value="' + esc(c.n) + '"' + sel + ">" + esc(isEN() ? c.e : c.n) + " (" + c.d + ")</option>";
     }).join("") + "</select></div>";
-  h += apField("apTg", "رقم تليجرام", { key: "tg", inputmode: "tel", placeholder: "+201000000000" });
-  h += apField("apWa", "رقم واتساب", { key: "wa", inputmode: "tel", placeholder: "+201000000000" });
+  h += apField("apTg", at("tg"), { key: "tg", inputmode: "tel", placeholder: at("phonePh") });
+  h += apField("apWa", at("wa"), { key: "wa", inputmode: "tel", placeholder: at("phonePh") });
   h += '<div id="apGuardianBlock" class="hidden">' +
-    apField("apGuardian", "رقم ولي الأمر", { key: "guardian", inputmode: "tel", hint: "مطلوب لمن هم دون 15 عامًا" }) +
+    apField("apGuardian", at("guardian"), { key: "guardian", inputmode: "tel", hint: at("guardianHint") }) +
     '<label class="consent"><input type="checkbox" id="apGuardianConsent" onchange="applyState.guardianConsent=this.checked" />' +
-    "<span>أُقر بأنني ولي أمر المتقدم، وأوافق على انضمامه ومتابعة بياناته التعليمية.</span></label>" +
+    "<span>" + at("consent") + "</span></label>" +
     "</div>";
-  h += apField("apTgUser", "معرّف التليجرام (اختياري)", { key: "tgUser", placeholder: "@username" });
-  h += '<div class="q"><label class="q-title">نحن على وسائل التواصل</label>' + apChips("social", AP_SOCIAL, false) + "</div>";
+  h += apField("apTgUser", at("tgUser"), { key: "tgUser", placeholder: at("tgUserPh") });
+  h += '<div class="q"><label class="q-title">' + at("social") + "</label>" + apChips("social", apSocial(), false) + "</div>";
   h += "</div>";
 
   h += '<div class="card" style="margin-bottom:14px;">';
-  h += apField("apMem", "كم تحفظ من القرآن الكريم؟", { key: "mem", placeholder: "مثال: 5 أجزاء / جزء عم" });
-  h += '<div class="q"><label class="q-title">مستوى التجويد (من 10)</label>' +
+  h += apField("apMem", at("mem"), { key: "mem", placeholder: at("memPh") });
+  h += '<div class="q"><label class="q-title">' + at("tajweed") + "</label>" +
     '<div class="scale">' + Array.from({ length: 10 }, function (_, i) {
       const v = String(i + 1);
       return '<button type="button" class="' + (applyState.tajweed === v ? "on" : "") + '" data-g="tajweed" data-v="' + v + '" onclick="apPick(\'tajweed\',this)">' + v + "</button>";
     }).join("") + "</div></div>";
-  h += '<div class="q"><label class="q-title">الأيام المناسبة <span class="req">*</span></label>' + apChips("days", AP_DAYS, false) + "</div>";
-  h += '<div class="q"><label class="q-title">الأوقات المناسبة <span class="req">*</span></label>' + apChips("times", AP_TIMES, false) + "</div>";
+  h += '<div class="q"><label class="q-title">' + at("days") + ' <span class="req">*</span></label>' + apChips("days", apDays(), false) + "</div>";
+  h += '<div class="q"><label class="q-title">' + at("times") + ' <span class="req">*</span></label>' + apChips("times", apTimes(), false) + "</div>";
   h += "</div>";
 
   if (staff) {
     h += '<div class="card" style="margin-bottom:14px;">';
-    h += apField("apHours", "ساعات العمل اليومية", { key: "hours", type: "number", min: "1", placeholder: "مثال: 3" });
-    if (isTeacher) h += apField("apMax", "أقصى عدد طلاب في الحلقة", { key: "maxStudents", type: "number", min: "1", placeholder: "مثال: 10" });
-    if (isAdmin) h += '<div class="q"><label class="q-title">المجال الذي تستطيع العمل به <span class="req">*</span></label>' + apChips("adminFields", AP_ADMIN_FIELDS, false) + "</div>";
-    h += '<div class="q"><label class="q-title">نظام العمل <span class="req">*</span></label>' + apChips("workType", ["متطوع", "براتب"], true) + "</div>";
+    h += apField("apHours", at("hours"), { key: "hours", type: "number", min: "1", placeholder: at("hoursPh") });
+    if (isTeacher) h += apField("apMax", at("max"), { key: "maxStudents", type: "number", min: "1", placeholder: at("maxPh") });
+    if (isAdmin) h += '<div class="q"><label class="q-title">' + at("adminField") + ' <span class="req">*</span></label>' + apChips("adminFields", apAdminFields(), false) + "</div>";
+    h += '<div class="q"><label class="q-title">' + at("workType") + ' <span class="req">*</span></label>' +
+      apChips("workType", [{ v: "متطوع", l: at("workVol") }, { v: "براتب", l: at("workPaid") }], true) + "</div>";
     h += '<div id="apVolunteerBlock" class="' + (applyState.workType === "متطوع" ? "" : "hidden") + '">' +
-      apField("apVolunteer", "سبب التطوع", { key: "volunteerReason" }) + "</div>";
+      apField("apVolunteer", at("volunteer"), { key: "volunteerReason" }) + "</div>";
     h += '<div id="apSalaryBlock" class="' + (applyState.workType === "براتب" ? "" : "hidden") + '">' +
-      apField("apMin", "الحد الأدنى للراتب (بالجنيه)", { key: "minSalary", type: "number", min: "0" }) +
-      apField("apMaxSalary", "الحد الأقصى للراتب (اختياري)", { key: "maxSalary", type: "number", min: "0" }) + "</div>";
-    h += '<div class="q"><label class="q-title">مستندات (اختياري)</label>' +
+      apField("apMin", at("minSalary"), { key: "minSalary", type: "number", min: "0" }) +
+      apField("apMaxSalary", at("maxSalary"), { key: "maxSalary", type: "number", min: "0" }) + "</div>";
+    h += '<div class="q"><label class="q-title">' + at("docs") + "</label>" +
       '<div class="file-row"><input id="apFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onchange="apPickFile(this)" />' +
-      '<span class="file-name" id="apFileName">لم يتم اختيار ملف</span></div>' +
-      '<div class="hint">أقصى حجم 5 ميجابايت</div></div>';
+      '<span class="file-name" id="apFileName">' + at("noFile") + "</span></div>" +
+      '<div class="hint">' + at("maxSize") + "</div></div>";
     h += "</div>";
   }
 
   h += '<div class="card" style="margin-bottom:14px;">' +
-    '<div class="q" style="margin:0;"><label class="q-title" for="apNotes">ملاحظات إضافية</label>' +
-    '<textarea id="apNotes" class="input" rows="3" placeholder="أي شيء تحب أن تعرفه الإدارة عنك...">' + esc(applyState.draft.notes || "") + "</textarea></div></div>";
+    '<div class="q" style="margin:0;"><label class="q-title" for="apNotes">' + at("notes") + "</label>" +
+    '<textarea id="apNotes" class="input" rows="3" placeholder="' + at("notesPh") + '">' + esc(applyState.draft.notes || "") + "</textarea></div></div>";
 
-  h += '<button class="btn" id="apSubmit" onclick="submitApplication()">إرسال طلب الالتحاق</button>';
-  h += '<div class="login-foot">بياناتك تُستخدم لمراجعة الطلب فقط</div>';
+  h += '<button class="btn" id="apSubmit" onclick="submitApplication()">' + at("submit") + "</button>";
+  h += '<div class="login-foot">' + at("foot") + "</div>";
 
   el("applyBody").innerHTML = h;
   apShowAge();
@@ -2067,20 +2712,19 @@ function apBuildPayload() {
 function staffVal(id) { const e = el(id); return e ? String(e.value || "").trim() : ""; }
 
 function apValidate(payload) {
-  if (!payload.fullName || payload.fullName.length < 3) return "اكتب الاسم كامل (ثلاثي).";
-  if (!payload.birthDate) return "تاريخ الميلاد مطلوب.";
-  if (payload.age === "" || payload.age < 5 || payload.age > 100) return "تاريخ الميلاد غير صحيح.";
-  if (!payload.gender) return "اختر النوع.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return "البريد الإلكتروني غير صحيح.";
-  if (payload.age < 15 && !payload.guardianPhone) return "رقم ولي الأمر مطلوب لمن هم دون 15 عامًا.";
-  if (payload.age < 15 && payload.guardianConsent !== "true") return "لازم موافقة ولي الأمر للمتابعة.";
-  if (!payload.telegramPhone && !payload.whatsappPhone) return "أدخل رقم تليجرام أو واتساب على الأقل.";
-  if (!applyState.days.length) return "اختر يومًا واحدًا على الأقل.";
-  if (!applyState.times.length) return "اختر وقتًا واحدًا على الأقل.";
+  if (!payload.fullName || payload.fullName.length < 3) return at("eName");
+  if (!payload.birthDate) return at("eBirth");
+  if (payload.age === "" || payload.age < 5 || payload.age > 100) return at("eBirthBad");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return at("eEmail");
+  if (payload.age < 15 && !payload.guardianPhone) return at("eGuardian");
+  if (payload.age < 15 && payload.guardianConsent !== "true") return at("eConsent");
+  if (!payload.telegramPhone && !payload.whatsappPhone) return at("ePhone");
+  if (!applyState.days.length) return at("eDays");
+  if (!applyState.times.length) return at("eTimes");
   if (applyState.role !== "طالب") {
-    if (!applyState.workType) return "اختر نظام العمل (متطوع أو براتب).";
-    if (applyState.workType === "براتب" && !payload.minSalary) return "اكتب الحد الأدنى للراتب.";
-    if (applyState.role === "إدارة" && !applyState.adminFields.length) return "اختر مجالًا واحدًا على الأقل.";
+    if (!applyState.workType) return at("eWork");
+    if (applyState.workType === "براتب" && !payload.minSalary) return at("eMin");
+    if (applyState.role === "إدارة" && !applyState.adminFields.length) return at("eAdmin");
   }
   return null;
 }
@@ -2093,7 +2737,7 @@ async function submitApplication() {
 
   const btn = el("apSubmit");
   btn.disabled = true;
-  btn.textContent = "جاري الإرسال...";
+  btn.textContent = at("sending");
 
   try {
     if (applyState.fileName && !applyState.fileData) {
@@ -2114,8 +2758,8 @@ async function submitApplication() {
     renderApplySuccess();
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = "إرسال طلب الالتحاق";
-    apError(e.message || "تعذر إرسال الطلب. جرّب تاني.");
+    btn.textContent = at("submit");
+    apError(e.message || at("errGeneric"));
   }
 }
 
@@ -2124,14 +2768,14 @@ function renderApplySuccess() {
   el("applyBody").innerHTML =
     '<div class="card success-card">' +
       '<div class="tick">✓</div>' +
-      '<div style="font-weight:800;font-size:17px;color:var(--green);">تم استلام طلبك</div>' +
-      '<p class="muted tiny" style="margin:6px 0 14px;">احتفظ برقم المتابعة، هتحتاجه في أي استفسار.</p>' +
+      '<div style="font-weight:800;font-size:17px;color:var(--green);">' + at("okTitle") + "</div>" +
+      '<p class="muted tiny" style="margin:6px 0 14px;">' + at("okSub") + "</p>" +
       '<div class="req-id">' + esc(s.requestId || "—") + "</div>" +
-      '<div class="tiny muted" style="margin-bottom:16px;">رقم المتابعة</div>' +
-      '<button class="btn btn-ghost" style="margin-bottom:10px;" onclick="apCopyRequest()">نسخ الرقم</button>' +
-      '<button class="btn" onclick="apReset()">تقديم طلب آخر</button>' +
+      '<div class="tiny muted" style="margin-bottom:16px;">' + at("okLabel") + "</div>" +
+      '<button class="btn btn-ghost" style="margin-bottom:10px;" onclick="apCopyRequest()">' + at("copy") + "</button>" +
+      '<button class="btn" onclick="apReset()">' + at("again") + "</button>" +
     "</div>" +
-    '<div class="login-foot">سيتواصل معك فريق إتقان بعد مراجعة الطلب</div>';
+    '<div class="login-foot">' + at("okFoot") + "</div>";
 }
 
 function apCopyRequest() {
@@ -2139,7 +2783,7 @@ function apCopyRequest() {
   const text = String(s.requestId || "");
   if (!text) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { toast("تم نسخ الرقم"); }, function () { toast(text); });
+    navigator.clipboard.writeText(text).then(function () { toast(at("copied")); }, function () { toast(text); });
   } else {
     toast(text);
   }
@@ -2189,7 +2833,7 @@ function closeGuide() {
 function guideBack() {
   if (guideState.topic !== null) {
     guideState.topic = null;
-    el("guideTitle").textContent = "دليل المؤسسة";
+    el("guideTitle").textContent = t("gd.pageTitle");
     renderGuide();
     return;
   }
@@ -2221,7 +2865,7 @@ function renderGuide() {
   if (guideState.topic !== null) { renderGuideArticle(); return; }
   el("guideBody").innerHTML =
     '<div class="guide-search"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4 20 20"/></svg></span>' +
-      '<input id="guideQ" class="input" type="search" placeholder="ابحث في الدليل..." value="' + esc(guideState.q) + '" oninput="guideSearch(this.value)" />' +
+      '<input id="guideQ" class="input" type="search" placeholder="' + t("gd.search") + '" value="' + esc(guideState.q) + '" oninput="guideSearch(this.value)" />' +
     "</div>" +
     '<div id="guideList"></div>';
   renderGuideList();
@@ -2234,11 +2878,11 @@ function renderGuideList() {
   if (!box) return;
 
   let html = "";
-  html += '<div class="section-title"><h2>' + (q ? "نتيجة البحث" : "موضوعات الدليل") + "</h2>" +
-    '<span class="link tiny">' + list.length + " موضوع</span></div>";
+  html += '<div class="section-title"><h2>' + (q ? t("gd.results") : t("gd.topics")) + "</h2>" +
+    '<span class="link tiny">' + t("gd.count").replace("{n}", list.length) + "</span></div>";
 
   if (!list.length) {
-    html += '<div class="empty">مفيش موضوع فيه «' + esc(q) + '». جرّب كلمة تانية.</div>';
+    html += '<div class="empty">' + t("gd.empty").replace("{q}", esc(q)) + "</div>";
   } else {
     list.forEach(function (s) {
       const i = GUIDE_DOC.sections.indexOf(s);
@@ -2263,14 +2907,16 @@ function guideOpen(index) {
 function renderGuideArticle() {
   const s = GUIDE_DOC.sections[guideState.topic];
   if (!s) { guideState.topic = null; renderGuide(); return; }
-  let html = '<div class="article">';
+  let html = "";
+  if (isEN()) { html += '<p class="hint" style="margin:0 0 16px;">' + t("gd.coming") + "</p>"; }
+  html += '<div class="article">';
   (s.blocks || []).forEach(function (b) {
     if (b.t === "p") html += "<p>" + esc(b.text) + "</p>";
     else if (b.t === "ul") html += "<ul>" + (b.items || []).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
     else if (b.t === "sub") html += "<h4>" + esc(b.title) + "</h4><p>" + esc(b.body) + "</p>";
   });
   html += "</div>";
-  html += '<button class="btn btn-ghost" style="margin-top:8px;" onclick="guideBack()">رجوع للموضوعات</button>';
+  html += '<button class="btn btn-ghost" style="margin-top:8px;" onclick="guideBack()">' + t("gd.back") + "</button>";
   el("guideBody").innerHTML = html;
 }
 
