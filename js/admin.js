@@ -21,6 +21,7 @@ const NAV_ICONS = {
   students: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>',
   circles: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v3"/><path d="M12 17.4v3"/>',
   staff: '<path d="M12 3.4 20 7v5.2c0 4.3-3.2 7.4-8 8.4-4.8-1-8-4.1-8-8.4V7z"/><path d="M9.4 12.2l1.9 1.9 3.4-3.6"/>',
+  ops: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/>',
   reports: '<path d="M5 20V9"/><path d="M10 20V4"/><path d="M15 20v-7"/><path d="M20 20V7"/>',
   account: '<circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c0-3.6 3.2-6 7.2-6s7.2 2.4 7.2 6"/>'
 };
@@ -40,6 +41,7 @@ function navItems() {
     items.push({ v: "apps", label: "الطلبات", ico: NAV_ICONS.apps });
     items.push({ v: "students", label: "الطلاب", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "الحلقات", ico: NAV_ICONS.circles });
+    items.push({ v: "ops", label: "العمليات", ico: NAV_ICONS.ops });
     items.push({ v: "reports", label: "التقارير", ico: NAV_ICONS.reports });
   } else if (hasRole("section_manager")) {
     items.push({ v: "students", label: "طلاب قسمي", ico: NAV_ICONS.students });
@@ -74,7 +76,7 @@ function buildNav() {
 
 /* ------------------------------ البيانات ------------------------------ */
 
-const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], attendance: [], recitations: [], exams: [], followUp: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null, rep: "circles", repStudent: "", error: "" };
+const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], attendance: [], recitations: [], exams: [], followUp: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null, rep: "circles", repStudent: "", error: "", opsTab: "attendance", opsCircle: "", opsDate: "", opsMarks: {}, opsStudent: "" };
 
 async function loadAdminData(force) {
   if (!isAdminLike() && !hasRole("section_manager")) return false;
@@ -141,6 +143,7 @@ function adminRender(view) {
   if (view === "students") return adminStudents(box);
   if (view === "circles") return adminCircles(box);
   if (view === "reports") return adminReports(box);
+  if (view === "ops") return adminOps(box);
   if (view === "staff") return staffHome(box);
 }
 
@@ -288,12 +291,28 @@ function adminStudents(box) {
     return (String(u.name || "") + " " + String(u.email || "") + " " + String(u.studentCode || "")).toLowerCase().indexOf(q) !== -1;
   });
   let h = '<div class="ad-head"><h2>الطلاب</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  h += '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">' +
+    '<button class="btn-mini" type="button" onclick="el(\'nsForm\').classList.toggle(\'hidden\')">+ طالب جديد</button>' +
+    '<select id="bulkCircle" class="input" style="flex:1;min-width:150px;"><option value="">بدون حلقة</option>' +
+      admin.circles.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("") + "</select>" +
+    '<button class="btn-mini" type="button" onclick="opsBulkMove()">نقل المختارين</button>' +
+    "</div>";
+  h += '<div id="nsForm" class="hidden card" style="margin-bottom:14px;">' +
+    '<div class="q"><label class="q-title">الاسم</label><input id="nsName" class="input" /></div>' +
+    '<div class="q"><label class="q-title">البريد</label><input id="nsEmail" class="input" type="email" /></div>' +
+    '<div class="q"><label class="q-title">الهاتف</label><input id="nsPhone" class="input" /></div>' +
+    '<div class="q"><label class="q-title">النوع</label><select id="nsGender" class="input"><option value="male">ذكر</option><option value="female">أنثى</option></select></div>' +
+    '<div class="q"><label class="q-title">الحلقة</label><select id="nsCircle" class="input"><option value="">بدون حلقة</option>' +
+      admin.circles.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("") + "</select></div>" +
+    '<button class="btn" type="button" onclick="opsCreateStudent()">إنشاء الحساب</button>' +
+    "</div>";
   h += '<input class="input" style="margin-bottom:14px;" placeholder="ابحث بالاسم أو الإيميل أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
   if (!list.length) {
     h += '<div class="empty">' + (admin.users.length ? "مفيش طالب بالبحث ده." : "مفيش طلاب في تبويب Users لسه.") + "</div>";
   } else {
     h += '<div class="ad-list">' + list.map(function (u) {
       return '<div class="ad-row" onclick="adminOpenUser(\'' + u.id + '\')">' +
+        '<button type="button" class="opt" data-pick="' + esc(u.id) + '" onclick="event.stopPropagation();this.classList.toggle(\'on\')" style="flex:0 0 auto;">✓</button>' +
         '<div class="ad-main"><div class="ad-t">' + esc(u.name || "—") + '</div>' +
         '<div class="ad-s">' + esc(u.studentCode || "") + " • " + esc(u.email || "") + '</div></div>' +
         (u.is_blocked ? '<span class="pill no">محظور</span>' : '<span class="pill ' + (u.status === "active" ? "ok" : "new") + '">' + esc(u.status || "") + "</span>") +
@@ -312,6 +331,7 @@ function adminUserDetail(box) {
   if (!u) { admin.selUser = null; return adminStudents(box); }
   const enrolled = u.enrolledCircleIds || [];
   let h = '<div class="ad-head"><button class="back-mini" type="button" onclick="adminCloseUser()">→</button><h2>' + esc(u.name || "طالب") + "</h2></div>";
+  if (admin.flash) h += '<div class="flash">' + admin.flash + "</div>";
   h += '<div class="card">';
   h += '<div class="q"><label class="q-title">الاسم</label><input id="uName" class="input" value="' + esc(u.name || "") + '" /></div>';
   h += '<div class="q"><label class="q-title">البريد</label><input id="uEmail" class="input" value="' + esc(u.email || "") + '" /></div>';
@@ -648,4 +668,360 @@ function repFollowupView(box) {
   repCsvCache = { name: "followup-report", rows: [["النوع", "الاسم", "عدد الملاحظات"]].concat(rows) };
   box.innerHTML = repHead("تقرير المتابعة", "followup-report", true) +
     repTable(["النوع", "الاسم", "ملاحظات"], rows.map(function (r) { return [esc(r[0]), esc(r[1]), String(r[2])]; }));
+}
+
+/* ══════════════════════ مركز العمليات ══════════════════════ */
+
+const OPS_STATUS = [
+  { k: "present", ar: "حاضر" },
+  { k: "absent_excused", ar: "غايب بعذر" },
+  { k: "absent_unexcused", ar: "غايب" }
+];
+
+function opsStudents() { return admin.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; }); }
+function opsTeachersList() { return admin.users.filter(function (u) { return (u.roles || []).indexOf("teacher") !== -1; }); }
+function opsStudentName(id) {
+  const u = admin.users.filter(function (x) { return String(x.id) === String(id); })[0];
+  return u ? u.name : "";
+}
+function opsTempPass() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) out += abc.charAt(Math.floor(Math.random() * abc.length));
+  return out;
+}
+function opsAsk(msg) { return window.confirm(msg); }
+
+function adminOps(box) {
+  const tabs = [
+    { k: "attendance", ar: "الحضور" },
+    { k: "recitation", ar: "التسميع" },
+    { k: "exams", ar: "الاختبارات" },
+    { k: "circles", ar: "الحلقات" },
+    { k: "teachers", ar: "المعلمون" }
+  ];
+  let h = '<div class="ad-head"><h2>العمليات</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  h += '<div class="tabs">' + tabs.map(function (t) {
+    return '<button type="button" class="' + (admin.opsTab === t.k ? "on" : "") + '" onclick="opsTab(\'' + t.k + '\')">' + t.ar + "</button>";
+  }).join("") + "</div><div id=\"opsBody\"></div>";
+  box.innerHTML = h;
+  opsRender();
+}
+function opsTab(k) { admin.opsTab = k; adminRender("ops"); }
+function opsRender() {
+  const box = el("opsBody");
+  if (!box) return;
+  if (admin.opsTab === "attendance") return opsAttendance(box);
+  if (admin.opsTab === "recitation") return opsRecitation(box);
+  if (admin.opsTab === "exams") return opsExams(box);
+  if (admin.opsTab === "circles") return opsCircles(box);
+  if (admin.opsTab === "teachers") return opsTeachers(box);
+}
+
+/* ---------- الحضور ---------- */
+function opsAttendance(box) {
+  const circles = admin.circles;
+  if (!circles.length) { box.innerHTML = repEmpty("مفيش حلقات لسه. اعمل حلقة من تبويب الحلقات."); return; }
+  const cid = admin.opsCircle || circles[0].id;
+  const date = admin.opsDate || todayISO();
+  const students = opsStudents().filter(function (u) { return (u.enrolledCircleIds || []).indexOf(String(cid)) !== -1; });
+  const existing = {};
+  admin.attendance.forEach(function (a) {
+    if (String(a.circleId) === String(cid) && String(a.date) === String(date)) existing[a.studentId] = a;
+  });
+
+  let h = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
+    '<select class="input" style="flex:1;min-width:180px;" onchange="opsSetCircle(this.value)">' +
+    circles.map(function (c) { return '<option value="' + esc(c.id) + '"' + (String(cid) === String(c.id) ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" +
+    '<input class="input" type="date" style="flex:0 0 170px;" value="' + esc(date) + '" onchange="opsSetDate(this.value)" />' +
+    "</div>";
+
+  if (!students.length) {
+    box.innerHTML = h + repEmpty("مفيش طلاب في الحلقة دي.");
+    return;
+  }
+  h += '<div class="card">' + students.map(function (u) {
+    const cur = existing[u.id] ? existing[u.id].status : (admin.opsMarks[u.id] || "");
+    return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #E7E1D3;">' +
+      '<div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13.5px;">' + esc(u.name) + '</div>' +
+      '<div style="font-size:11px;color:#6E7C74;">' + esc(u.studentCode || "") + "</div></div>" +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + OPS_STATUS.map(function (s) {
+        return '<button type="button" class="opt' + (cur === s.k ? " on" : "") + '" data-att="' + esc(u.id) + '" data-val="' + s.k + '" onclick="opsMark(\'' + esc(u.id) + '\',\'' + s.k + '\',this)">' + s.ar + "</button>";
+      }).join("") + "</div></div>";
+  }).join("") + "</div>";
+  h += '<button class="btn" style="margin-top:14px;" onclick="opsSaveAttendance()">حفظ الحضور</button>';
+  h += '<div class="hint" style="margin-top:8px;">الحفظ بيعدّل سجلات التاريخ ده بس، وبيسيب أي سجل تاني في الشيت زي ما هو.</div>';
+  box.innerHTML = h;
+}
+function opsSetCircle(v) { admin.opsCircle = v; admin.opsMarks = {}; adminRender("ops"); }
+function opsSetDate(v) { admin.opsDate = v; admin.opsMarks = {}; adminRender("ops"); }
+function opsMark(id, val, btn) {
+  admin.opsMarks[id] = val;
+  btn.parentNode.querySelectorAll("[data-att]").forEach(function (b) { b.classList.remove("on"); });
+  btn.classList.add("on");
+}
+async function opsSaveAttendance() {
+  if (!hasRole("admin")) { toast("الحفظ هنا للأدمن فقط، لأن الخادم بيستبدل الجدول كله والأدوار التانية بتشوف جزء منه بس.", "err"); return; }
+  const cid = admin.opsCircle || (admin.circles[0] && admin.circles[0].id);
+  const date = admin.opsDate || todayISO();
+  const students = opsStudents().filter(function (u) { return (u.enrolledCircleIds || []).indexOf(String(cid)) !== -1; });
+  const rows = [];
+  admin.attendance.forEach(function (a) {
+    if (String(a.circleId) === String(cid) && String(a.date) === String(date)) return;
+    rows.push(a);
+  });
+  let added = 0;
+  students.forEach(function (u) {
+    const st = admin.opsMarks[u.id];
+    if (!st) return;
+    rows.push({ circleId: cid, studentId: u.id, studentName: u.name, date: date, status: st, note: "" });
+    added++;
+  });
+  if (!added) { toast("مفيش تغييرات تحفظها", "err"); return; }
+  if (!opsAsk("حفظ حضور " + added + " طالب في " + date + "؟")) return;
+  try {
+    await api("syncAttendance", { attendance: rows });
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    adminRender(state.view);
+    toast(ok ? "تم حفظ الحضور" : "اتحفظ، بس تعذر تحديث البيانات");
+  } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
+}
+
+/* ---------- التسميع ---------- */
+function opsRecitation(box) {
+  const list = opsStudents();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش طلاب لسه."); return; }
+  const sid = admin.opsStudent || list[0].id;
+  const u = list.filter(function (x) { return String(x.id) === String(sid); })[0] || list[0];
+  let h = '<select class="input" style="margin-bottom:14px;" onchange="opsSetStudent(this.value)">' +
+    list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (String(sid) === String(x.id) ? " selected" : "") + ">" + esc(x.name) + " — " + esc(x.studentCode || "") + "</option>"; }).join("") + "</select>";
+  h += '<div class="card">' +
+    '<div class="q"><label class="q-title">السورة</label><input id="rcSurah" class="input" placeholder="مثال: البقرة" /></div>' +
+    '<div class="q"><label class="q-title">من آية</label><input id="rcFrom" class="input" type="number" min="1" /></div>' +
+    '<div class="q"><label class="q-title">إلى آية</label><input id="rcTo" class="input" type="number" min="1" /></div>' +
+    '<div class="q"><label class="q-title">عدد الصفحات</label><input id="rcPages" class="input" type="number" min="0" /></div>' +
+    '<div class="q"><label class="q-title">درجة الحفظ (من 100)</label><input id="rcMem" class="input" type="number" min="0" max="100" /></div>' +
+    '<div class="q"><label class="q-title">درجة التجويد (من 100)</label><input id="rcTaj" class="input" type="number" min="0" max="100" /></div>' +
+    '<div class="q"><label class="q-title">ملاحظة</label><textarea id="rcNote" class="input" rows="2"></textarea></div>' +
+    "</div>";
+  h += '<button class="btn" style="margin-top:14px;" onclick="opsSaveRecitation()">حفظ التسميع</button>';
+  const mine = admin.recitations.filter(function (r) { return String(r.studentId) === String(u.id); }).slice(0, 5);
+  h += '<div style="margin:16px 0 8px;font-weight:700;color:#14503c;">آخر تسميعات ' + esc(u.name) + "</div>" +
+    (mine.length ? repTable(["التاريخ", "السورة", "الحفظ", "التجويد"], mine.map(function (r) {
+      return [esc(r.date || "—"), esc(r.surahName || "—"), String(r.memorizationScore || 0), String(r.tajweedScore || 0)];
+    })) : repEmpty("مفيش تسميعات مسجّلة."));
+  box.innerHTML = h;
+}
+function opsSetStudent(v) { admin.opsStudent = v; adminRender("ops"); }
+async function opsSaveRecitation() {
+  if (!hasRole("admin")) { toast("الحفظ هنا للأدمن فقط، لأن الخادم بيستبدل الجدول كله والأدوار التانية بتشوف جزء منه بس.", "err"); return; }
+  const sid = admin.opsStudent || (opsStudents()[0] || {}).id;
+  const surah = el("rcSurah").value.trim();
+  if (!sid || !surah) { toast("اختار الطالب واكتب اسم السورة", "err"); return; }
+  const u = admin.users.filter(function (x) { return String(x.id) === String(sid); })[0] || {};
+  const circle = (u.enrolledCircleIds || [])[0] || "";
+  const row = {
+    studentId: sid, studentName: u.name || "", teacherId: (state.user || {}).id || "", circleId: circle,
+    date: todayISO(), surahName: surah,
+    fromAyah: Number(el("rcFrom").value || 0), toAyah: Number(el("rcTo").value || 0),
+    pagesCount: Number(el("rcPages").value || 0),
+    memorizationScore: Number(el("rcMem").value || 0), tajweedScore: Number(el("rcTaj").value || 0),
+    generalNotes: el("rcNote").value.trim(), mistakes: []
+  };
+  if (!opsAsk("حفظ تسميع " + (u.name || "") + " — " + surah + "؟")) return;
+  try {
+    await api("syncRecitations", { recitations: admin.recitations.concat([row]), newSession: { studentId: sid, surahName: surah, score: row.memorizationScore } });
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    adminRender(state.view);
+    toast(ok ? "تم حفظ التسميع" : "اتحفظ، بس تعذر تحديث البيانات");
+  } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
+}
+
+/* ---------- الاختبارات ---------- */
+function opsExams(box) {
+  const list = opsStudents();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش طلاب لسه."); return; }
+  const sid = admin.opsStudent || list[0].id;
+  const u = list.filter(function (x) { return String(x.id) === String(sid); })[0] || list[0];
+  let h = '<select class="input" style="margin-bottom:14px;" onchange="opsSetStudent(this.value)">' +
+    list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (String(sid) === String(x.id) ? " selected" : "") + ">" + esc(x.name) + " — " + esc(x.studentCode || "") + "</option>"; }).join("") + "</select>";
+  const prev = admin.exams.filter(function (e) { return String(e.studentId) === String(u.id); });
+  h += '<div style="margin:0 0 8px;font-weight:700;color:#14503c;">محاولات سابقة</div>' +
+    (prev.length ? repTable(["التاريخ", "النطاق", "الجزء", "الدرجة", "النتيجة", "مراجعة تفصيلية"], prev.map(function (e) {
+      return [esc(e.examDate || "—"), esc(e.scope || "—"), String(e.juzNumber || "—"), String(e.score || 0), e.passed ? "نجح" : "لم ينجح", e.flaggedForTeacherRevision ? "مطلوبة" : "—"];
+    })) : repEmpty("مفيش محاولات سابقة."));
+
+  h += '<div class="card" style="margin-top:14px;">' +
+    '<div class="q"><label class="q-title">النوع</label><select id="exType" class="input" onchange="opsExamCalc()">' +
+      '<option value="juz">اختبار جزء</option><option value="stage">اختبار مرحلة (خمسة أجزاء)</option><option value="recitation">اختبار تلاوة وتجويد</option></select></div>' +
+    '<div class="q"><label class="q-title">رقم الجزء / المرحلة</label><input id="exJuz" class="input" type="number" min="1" max="30" value="1" /></div>' +
+    '<div class="q"><label class="q-title">عدد الأخطاء</label><input id="exErr" class="input" type="number" min="0" value="0" oninput="opsExamCalc()" /></div>' +
+    '<div class="q"><label class="q-title">عدد التنبيهات</label><input id="exAlert" class="input" type="number" min="0" value="0" oninput="opsExamCalc()" /></div>' +
+    '<div class="q"><label class="q-title">الدرجة (قابلة للتعديل)</label><input id="exScore" class="input" type="number" min="0" max="100" value="100" /></div>' +
+    '<div id="exCalc" class="hint" style="margin-bottom:10px;"></div>' +
+    '<div class="q"><label class="q-title">ملاحظات</label><textarea id="exNote" class="input" rows="2"></textarea></div>' +
+    "</div>";
+  h += '<button class="btn" style="margin-top:14px;" onclick="opsSaveExam()">حفظ النتيجة</button>';
+  box.innerHTML = h;
+  opsExamCalc();
+}
+function opsExamCalc() {
+  const err = Number((el("exErr") || {}).value || 0);
+  const al = Number((el("exAlert") || {}).value || 0);
+  const eff = err + al / 2;
+  const passed = eff <= 5;
+  const suggested = Math.max(0, Math.round(100 - 10 * eff));
+  const sc = el("exScore");
+  if (sc && !sc.dataset.touched) sc.value = String(suggested);
+  const box = el("exCalc");
+  if (box) box.textContent = "الأخطاء الفعلية: " + eff + " • " + (passed ? "النتيجة: ناجح (٥ أخطاء أو أقل)" : "النتيجة: لم ينجح") + " • الدرجة المقترحة: " + suggested;
+}
+async function opsSaveExam() {
+  if (!hasRole("admin")) { toast("الحفظ هنا للأدمن فقط، لأن الخادم بيستبدل الجدول كله والأدوار التانية بتشوف جزء منه بس.", "err"); return; }
+  const sid = admin.opsStudent || (opsStudents()[0] || {}).id;
+  if (!sid) { toast("اختار الطالب", "err"); return; }
+  const u = admin.users.filter(function (x) { return String(x.id) === String(sid); })[0] || {};
+  const err = Number(el("exErr").value || 0);
+  const al = Number(el("exAlert").value || 0);
+  const eff = err + al / 2;
+  const passed = eff <= 5;
+  const type = el("exType").value;
+  const juz = Number(el("exJuz").value || 0);
+  const prevFails = admin.exams.filter(function (e) { return String(e.studentId) === String(sid) && Number(e.juzNumber) === juz && !e.passed; }).length;
+  const flagged = !passed && (prevFails + 1) >= 3;
+  const row = {
+    studentId: sid, studentName: u.name || "", circleId: (u.enrolledCircleIds || [])[0] || "",
+    testerId: (state.user || {}).id || "", testerName: (state.user || {}).name || "",
+    examDate: todayISO(), scope: type === "juz" ? ("اختبار الجزء " + juz) : (type === "stage" ? ("اختبار المرحلة " + juz) : "اختبار تلاوة وتجويد"),
+    score: Number(el("exScore").value || 0), passed: passed,
+    memorizationScore: 0, tajweedScore: 0, fluencyScore: 0,
+    notes: el("exNote").value.trim(), flaggedForTeacherRevision: flagged,
+    juzNumber: type === "recitation" ? 0 : juz, stageNumber: type === "stage" ? juz : 0
+  };
+  const msg = "حفظ نتيجة " + (u.name || "") + " — " + row.scope + "؟" + (flagged ? "\n\nده ثالث رسوب في نفس الجزء، فهيتعلّم «مراجعة تفصيلية»." : "");
+  if (!opsAsk(msg)) return;
+  try {
+    await api("syncExams", { exams: admin.exams.concat([row]) });
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    adminRender(state.view);
+    toast(ok ? "تم حفظ النتيجة" : "اتحفظت، بس تعذر تحديث البيانات");
+  } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
+}
+
+/* ---------- الحلقات ---------- */
+function opsCircles(box) {
+  let h = '<div class="card"><div class="q"><label class="q-title">حلقة جديدة</label></div>' +
+    '<div class="q"><input id="ccName" class="input" placeholder="اسم الحلقة" /></div>' +
+    '<div class="q"><input id="ccType" class="input" placeholder="النوع (حفظ / تلاوة / قراءات / إناث)" /></div>' +
+    '<div class="q"><select id="ccTeacher" class="input"><option value="">بدون معلم</option>' +
+      opsTeachersList().map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></div>" +
+    '<div class="q"><input id="ccTime" class="input" placeholder="موعد الحلقة" /></div>' +
+    '<div class="q"><input id="ccMax" class="input" type="number" min="1" value="15" placeholder="السعة" /></div>' +
+    '<div class="q"><select id="ccGender" class="input"><option value="male">ذكور</option><option value="female">إناث</option></select></div>' +
+    "</div>";
+  h += '<button class="btn" style="margin-top:14px;" onclick="opsCreateCircle()">إنشاء الحلقة</button>';
+  h += '<div style="margin:18px 0 8px;font-weight:700;color:#14503c;">الحلقات الحالية</div>';
+  h += admin.circles.length ? repTable(["الحلقة", "النوع", "المعلم", "الطلاب"], admin.circles.map(function (c) {
+    const n = opsStudents().filter(function (u) { return (u.enrolledCircleIds || []).indexOf(String(c.id)) !== -1; }).length;
+    return [esc(c.name), esc(c.type || "—"), esc(c.teacherName || "—"), n + " / " + (c.maxStudents || 0)];
+  })) : repEmpty("مفيش حلقات.");
+  box.innerHTML = h;
+}
+async function opsCreateCircle() {
+  const name = el("ccName").value.trim();
+  if (!name) { toast("اكتب اسم الحلقة", "err"); return; }
+  const teacherId = el("ccTeacher").value;
+  const teacher = admin.users.filter(function (u) { return String(u.id) === String(teacherId); })[0];
+  if (!opsAsk("إنشاء حلقة «" + name + "»؟")) return;
+  try {
+    await api("createCircle", {
+      name: name, type: el("ccType").value.trim() || "memorization",
+      teacherId: teacherId, teacherName: teacher ? teacher.name : "",
+      meetingTime: el("ccTime").value.trim(), maxStudents: Number(el("ccMax").value || 15),
+      gender: el("ccGender").value
+    });
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    adminRender(state.view);
+    toast(ok ? "تم إنشاء الحلقة" : "اتعملت، بس تعذر تحديث البيانات");
+  } catch (e) { toast(e.message || "تعذر الإنشاء", "err"); }
+}
+
+/* ---------- المعلمون ---------- */
+function opsTeachers(box) {
+  const list = opsTeachersList();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش معلمين. ضيف دور «معلم» لحد من تبويب الطلاب أو من صفحة البيانات."); return; }
+  let h = "";
+  h += list.map(function (t) {
+    const mine = admin.circles.filter(function (c) { return String(c.teacherId) === String(t.id) || (t.teacherCircleIds || []).indexOf(String(c.id)) !== -1; });
+    return '<div class="card" style="margin-bottom:12px;">' +
+      '<div style="font-weight:700;color:#14503c;">' + esc(t.name) + '</div>' +
+      '<div class="hint" style="margin:4px 0 10px;">' + esc(mine.length ? mine.map(function (c) { return c.name; }).join("، ") : "مش ماسك حلقات") + "</div>" +
+      '<select class="input" onchange="opsAssignTeacher(\'' + esc(t.id) + '\',this.value)">' +
+        '<option value="">أضف حلقة…</option>' +
+        admin.circles.filter(function (c) { return mine.indexOf(c) === -1; }).map(function (c) {
+          return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>";
+        }).join("") +
+      "</select></div>";
+  }).join("");
+  box.innerHTML = h;
+}
+async function opsAssignTeacher(teacherId, circleId) {
+  if (!circleId) return;
+  const t = admin.users.filter(function (u) { return String(u.id) === String(teacherId); })[0];
+  const c = admin.circles.filter(function (x) { return String(x.id) === String(circleId); })[0];
+  if (!opsAsk("تعيين " + (t ? t.name : "") + " معلمًا لحلقة " + (c ? c.name : "") + "؟")) return;
+  try {
+    await api("updateCircle", { id: circleId, teacherId: teacherId, teacherName: t ? t.name : "" });
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    adminRender(state.view);
+    toast(ok ? "تم التعيين" : "اتعين، بس تعذر تحديث البيانات");
+  } catch (e) { toast(e.message || "تعذر التعيين", "err"); }
+}
+
+/* ---------- طالب جديد + نقل جماعي ---------- */
+async function opsCreateStudent() {
+  const name = el("nsName").value.trim();
+  const email = el("nsEmail").value.trim().toLowerCase();
+  const phone = el("nsPhone").value.trim();
+  const gender = el("nsGender").value;
+  const circleId = el("nsCircle").value;
+  if (!name || !email) { toast("الاسم والبريد مطلوبين", "err"); return; }
+  if (!opsAsk("إنشاء حساب طالب لـ " + name + "؟")) return;
+  const pwd = opsTempPass();
+  try {
+    const r = await api("register", { name: name, email: email, password: pwd, phone: phone, gender: gender, requestedRoles: "student" });
+    const uid = (r && r.user && r.user.id) || (r && r.id);
+    if (!uid) throw { message: "الحساب اتعمل بس مش رجع معرّفه. راجع تبويب Users." };
+    await api("approveUser", { id: uid, roles: ["student"], enrolledCircleIds: circleId ? [circleId] : [] });
+    admin.flash = "تم إنشاء الطالب <b>" + esc(name) + "</b> — كلمة المرور المؤقتة <b>" + esc(pwd) + "</b> (تظهر مرة واحدة)";
+    admin.loaded = false;
+    const ok = await loadAdminData(true);
+    admin.selUser = uid;
+    go("students");
+    adminOpenUser(uid);
+    toast("تم إنشاء الطالب");
+  } catch (e) { toast(e.message || "تعذر إنشاء الطالب", "err"); }
+}
+
+function opsBulkMove() {
+  const ids = Array.prototype.slice.call(document.querySelectorAll("[data-pick].on")).map(function (b) { return b.getAttribute("data-pick"); });
+  const cid = (el("bulkCircle") || {}).value || "";
+  if (!ids.length) { toast("اختار طالب واحد على الأقل", "err"); return; }
+  if (!opsAsk("نقل " + ids.length + " طالب للحلقة المختارة؟")) return;
+  (async function () {
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        await api("updateUser", { id: ids[i], enrolledCircleIds: cid ? [cid] : [] });
+      }
+      admin.loaded = false;
+      await loadAdminData(true);
+      adminRender(state.view);
+      toast("تم النقل");
+    } catch (e) { toast(e.message || "تعذر النقل", "err"); }
+  })();
 }

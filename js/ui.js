@@ -2,7 +2,7 @@
    Itqan — الهيكل المشترك: الرأس، التنقّل، حماية الصفحة بالأدوار، اللغة
    ══════════════════════════════════════════════════════════════════════ */
 
-const PAGE_VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "circles", "staff", "reports"];
+const PAGE_VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "circles", "staff", "reports", "ops"];
 
 let LANG = "ar";
 try { if (localStorage.getItem(STORE.lang) === "en") { LANG = "en"; } } catch (e) { /* تجاهل */ }
