@@ -74,13 +74,15 @@ function buildNav() {
 
 /* ------------------------------ البيانات ------------------------------ */
 
-const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], attendance: [], recitations: [], exams: [], followUp: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null, rep: "circles", repStudent: "" };
+const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], attendance: [], recitations: [], exams: [], followUp: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null, rep: "circles", repStudent: "", error: "" };
 
 async function loadAdminData(force) {
-  if (!isAdminLike() && !hasRole("section_manager")) return;
-  if (admin.loading) return;
-  if (admin.loaded && !force) return;
+  if (!isAdminLike() && !hasRole("section_manager")) return false;
+  if (admin.loading) return false;
+  if (admin.loaded && !force) return true;
+
   admin.loading = true;
+  admin.error = "";
   try {
     const b = await api("bootstrap");
     admin.users = (b && b.users) || [];
@@ -92,8 +94,11 @@ async function loadAdminData(force) {
     const a = await api("listApplications");
     admin.apps = (a && a.records) || [];
     admin.loaded = true;
+    return true;
   } catch (e) {
-    toast(e.message || "تعذر تحميل البيانات", "err");
+    admin.loaded = false;
+    admin.error = (e && e.message) ? e.message : "تعذر تحميل البيانات.";
+    return false;
   } finally {
     admin.loading = false;
   }
@@ -101,7 +106,16 @@ async function loadAdminData(force) {
 
 function adminReload() {
   admin.loaded = false;
-  loadAdminData(true).then(function () { adminRender(state.view); });
+  admin.error = "";
+  adminRender(state.view);
+}
+
+function adminErrorCard(box, view) {
+  box.innerHTML = '<div class="card" style="text-align:center;">' +
+    '<div style="font-weight:700;color:#14503c;margin-bottom:6px;">تعذر تحميل البيانات</div>' +
+    '<div class="muted tiny" style="margin-bottom:14px;">' + esc(admin.error || "الخادم مردّش.") + "</div>" +
+    '<button class="btn" type="button" onclick="adminReload()">إعادة المحاولة</button>' +
+    "</div>";
 }
 
 /* ------------------------------ العرض ------------------------------ */
@@ -110,9 +124,16 @@ function adminRender(view) {
   const box = el("view-" + view);
   if (!box) return;
   if (!isStaff()) { box.innerHTML = '<div class="empty">هذا القسم للإدارة فقط.</div>'; return; }
-  if ((isAdminLike() || hasRole("section_manager")) && !admin.loaded) {
+  const needsData = isAdminLike() || hasRole("section_manager");
+  if (needsData && !admin.loaded) {
+    if (admin.error) { adminErrorCard(box, view); return; }
+    if (admin.loading) { box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>'; return; }
     box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>';
-    loadAdminData().then(function () { adminRender(view); });
+    loadAdminData().then(function (ok) {
+      if (state.view !== view) return;
+      if (ok) { adminRender(view); return; }
+      adminErrorCard(box, view);
+    });
     return;
   }
   if (view === "admin") return adminHome(box);
