@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#14503c" />
+<title>إتقان — الإدارة</title>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<div class="shell">
+
+  <div id="loginGate" class="hidden">
+    <div class="login-wrap">
+      <div class="login-hero">
+        <div class="logo">إ</div>
+        <h1>دخول الإدارة</h1>
+        <p>مؤسسة إتقان لتحفيظ القرآن الكريم</p>
+      </div>
+      <div class="card">
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginId">الرقم المؤسسي أو البريد أو الهاتف</label>
+            <input id="loginId" class="input" type="text" autocomplete="username" placeholder="مثال: 1001" />
+          </div>
+          <div class="field">
+            <label for="loginPass">كلمة المرور</label>
+            <input id="loginPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <button id="loginBtn" class="btn" type="submit">دخول</button>
+        </form>
+        <div id="loginError" class="alert hidden"></div>
+      </div>
+      <div class="login-foot"><a href="index.html">رجوع للموقع</a></div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand"><img class="brand-logo" src="assets/logo-round.png" alt="" width="30" height="30" /> إتقان</div>
+        <div class="site-actions">
+          <div class="lang-switch" role="group">
+            <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
+            <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+          </div>
+          <button class="avatar-btn" id="avatarBtn" type="button" onclick="go('account')"><span>إ</span></button>
+        </div>
+      </div>
+      <div class="greet">
+        <div class="hi" id="greetHi">أهلاً بك</div>
+        <div class="name" id="greetName">—</div>
+        <div class="meta" id="greetMeta">—</div>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-admin" class="view"></section>
+      <section id="view-apps" class="view hidden"></section>
+      <section id="view-students" class="view hidden"></section>
+      <section id="view-circles" class="view hidden"></section>
+      <section id="view-staff" class="view hidden"></section>
+      <section id="view-account" class="view hidden"></section>
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin.js"></script>
+<script>
+/* لوحة الإدارة: أدوار الإدارة فقط */
+const ADMIN_PAGE_ROLES = ["admin", "section_manager", "applications_admin", "supervisor", "data_manager"];
+
+function render(view) {
+  if (view === "account") { renderAccountPage(); return; }
+  adminRender(view);
+}
+
+function renderAccountPage() {
+  const u = state.user || {};
+  const box = el("view-account");
+  if (!box) return;
+  box.innerHTML = '<div class="ad-head"><h2>حسابي</h2></div>' +
+    '<div class="card">' +
+      '<div class="kv"><span>الاسم</span><b>' + esc(u.name || "—") + '</b></div>' +
+      '<div class="kv"><span>الرقم المؤسسي</span><b>' + esc(u.student_code || "—") + '</b></div>' +
+      '<div class="kv"><span>البريد</span><b>' + esc(u.email || "—") + '</b></div>' +
+    '</div>' +
+    '<button class="btn btn-danger" style="margin-top:14px;" onclick="pageLogout()">تسجيل الخروج</button>';
+}
+
+document.getElementById("loginForm").addEventListener("submit", doPageLogin);
+
+(function bootAdmin() {
+  applyLang();
+  if (!requireSession()) { return; }
+  if (!gatePage(ADMIN_PAGE_ROLES)) { return; }
+  el("loginGate").classList.add("hidden");
+  el("appView").classList.remove("hidden");
+  paintHeader();
+  buildNav();
+  go(defaultView());
+  loadAdminData();
+})();
+</script>
+</body>
+</html>
