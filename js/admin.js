@@ -21,6 +21,7 @@ const NAV_ICONS = {
   students: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>',
   circles: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v3"/><path d="M12 17.4v3"/>',
   staff: '<path d="M12 3.4 20 7v5.2c0 4.3-3.2 7.4-8 8.4-4.8-1-8-4.1-8-8.4V7z"/><path d="M9.4 12.2l1.9 1.9 3.4-3.6"/>',
+  reports: '<path d="M5 20V9"/><path d="M10 20V4"/><path d="M15 20v-7"/><path d="M20 20V7"/>',
   account: '<circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c0-3.6 3.2-6 7.2-6s7.2 2.4 7.2 6"/>'
 };
 
@@ -39,6 +40,7 @@ function navItems() {
     items.push({ v: "apps", label: "الطلبات", ico: NAV_ICONS.apps });
     items.push({ v: "students", label: "الطلاب", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "الحلقات", ico: NAV_ICONS.circles });
+    items.push({ v: "reports", label: "التقارير", ico: NAV_ICONS.reports });
   } else if (hasRole("section_manager")) {
     items.push({ v: "students", label: "طلاب قسمي", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "حلقات قسمي", ico: NAV_ICONS.circles });
@@ -72,22 +74,31 @@ function buildNav() {
 
 /* ------------------------------ البيانات ------------------------------ */
 
-const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null };
+const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], attendance: [], recitations: [], exams: [], followUp: [], appFilter: "جديد", q: "", selApp: null, selUser: null, flash: null, rep: "circles", repStudent: "", error: "" };
 
 async function loadAdminData(force) {
-  if (!isAdminLike() && !hasRole("section_manager")) return;
-  if (admin.loading) return;
-  if (admin.loaded && !force) return;
+  if (!isAdminLike() && !hasRole("section_manager")) return false;
+  if (admin.loading) return false;
+  if (admin.loaded && !force) return true;
+
   admin.loading = true;
+  admin.error = "";
   try {
     const b = await api("bootstrap");
     admin.users = (b && b.users) || [];
     admin.circles = (b && b.circles) || [];
+    admin.attendance = (b && b.attendance) || [];
+    admin.recitations = (b && b.recitations) || [];
+    admin.exams = (b && b.exams) || [];
+    admin.followUp = (b && b.followUpNotes) || [];
     const a = await api("listApplications");
     admin.apps = (a && a.records) || [];
     admin.loaded = true;
+    return true;
   } catch (e) {
-    toast(e.message || "تعذر تحميل البيانات", "err");
+    admin.loaded = false;
+    admin.error = (e && e.message) ? e.message : "تعذر تحميل البيانات.";
+    return false;
   } finally {
     admin.loading = false;
   }
@@ -95,7 +106,16 @@ async function loadAdminData(force) {
 
 function adminReload() {
   admin.loaded = false;
-  loadAdminData(true).then(function () { adminRender(state.view); });
+  admin.error = "";
+  adminRender(state.view);
+}
+
+function adminErrorCard(box, view) {
+  box.innerHTML = '<div class="card" style="text-align:center;">' +
+    '<div style="font-weight:700;color:#14503c;margin-bottom:6px;">تعذر تحميل البيانات</div>' +
+    '<div class="muted tiny" style="margin-bottom:14px;">' + esc(admin.error || "الخادم مردّش.") + "</div>" +
+    '<button class="btn" type="button" onclick="adminReload()">إعادة المحاولة</button>' +
+    "</div>";
 }
 
 /* ------------------------------ العرض ------------------------------ */
@@ -104,15 +124,23 @@ function adminRender(view) {
   const box = el("view-" + view);
   if (!box) return;
   if (!isStaff()) { box.innerHTML = '<div class="empty">هذا القسم للإدارة فقط.</div>'; return; }
-  if ((isAdminLike() || hasRole("section_manager")) && !admin.loaded) {
+  const needsData = isAdminLike() || hasRole("section_manager");
+  if (needsData && !admin.loaded) {
+    if (admin.error) { adminErrorCard(box, view); return; }
+    if (admin.loading) { box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>'; return; }
     box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>';
-    loadAdminData().then(function () { adminRender(view); });
+    loadAdminData().then(function (ok) {
+      if (state.view !== view) return;
+      if (ok) { adminRender(view); return; }
+      adminErrorCard(box, view);
+    });
     return;
   }
   if (view === "admin") return adminHome(box);
   if (view === "apps") return adminApps(box);
   if (view === "students") return adminStudents(box);
   if (view === "circles") return adminCircles(box);
+  if (view === "reports") return adminReports(box);
   if (view === "staff") return staffHome(box);
 }
 
@@ -370,4 +398,254 @@ function staffHome(box) {
   box.innerHTML = '<div class="ad-head"><h2>' + esc(mine.join(" • ") || "لوحتي") + "</h2></div>" +
     '<div class="card"><div class="q-title">قيد التجهيز</div>' +
     '<p class="muted tiny" style="margin:8px 0 0;">شاشة الدور ده لسه بتتبني. اللي شغال دلوقتي: شاشة الإدارة، الصلوات، الأذكار، المجتمع، وحسابي.</p></div>';
+}
+
+/* ══════════════════════ التقارير ══════════════════════ */
+
+function repPct(n, d) { return d ? Math.round((n * 100) / d) + "%" : "—"; }
+
+function repCsvCell(v) {
+  let s = String(v === null || v === undefined ? "" : v);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function repDownload(name, rows) {
+  const body = rows.map(function (r) { return r.map(repCsvCell).join(","); }).join("\r\n");
+  const blob = new Blob(["\ufeff" + body + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  toast("تم تنزيل " + name);
+}
+
+function repTable(head, rows) {
+  const th = head.map(function (h) {
+    return '<th style="text-align:start;padding:8px 10px;border-bottom:1px solid #E7E1D3;font-size:11.5px;color:#6E7C74;font-weight:700;white-space:nowrap;">' + esc(h) + "</th>";
+  }).join("");
+  const tr = rows.map(function (r) {
+    return "<tr>" + r.map(function (c) {
+      return '<td style="padding:8px 10px;border-bottom:1px solid #E7E1D3;font-size:12.5px;color:#16241C;">' + c + "</td>";
+    }).join("") + "</tr>";
+  }).join("");
+  return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:560px;"><thead><tr>' + th + "</tr></thead><tbody>" + tr + "</tbody></table></div>";
+}
+
+function repEmpty(msg) { return '<div class="empty">' + esc(msg) + "</div>"; }
+
+function repCircles() { return admin.circles; }
+function repStudents() { return admin.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; }); }
+function repTeachers() { return admin.users.filter(function (u) { return (u.roles || []).indexOf("teacher") !== -1; }); }
+
+function repStudentCircles(u) {
+  const ids = u.enrolledCircleIds || [];
+  const names = admin.circles.filter(function (c) { return ids.indexOf(String(c.id)) !== -1; }).map(function (c) { return c.name; });
+  return names.length ? names.join("، ") : "—";
+}
+
+function repAtt(where) {
+  let rows = admin.attendance;
+  if (where) rows = rows.filter(where);
+  const total = rows.length;
+  const present = rows.filter(function (a) { return String(a.status) === "present" || String(a.status) === "حاضر"; }).length;
+  return { total: total, present: present };
+}
+
+function repLastActivity(studentId) {
+  const dates = [];
+  admin.attendance.forEach(function (a) { if (a.studentId === studentId && a.date) dates.push(a.date); });
+  admin.recitations.forEach(function (r) { if (r.studentId === studentId && r.date) dates.push(r.date); });
+  admin.exams.forEach(function (e) { if (e.studentId === studentId && e.examDate) dates.push(e.examDate); });
+  dates.sort();
+  return dates.length ? dates[dates.length - 1] : "—";
+}
+
+function adminReports(box) {
+  const tabs = [
+    { k: "circles", ar: "الحلقات" },
+    { k: "students", ar: "الطلاب" },
+    { k: "teachers", ar: "المعلمون" },
+    { k: "student", ar: "طالب" },
+    { k: "testers", ar: "المختبرون" },
+    { k: "followup", ar: "المتابعة" }
+  ];
+  let h = '<div class="ad-head"><h2>التقارير</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  h += '<div class="tabs">' + tabs.map(function (t) {
+    return '<button type="button" class="' + (admin.rep === t.k ? "on" : "") + '" onclick="adminRep(\'' + t.k + '\')">' + t.ar + "</button>";
+  }).join("") + "</div>";
+  h += '<div id="repBody"></div>';
+  box.innerHTML = h;
+  adminRepRender();
+}
+
+function adminRep(k) { admin.rep = k; adminRender("reports"); }
+
+function adminRepRender() {
+  const box = el("repBody");
+  if (!box) return;
+  if (admin.rep === "circles") return repCirclesView(box);
+  if (admin.rep === "students") return repStudentsView(box);
+  if (admin.rep === "teachers") return repTeachersView(box);
+  if (admin.rep === "student") return repStudentView(box);
+  if (admin.rep === "testers") return repTestersView(box);
+  if (admin.rep === "followup") return repFollowupView(box);
+}
+
+function repHead(title, csvName, rows) {
+  return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0 12px;">' +
+    '<div style="flex:1;font-weight:700;color:#14503c;font-size:14px;">' + esc(title) + "</div>" +
+    (rows ? '<button class="btn-mini" type="button" onclick="repExport(\'' + csvName + '\')">CSV</button>' : "") + "</div>";
+}
+
+let repCsvCache = { name: "", rows: null };
+function repExport(name) {
+  if (repCsvCache.name !== name || !repCsvCache.rows) { toast("مفيش بيانات للتصدير", "err"); return; }
+  repDownload(name + "-" + todayISO() + ".csv", repCsvCache.rows);
+}
+
+function repCirclesView(box) {
+  if (!admin.circles.length) { box.innerHTML = repEmpty("مفيش حلقات في تبويب Circles لسه."); return; }
+  const rows = [];
+  const data = admin.circles.map(function (c) {
+    const students = repStudents().filter(function (u) { return (u.enrolledCircleIds || []).indexOf(String(c.id)) !== -1; });
+    const att = repAtt(function (a) { return String(a.circleId) === String(c.id); });
+    const recits = admin.recitations.filter(function (r) { return String(r.circleId) === String(c.id); }).length;
+    const exams = admin.exams.filter(function (e) { return String(e.circleId) === String(c.id); });
+    const passed = exams.filter(function (e) { return e.passed; }).length;
+    rows.push([c.name, c.teacherName || "—", students.length, c.maxStudents || 0, repPct(att.present, att.total), att.total, recits, exams.length, repPct(passed, exams.length)]);
+    return [
+      "<b>" + esc(c.name) + "</b>",
+      esc(c.teacherName || "—"),
+      students.length + " / " + (c.maxStudents || 0),
+      repPct(att.present, att.total),
+      String(recits),
+      repPct(passed, exams.length)
+    ];
+  });
+  repCsvCache = { name: "circle-report", rows: [["الحلقة", "المعلم", "الطلاب", "السعة", "نسبة الحضور", "سجلات الحضور", "التسميعات", "الاختبارات", "نسبة النجاح"]].concat(rows) };
+  box.innerHTML = repHead("تقرير الحلقات", "circle-report", true) + repTable(["الحلقة", "المعلم", "طلاب/سعة", "الحضور", "تسميعات", "نجاح الاختبارات"], data);
+}
+
+function repStudentsView(box) {
+  const list = repStudents();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش طلاب في تبويب Users لسه."); return; }
+  const rows = [];
+  const data = list.map(function (u) {
+    const att = repAtt(function (a) { return a.studentId === u.id; });
+    const recits = admin.recitations.filter(function (r) { return r.studentId === u.id; }).length;
+    const exams = admin.exams.filter(function (e) { return e.studentId === u.id; }).length;
+    const last = repLastActivity(u.id);
+    const circles = repStudentCircles(u);
+    rows.push([u.name, u.studentCode || "", circles, u.status || "", u.is_blocked ? "محظور" : "نشط", repPct(att.present, att.total), recits, exams, last]);
+    return [esc(u.name), esc(u.studentCode || ""), esc(circles), esc(u.status || "—"), u.is_blocked ? "محظور" : "نشط", repPct(att.present, att.total), String(recits), String(exams), esc(last)];
+  });
+  repCsvCache = { name: "student-report", rows: [["الطالب", "الرقم المؤسسي", "الحلقة", "الحالة", "الحجب", "نسبة الحضور", "التسميعات", "الاختبارات", "آخر نشاط"]].concat(rows) };
+  box.innerHTML = repHead("تقرير الطلاب", "student-report", true) + repTable(["الطالب", "الرقم", "الحلقة", "الحالة", "الحضور", "تسميع", "اختبار", "آخر نشاط"], data);
+}
+
+function repTeachersView(box) {
+  const list = repTeachers();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش معلمين في تبويب Users لسه."); return; }
+  const rows = [];
+  const data = list.map(function (u) {
+    const mine = admin.circles.filter(function (c) { return String(c.teacherId) === String(u.id) || (u.teacherCircleIds || []).indexOf(String(c.id)) !== -1; });
+    const ids = mine.map(function (c) { return String(c.id); });
+    const att = repAtt(function (a) { return ids.indexOf(String(a.circleId)) !== -1; });
+    const recits = admin.recitations.filter(function (r) { return r.teacherId === u.id; });
+    const last = recits.map(function (r) { return r.date; }).sort().pop() || "—";
+    rows.push([u.name, u.studentCode || "", mine.map(function (c) { return c.name; }).join("، "), att.total, recits.length, last]);
+    return [esc(u.name), esc(mine.length ? mine.map(function (c) { return c.name; }).join("، ") : "—"), String(att.total), String(recits.length), esc(last)];
+  });
+  repCsvCache = { name: "teacher-report", rows: [["المعلم", "الرقم", "حلقاته", "سجلات حضور في حلقاته", "تسميعات سجّلها", "آخر تسميع"]].concat(rows) };
+  box.innerHTML = repHead("تقرير المعلمين", "teacher-report", true) +
+    repTable(["المعلم", "حلقاته", "حضور (حلقاته)", "تسميعات", "آخر تسميع"], data) +
+    '<div class="hint" style="margin-top:10px;">الحضور في الشيت مش مربوط بمعلم، فعمود «حضور (حلقاته)» بيعدّ سجلات الحضور في حلقاته مش اللي سجّلها بنفسه.</div>';
+}
+
+function repStudentView(box) {
+  const list = repStudents();
+  if (!list.length) { box.innerHTML = repEmpty("مفيش طلاب لسه."); return; }
+  const sel = admin.repStudent || list[0].id;
+  let h = '<select class="input" style="margin-bottom:14px;" onchange="adminRepStudent(this.value)">' +
+    list.map(function (u) { return '<option value="' + esc(u.id) + '"' + (sel === u.id ? " selected" : "") + ">" + esc(u.name) + " — " + esc(u.studentCode || "") + "</option>"; }).join("") + "</select>";
+  const u = list.filter(function (x) { return x.id === sel; })[0] || list[0];
+  const att = admin.attendance.filter(function (a) { return a.studentId === u.id; });
+  const recits = admin.recitations.filter(function (r) { return r.studentId === u.id; });
+  const exams = admin.exams.filter(function (e) { return e.studentId === u.id; });
+  const notes = admin.followUp.filter(function (n) { return n.studentId === u.id; });
+  const a = repAtt(function (x) { return x.studentId === u.id; });
+
+  h += '<div class="card" style="margin-bottom:14px;">' +
+    '<div class="kv"><span>الحلقة</span><b>' + esc(repStudentCircles(u)) + "</b></div>" +
+    '<div class="kv"><span>الحالة</span><b>' + esc(u.status || "—") + (u.is_blocked ? " • محظور" : "") + "</b></div>" +
+    '<div class="kv"><span>نسبة الحضور</span><b>' + repPct(a.present, a.total) + " (" + a.present + "/" + a.total + ")</b></div>" +
+    '<div class="kv"><span>التسميعات</span><b>' + recits.length + "</b></div>" +
+    '<div class="kv"><span>الاختبارات</span><b>' + exams.length + " (نجح " + exams.filter(function (e) { return e.passed; }).length + ")</b></div>" +
+    '<div class="kv"><span>آخر نشاط</span><b>' + esc(repLastActivity(u.id)) + "</b></div>" +
+    "</div>";
+
+  h += '<div style="margin:16px 0 8px;font-weight:700;color:#14503c;">سجل الحضور</div>' +
+    (att.length ? repTable(["التاريخ", "الحالة", "ملاحظة"], att.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 30).map(function (x) {
+      return [esc(x.date || "—"), esc(x.status || "—"), esc(x.note || "")];
+    })) : repEmpty("مفيش سجلات حضور."));
+
+  h += '<div style="margin:16px 0 8px;font-weight:700;color:#14503c;">التسميع</div>' +
+    (recits.length ? repTable(["التاريخ", "السورة", "من/إلى", "الحفظ", "التجويد"], recits.slice(0, 30).map(function (r) {
+      return [esc(r.date || "—"), esc(r.surahName || "—"), (r.fromAyah || 0) + "–" + (r.toAyah || 0), String(r.memorizationScore || 0), String(r.tajweedScore || 0)];
+    })) : repEmpty("مفيش تسميعات."));
+
+  h += '<div style="margin:16px 0 8px;font-weight:700;color:#14503c;">الاختبارات</div>' +
+    (exams.length ? repTable(["التاريخ", "النطاق", "الدرجة", "النتيجة", "مراجعة تفصيلية"], exams.map(function (e) {
+      return [esc(e.examDate || "—"), esc(e.scope || "—"), String(e.score || 0), e.passed ? "نجح" : "لم ينجح", e.flaggedForTeacherRevision ? "مطلوبة" : "—"];
+    })) : repEmpty("مفيش اختبارات."));
+
+  h += '<div style="margin:16px 0 8px;font-weight:700;color:#14503c;">ملاحظات المتابعة</div>' +
+    (notes.length ? repTable(["التاريخ", "الكاتب", "التصنيف", "الملاحظة"], notes.map(function (n) {
+      return [esc(String(n.createdAt || "").slice(0, 10)), esc(n.authorName || "—"), esc(n.category || "—"), esc(n.note || "")];
+    })) : repEmpty("مفيش ملاحظات متابعة."));
+
+  repCsvCache = { name: "student-detail", rows: [["الطالب", "التاريخ", "النوع", "التفاصيل"]]
+    .concat(att.map(function (x) { return [u.name, x.date, "حضور", x.status + " " + (x.note || "")]; }))
+    .concat(recits.map(function (x) { return [u.name, x.date, "تسميع", (x.surahName || "") + " حفظ " + x.memorizationScore + " تجويد " + x.tajweedScore]; }))
+    .concat(exams.map(function (x) { return [u.name, x.examDate, "اختبار", (x.scope || "") + " " + x.score + " " + (x.passed ? "نجح" : "لم ينجح")]; }))
+    .concat(notes.map(function (x) { return [u.name, String(x.createdAt || "").slice(0, 10), "متابعة", x.note || ""]; })) };
+
+  box.innerHTML = h + repHead("تقرير طالب", "student-detail", true);
+}
+
+function adminRepStudent(id) { admin.repStudent = id; adminRepRender(); }
+
+function repTestersView(box) {
+  const map = {};
+  admin.exams.forEach(function (e) {
+    const k = e.testerId || "—";
+    if (!map[k]) map[k] = { name: e.testerName || "—", total: 0, passed: 0, flagged: 0 };
+    map[k].total++;
+    if (e.passed) map[k].passed++;
+    if (e.flaggedForTeacherRevision) map[k].flagged++;
+  });
+  const keys = Object.keys(map);
+  if (!keys.length) { box.innerHTML = repEmpty("مفيش اختبارات مسجّلة لسه."); return; }
+  const rows = keys.map(function (k) { const v = map[k]; return [v.name, v.total, v.passed, v.total - v.passed, v.flagged, repPct(v.passed, v.total)]; });
+  repCsvCache = { name: "tester-report", rows: [["المختبر", "الاختبارات", "نجح", "لم ينجح", "مراجعة تفصيلية", "نسبة النجاح"]].concat(rows) };
+  box.innerHTML = repHead("تقرير المختبرين", "tester-report", true) +
+    repTable(["المختبر", "اختبارات", "نجح", "لم ينجح", "مراجعة تفصيلية", "نسبة النجاح"], rows.map(function (r) { return r.map(function (c) { return esc(c); }); }));
+}
+
+function repFollowupView(box) {
+  if (!admin.followUp.length) { box.innerHTML = repEmpty("مفيش ملاحظات متابعة في الشيت لسه."); return; }
+  const byStudent = {}, byCircle = {};
+  admin.followUp.forEach(function (n) {
+    byStudent[n.studentName || n.studentId] = (byStudent[n.studentName || n.studentId] || 0) + 1;
+    byCircle[n.circleName || n.circleId || "—"] = (byCircle[n.circleName || n.circleId || "—"] || 0) + 1;
+  });
+  const rows = [];
+  Object.keys(byStudent).forEach(function (k) { rows.push(["طالب", k, byStudent[k]]); });
+  Object.keys(byCircle).forEach(function (k) { rows.push(["حلقة", k, byCircle[k]]); });
+  repCsvCache = { name: "followup-report", rows: [["النوع", "الاسم", "عدد الملاحظات"]].concat(rows) };
+  box.innerHTML = repHead("تقرير المتابعة", "followup-report", true) +
+    repTable(["النوع", "الاسم", "ملاحظات"], rows.map(function (r) { return [esc(r[0]), esc(r[1]), String(r[2])]; }));
 }
