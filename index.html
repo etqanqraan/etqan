@@ -8669,6 +8669,83 @@ function mgRoleToggle(i, act) {
   const box = el("rl_" + i + "_" + act.replace(/[^a-zA-Z0-9_]/g, "_"));
   if (box) box.classList.toggle("on", r.actions.indexOf(act) !== -1);
 }
+/* أسماء الصلاحيات بالعربي — بتظهر في شاشة الصلاحيات بدل اسم الدالة لوحده */
+const ACT_LABELS = {
+  getUsers: "عرض قائمة الأعضاء",
+  getPendingUsers: "عرض حسابات بانتظار الاعتماد",
+  getBlacklist: "عرض القائمة السوداء",
+  approveUser: "اعتماد حساب جديد",
+  updateUser: "تعديل بيانات عضو",
+  resetUserPassword: "تصفير كلمة مرور عضو",
+  rejectUser: "رفض حساب",
+  banUser: "حظر حساب نهائيًا",
+  unrejectUser: "التراجع عن رفض حساب",
+
+  list: "عرض طلبات الانضمام",
+  listApplications: "عرض طلبات الانضمام",
+  approveApplication: "قبول طلب انضمام",
+  auth: "الدخول للوحة الطلبات بالكود",
+  updateStatus: "تغيير حالة طلب",
+  updateApplicationStatus: "تغيير حالة طلب",
+  updateApplication: "تعديل بيانات طلب",
+  rejectApplication: "رفض طلب انضمام",
+
+  bootstrap: "تحميل بيانات المنصة",
+  getChangesSince: "متابعة التغييرات الجديدة",
+  getStudentMistakes: "عرض أخطاء الطالب",
+
+  createCircle: "إنشاء حلقة",
+  updateCircle: "تعديل حلقة",
+  syncCircles: "مزامنة الحلقات",
+
+  getLevels: "عرض المستويات",
+  getTracks: "عرض المسارات",
+  syncLevels: "إضافة وتعديل المستويات",
+  syncTracks: "إضافة وتعديل المسارات",
+
+  getNumbers: "عرض أرقام المؤسسة",
+
+  syncAttendance: "تسجيل الحضور",
+  updateAttendance: "تعديل سجل حضور",
+
+  syncRecitations: "تسجيل التسميع",
+  updateRecitation: "تعديل سجل تسميع",
+
+  syncExams: "تسجيل الاختبارات",
+  reportExamToAdmin: "رفع اختبار للإدارة",
+  updateExam: "تعديل سجل اختبار",
+
+  syncCertificates: "إصدار الشهادات",
+  updateCertificate: "تعديل شهادة",
+
+  getAlerts: "عرض التنبيهات",
+
+  getFollowUpData: "عرض بيانات المتابعة",
+  syncFollowUp: "حفظ المتابعة",
+
+  getLeaderboard: "لوحة المتصدرين",
+  getRecitationData: "تقارير التسميع",
+
+  syncAnnouncements: "نشر وتعديل الإعلانات",
+  syncDecisions: "نشر وتعديل القرارات",
+
+  listGuardians: "عرض أولياء الأمور",
+  listExcuses: "عرض الأعذار",
+  guardianOverview: "تقرير ولي الأمر عن أبنائه",
+  createGuardian: "إنشاء حساب ولي أمر",
+  linkGuardian: "ربط ولي أمر بطالب",
+
+  getAuditLog: "عرض سجل التغييرات",
+
+  getRoles: "عرض الأدوار والصلاحيات",
+  syncRoles: "تعديل الأدوار والصلاحيات",
+
+  exportBackup: "تنزيل نسخة احتياطية",
+  importBackup: "استعادة نسخة احتياطية",
+  resetData: "تصفير بيانات النظام"
+};
+function actLabel(a) { return ACT_LABELS[a] || a; }
+
 function mgRolesHtml() {
   const d = MG.data.roles || {};
   const caps = d.capabilities || [];
@@ -8688,14 +8765,14 @@ function mgRolesHtml() {
       '</div>' +
       '<div class="mini-note">المفتاح: ' + esc(r.key) + ' · ' + r.actions.length + ' إجراء</div>' +
       '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--green);">تعديل الصلاحيات</summary>' +
-      '<div class="mini-note" style="margin:8px 0;">' + (star ? "هذا الدور فيه كل الصلاحيات (*)." : "اختر إجراءً إجراءً من تحت.") + '</div>' +
+      '<div class="mini-note" style="margin:8px 0;">' + (star ? "هذا الدور فيه كل الصلاحيات (*)." : "اضغط على الصلاحية عشان تدّيها للدور أو تشيلها. المظللة يعني الدور واخدها.") + '</div>' +
       caps.map(function (c) {
         const all = [].concat(c.view || [], c.add || [], c.edit || [], c.del || []);
         const uniq = all.filter(function (x, k) { return all.indexOf(x) === k; });
         return '<div style="margin:8px 0 4px;font-size:12.5px;font-weight:800;color:var(--ink-2);">' + esc(c.ar) + '</div>' +
-          '<div class="tag-list">' + uniq.map(function (a) {
-            const on = r.actions.indexOf(a) !== -1 || star;
-            return '<button type="button" class="chip' + (on ? " on" : "") + '" id="rl_' + i + '_' + a.replace(/[^a-zA-Z0-9_]/g, "_") + '" onclick="mgRoleToggle(' + i + ',\'' + a + '\')">' + esc(a) + '</button>';
+          '<div class="tag-list">' + actGroups(uniq).map(function (g) {
+            const on = star || g.acts.some(function (a) { return r.actions.indexOf(a) !== -1; });
+            return '<button type="button" class="chip' + (on ? " on" : "") + '" id="rl_' + i + '_' + g.acts[0].replace(/[^a-zA-Z0-9_]/g, "_") + '" title="' + esc(g.acts.join(", ")) + '" onclick="mgRoleToggleMany(' + i + ',\'' + g.acts.join(",") + '\')">' + esc(g.label) + '</button>';
           }).join("") + '</div>';
       }).join("") +
       '</details>' +
@@ -8704,6 +8781,34 @@ function mgRolesHtml() {
   h += '<button id="mgSaveBtn" class="btn" type="button" onclick="mgSaveRoles()">حفظ الصلاحيات</button>';
   return h;
 }
+/** بيجمّع الإجراءات اللي ليها نفس الاسم العربي في صلاحية واحدة (زي list و listApplications). */
+function actGroups(actions) {
+  const out = [];
+  (actions || []).forEach(function (a) {
+    const L = actLabel(a);
+    const g = out.filter(function (x) { return x.label === L; })[0];
+    if (g) { if (g.acts.indexOf(a) === -1) g.acts.push(a); }
+    else out.push({ label: L, acts: [a] });
+  });
+  return out;
+}
+
+/** تبديل صلاحية واحدة بكل أسمائها البديلة مرة واحدة. */
+function mgRoleToggleMany(i, acts) {
+  const r = mgRolesWork()[i];
+  if (!r) return;
+  const list = String(acts || "").split(",").filter(Boolean);
+  if (!list.length) return;
+  const on = list.some(function (a) { return r.actions.indexOf(a) !== -1; });
+  list.forEach(function (a) {
+    const at = r.actions.indexOf(a);
+    if (on) { if (at !== -1) r.actions.splice(at, 1); }
+    else if (at === -1) r.actions.push(a);
+  });
+  const box = el("rl_" + i + "_" + list[0].replace(/[^a-zA-Z0-9_]/g, "_"));
+  if (box) box.classList.toggle("on", !on);
+}
+
 function mgRoleSet(i, k, v) { const r = mgRolesWork()[i]; if (r) r[k] = v; }
 function mgRoleActive(i, v) { const r = mgRolesWork()[i]; if (r) r.active = !!v; }
 function mgSaveRoles() {
