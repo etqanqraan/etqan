@@ -5813,6 +5813,7 @@ function navItems() {
     items.push({ v: "students", label: "الطلاب", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "الحلقات", ico: NAV_ICONS.circles });
     items.push({ v: "manage", label: "الإدارة", ico: NAV_ICONS.staff });
+    items.push({ v: "community", label: "المنشورات", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
   } else if (hasRole("section_manager")) {
     items.push({ v: "students", label: "طلاب قسمي", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "حلقات قسمي", ico: NAV_ICONS.circles });
@@ -5879,6 +5880,8 @@ function restoreAdminCache() {
   try {
     const c = JSON.parse(sessionStorage.getItem(ADMIN_CACHE_KEY) || "null");
     if (!c || !c.t || (Date.now() - c.t) > ADMIN_CACHE_TTL) return false;
+    /* كاش فاضي مش كاش: ما نرسمش أصفار مكان بيانات لسه ما وصلتش */
+    if (!(c.users || []).length && !(c.apps || []).length) return false;
     admin.users = c.users || [];
     admin.circles = c.circles || [];
     admin.apps = c.apps || [];
@@ -5997,14 +6000,22 @@ function adminHome(box) {
   const students = admin.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; });
   /* الحالة بتيجي من الخادم إنجليزي، فالمقارنة لازم تعدي على appLabel */
   const fresh = admin.apps.filter(function (a) { return appLabel(a.status) === "جديد"; });
+  /* أرقام الخادم هي المرجع لما تكون موجودة، والقوايم احتياطي */
+  const ov0 = admin.overview || {};
+  const nStudents = (ov0.students !== undefined && ov0.students !== null) ? Number(ov0.students || 0) : students.length;
+  const nCircles = (ov0.circles !== undefined && ov0.circles !== null) ? Number(ov0.circles || 0) : admin.circles.length;
   let h = admHero("اللوحة", "نظرة سريعة على الطلبات والطلاب والحلقات.");
   h += '<div class="stats">' +
     statCard("طلبات جديدة", fresh.length) +
     statCard("إجمالي الطلبات", admin.apps.length) +
-    statCard("الطلاب", students.length) +
-    statCard("الحلقات", admin.circles.length) +
+    statCard("الطلاب", nStudents) +
+    statCard("الحلقات", nCircles) +
     "</div>";
   h += adminPendingBlock();
+  h += '<button class="manage-card" style="margin:4px 0 12px;" type="button" onclick="go(\'community\')">' +
+    '<span class="mc-ico"><svg viewBox="0 0 24 24">' + '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' + '</svg></span>' +
+    '<span><span class="mc-t">المنشورات</span><span class="mc-s">اكتب منشور للمجتمع، وشوف منشورات الأعضاء وتعليقاتهم</span></span>' +
+    '<span class="mc-n">›</span></button>';
   h += '<button class="manage-card" style="margin:4px 0 12px;" type="button" onclick="mgOpen(\'\')">' +
     '<span class="mc-ico"><svg viewBox="0 0 24 24"><path d="M4 13h7V4H4zM13 20h7v-9h-7zM13 9h7V4h-7zM4 20h7v-5H4z"/></svg></span>' +
     '<span><span class="mc-t">مركز الإدارة</span><span class="mc-s">الإعلانات والقرارات والمستويات وأولياء الأمور والأعذار وصوت الطالب والصلاحيات والسجل</span></span>' +
@@ -8658,8 +8669,15 @@ function mgVoiceReopen(id) {
 function mgPostsHtml() {
   const d = MG.data.posts || {};
   const list = d.posts || [];
-  if (!list.length) return '<div class="empty">لا توجد منشورات.</div>';
-  let h = '<div class="mini-note" style="margin:0 2px 10px;">حذف المنشور بيمسح تعليقاته معاه. حذف تعليق واحد من تحت المنشور.</div>';
+  let h = '<div class="card">' +
+    '<div class="q-title">منشور جديد</div>' +
+    '<div class="field"><textarea id="mgPostText" class="input" rows="3" placeholder="اكتب منشورك للمجتمع…"></textarea></div>' +
+    '<div class="field"><label for="mgPostFile">صورة (اختياري)</label>' +
+      '<input id="mgPostFile" class="input" type="file" accept="image/*" onchange="mgPostPick(this)" />' +
+      '<div class="mini-note" id="mgPostFileName">أقصى حجم ٢ ميجا.</div></div>' +
+    '<button class="btn" type="button" onclick="mgAddPost()">نشر</button></div>';
+  if (!list.length) return h + '<div class="empty">لا توجد منشورات بعد.</div>';
+  h += '<div class="mini-note" style="margin:0 2px 10px;">حذف المنشور بيمسح تعليقاته معاه. حذف تعليق واحد من تحت المنشور.</div>';
   list.forEach(function (p) {
     const open = MG.sel.post === p.id;
     h += '<div class="card">' +
@@ -8676,6 +8694,42 @@ function mgPostsHtml() {
   });
   return h;
 }
+/** اختيار صورة للمنشور (اختياري). */
+function mgPostPick(inp) {
+  const f = inp.files && inp.files[0];
+  MG.postFile = null;
+  const lbl = el("mgPostFileName");
+  if (!f) { if (lbl) lbl.textContent = "أقصى حجم ٢ ميجا."; return; }
+  if (!/^image\//.test(f.type)) { toast("الملف لازم يكون صورة", "err"); inp.value = ""; return; }
+  if (f.size > 2 * 1024 * 1024) { toast("الصورة أكبر من ٢ ميجا", "err"); inp.value = ""; return; }
+  const rd = new FileReader();
+  rd.onload = function () {
+    MG.postFile = { name: f.name, dataUrl: String(rd.result || ""), mime: f.type };
+    if (lbl) lbl.textContent = "تم اختيار: " + f.name;
+  };
+  rd.readAsDataURL(f);
+}
+
+/** نشر منشور من مركز الإدارة. */
+function mgAddPost() {
+  const box = el("mgPostText");
+  const text = ((box && box.value) || "").trim();
+  if (!text && !(MG.postFile && MG.postFile.dataUrl)) { toast("اكتب منشورك الأول", "err"); return; }
+  const payload = { text: text, category: "منشور" };
+  if (MG.postFile && MG.postFile.dataUrl) {
+    payload.fileBase64 = MG.postFile.dataUrl;
+    payload.mimeType = MG.postFile.mime;
+  }
+  toast("جاري النشر…");
+  api("addPost", payload).then(function () {
+    MG.postFile = null;
+    MG.data.posts = null;
+    mgLoad("posts", true);
+    loadPosts(true);
+    mgOk("تم النشر");
+  }).catch(mgFail);
+}
+
 function mgToggleComments(postId) {
   if (MG.sel.post === postId) { MG.sel.post = ""; mgPaint(); return; }
   MG.sel.post = postId;
@@ -8900,7 +8954,10 @@ function mgCertHtml() {
       '<div class="field"><label for="cfDate">تاريخ الإصدار</label><input id="cfDate" class="input" type="date" value="' + todayISO() + '" /></div>' +
     '</div>' +
     '<div class="field"><label for="cfIssuer">جهة الإصدار</label><input id="cfIssuer" class="input" value="مؤسسة إتقان" /></div>' +
-    '<div class="field"><label for="cfUrl">رابط ملف الشهادة (اختياري)</label><input id="cfUrl" class="input" dir="ltr" placeholder="https://…" /></div>' +
+    '<div class="field"><label for="cfFile">ملف الشهادة (صورة أو PDF، اختياري)</label>' +
+      '<input id="cfFile" class="input" type="file" accept="image/*,application/pdf" onchange="mgCertPick(this)" />' +
+      '<div class="mini-note" id="cfFileName">بيترفع على مجلد الشهادات في درايف، وأقصى حجم ٥ ميجا.</div></div>' +
+    '<div class="field"><label for="cfUrl">أو رابط جاهز (اختياري)</label><input id="cfUrl" class="input" dir="ltr" placeholder="https://…" /></div>' +
     '<button class="btn" type="button" onclick="mgIssueCert()">إصدار الشهادة</button>' +
     '<div class="mini-note" style="margin-top:8px;">الطالب بيوصله إشعار بالشهادة الجديدة، وبتظهر في «حسابي» عنده.</div>' +
   '</div>';
@@ -8915,6 +8972,23 @@ function mgCertHtml() {
   });
   return h + '</div>';
 }
+/** اختيار ملف الشهادة: صورة أو PDF، بحد أقصى ٥ ميجا. */
+function mgCertPick(inp) {
+  const f = inp.files && inp.files[0];
+  MG.certFile = null;
+  const lbl = el("cfFileName");
+  if (!f) { if (lbl) lbl.textContent = ""; return; }
+  const okType = /^image\//.test(f.type) || f.type === "application/pdf";
+  if (!okType) { toast("الملف لازم يكون صورة أو PDF", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
+  if (f.size > 5 * 1024 * 1024) { toast("الملف أكبر من ٥ ميجا", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
+  const rd = new FileReader();
+  rd.onload = function () {
+    MG.certFile = { name: f.name, dataUrl: String(rd.result || ""), mime: f.type || "application/octet-stream" };
+    if (lbl) lbl.textContent = "تم اختيار: " + f.name + " — هيترفع مع الإصدار.";
+  };
+  rd.readAsDataURL(f);
+}
+
 function mgIssueCert() {
   const studentId = mgVal("cfStudent");
   const title = mgVal("cfTitle");
@@ -8926,13 +9000,24 @@ function mgIssueCert() {
       issued_date: String(c.issuedDate || "").slice(0, 10), grade: c.grade || "", issuer_name: c.issuerName || "",
       file_url: c.fileUrl || "", file_name: c.fileName || "" };
   });
-  existing.push({ id: "", student_id: studentId, student_name: st.name || "", title: title,
-    issued_date: mgVal("cfDate") || todayISO(), grade: mgVal("cfGrade"), issuer_name: mgVal("cfIssuer") || "مؤسسة إتقان",
-    file_url: mgVal("cfUrl"), file_name: "" });
-  api("syncCertificates", { certificates: existing, newCert: { studentId: studentId, title: title, grade: mgVal("cfGrade") } })
-    .then(function () {
-      MG.data.certificates = null; mgLoad("certificates", true); mgOk("تم إصدار الشهادة");
-    }).catch(mgFail);
+  const finish = function (fileUrl, fileName) {
+    existing.push({ id: "", student_id: studentId, student_name: st.name || "", title: title,
+      issued_date: mgVal("cfDate") || todayISO(), grade: mgVal("cfGrade"), issuer_name: mgVal("cfIssuer") || "مؤسسة إتقان",
+      file_url: fileUrl || "", file_name: fileName || "" });
+    api("syncCertificates", { certificates: existing, newCert: { studentId: studentId, title: title, grade: mgVal("cfGrade") } })
+      .then(function () {
+        MG.certFile = null;
+        MG.data.certificates = null; mgLoad("certificates", true); mgOk("تم إصدار الشهادة");
+      }).catch(mgFail);
+  };
+  if (MG.certFile && MG.certFile.dataUrl) {
+    toast("جاري رفع ملف الشهادة…");
+    api("uploadCertificateFile", { fileData: MG.certFile.dataUrl, mimeType: MG.certFile.mime, fileName: MG.certFile.name, studentId: studentId })
+      .then(function (r) { finish((r && r.url) || "", (r && r.name) || ""); })
+      .catch(mgFail);
+    return;
+  }
+  finish(mgVal("cfUrl"), "");
 }
 
 /* ══════════════ ١١) أرقام المؤسسة ══════════════ */

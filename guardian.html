@@ -38,6 +38,9 @@ input{font-family:inherit;font-size:15px}
 .gd-top img{width:42px;height:42px;border-radius:50%;background:#fff;padding:2px;flex:0 0 auto}
 .gd-top .t1{font-family:var(--font-d);font-size:19px;font-weight:700;line-height:1.2}
 .gd-top .t2{font-size:11.5px;color:rgba(255,255,255,.72);margin-top:1px}
+.gd-back{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.gd-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[dir=ltr] .gd-back svg{transform:scaleX(-1)}
 .gd-lang{margin-inline-start:auto;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:5px 11px;flex:0 0 auto}
 .gd-dot{width:8px;height:8px;border-radius:50%;background:#7ce0a6;margin-inline-start:8px;box-shadow:0 0 0 4px rgba(124,224,166,.18)}
 
@@ -120,6 +123,9 @@ input{font-family:inherit;font-size:15px}
 <body>
 
 <header class="gd-top">
+  <button class="gd-back" id="backBtn" type="button" aria-label="رجوع">
+    <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
   <img src="assets/logo-round.png" alt="" onerror="this.style.display='none'" />
   <div>
     <div class="t1" id="hd1">مساعد إتقان</div>
@@ -500,6 +506,12 @@ async function showAbsence() {
 }
 
 form.addEventListener("submit", function (e) { e.preventDefault(); handle(); });
+
+document.getElementById("backBtn").addEventListener("click", function () {
+  /* رجوع للصفحة اللي جيت منها، ولو اتفتحت لوحدها نرجّع للمنصة */
+  if (window.history.length > 1) { window.history.back(); return; }
+  location.href = "index.html";
+});
 
 document.getElementById("langBtn").addEventListener("click", function () {
   LANG = LANG === "ar" ? "en" : "ar";
