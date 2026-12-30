@@ -1112,6 +1112,28 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   box-shadow: var(--shadow-2);
   border: 1.5px solid var(--gold-line);
 }
+.fab.fab-gd {
+  width: 54px; height: 54px;
+  bottom: calc(var(--nav-h) + var(--sp-3) + 66px);
+  background: linear-gradient(145deg, #e0b84a, var(--gold-2));
+  box-shadow: 0 8px 22px rgba(168,134,44,.42);
+}
+.fab-gd svg { stroke: #2b2109; fill: none; }
+.fab-gd svg circle { fill: #2b2109; stroke: none; }
+/* لسان دائم فوق الدايرة يقول هي إيه */
+.fab-gd .gd-tag {
+  position: absolute; bottom: calc(100% + 9px); inset-inline-end: 0;
+  background: #fff; color: var(--green); border: 1px solid var(--green-line);
+  font-size: 11.5px; font-weight: 800; padding: 7px 12px; border-radius: 10px;
+  white-space: nowrap; box-shadow: var(--shadow-2); pointer-events: none;
+}
+.fab-gd .gd-tag::after {
+  content: ""; position: absolute; bottom: -5px; inset-inline-end: 17px;
+  width: 9px; height: 9px; background: #fff;
+  border-inline-end: 1px solid var(--green-line); border-bottom: 1px solid var(--green-line);
+  transform: rotate(45deg);
+}
+.fab-gd:hover { transform: translateY(-1px); }
 .fab svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 900px) { .fab { bottom: var(--sp-5); } }
 
@@ -1768,10 +1790,234 @@ details:not([open]) > *:not(summary) { display: none; }
 }
 /* إظهار/إخفاء شريط التنقّل */
 .rail-toggle { display: none; }
+
+/* لسان فتح وقفل القائمة الجانبية — ملزوق في حرفها، فوق، ومش جزء من الهيدر */
+.nav-tab { display: none; }
+@media (min-width: 900px) {
+  .nav-tab {
+    display: grid; place-items: center;
+    position: fixed;
+    top: 168px;
+    inset-inline-start: var(--side-w);
+    width: 26px; height: 54px;
+    padding: 0;
+    background: #fff;
+    color: var(--green);
+    border: 1px solid var(--line);
+    border-inline-start: 0;
+    border-start-start-radius: 12px;
+    border-end-start-radius: 12px;
+    box-shadow: var(--shadow-1);
+    z-index: 60;
+    transition: inset-inline-start .18s ease, background .15s, color .15s;
+  }
+  .nav-tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .nav-tab:hover { background: var(--green-soft); }
+  .nav-tab:active { transform: scale(.97); }
+  body.nav-hidden .nav-tab { inset-inline-start: 0; background: var(--green); color: #fff; border-color: var(--green); }
+}
 @media (min-width: 900px) {
   .rail-toggle { display: inline-flex; align-items: center; justify-content: center; }
 }
 body.nav-hidden .app-nav { display: none !important; }
+body.nav-hidden #appView { padding-inline-start: 0 !important; }
+
+/* ====================================================================
+   لوحة الإدارة — الشكل الجديد
+   ==================================================================== */
+.adm-view { padding-bottom: var(--sp-6); }
+
+/* ترويسة الصفحة */
+.adm-hero {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, var(--green-3) 0%, var(--green-2) 58%, var(--green) 100%);
+  color: #fff;
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin: var(--sp-3) 0 var(--sp-4);
+  box-shadow: var(--shadow-2);
+}
+.adm-hero::after {
+  content: ""; position: absolute; inset-inline-end: -60px; top: -70px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,161,58,.42), transparent 68%);
+  pointer-events: none;
+}
+.adm-hero .ah-kicker {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .16em;
+  color: rgba(255,255,255,.52); text-transform: uppercase;
+}
+.adm-hero h2 {
+  margin: 4px 0 0; font-family: var(--font-display); font-size: 25px;
+  font-weight: 700; color: #fff; line-height: 1.25;
+}
+.adm-hero .ah-sub {
+  margin: 6px 0 0; font-size: 12.5px; line-height: 1.7;
+  color: rgba(255,255,255,.72); max-width: 54ch;
+}
+.adm-hero .ah-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sp-3); }
+.adm-hero .btn-mini {
+  background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.26); color: #fff;
+}
+.adm-hero .btn-mini:hover { background: rgba(255,255,255,.23); }
+
+/* شريط رجوع + عنوان لشاشات التفاصيل */
+.adm-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin: var(--sp-3) 0 var(--sp-3);
+  padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r-md); box-shadow: var(--shadow-1);
+}
+.adm-bar h2 {
+  flex: 1; margin: 0; font-family: var(--font-display); font-size: 18px;
+  font-weight: 700; color: var(--green); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* كروت الأرقام */
+.adm-view .stats,
+.adm-view .stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: var(--sp-3); }
+@media (min-width: 760px) {
+  .adm-view .stats,
+  .adm-view .stat-row { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+}
+.adm-view .stat {
+  position: relative; text-align: start; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r-md); padding: 13px 14px 12px;
+  box-shadow: var(--shadow-1);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.adm-view .stat:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); border-color: var(--green-line); }
+.adm-view .stat::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 13px; bottom: 13px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--green-line);
+}
+.adm-view .stat.gold::before { background: var(--gold); }
+.adm-view .stat b,
+.adm-view .stat .num,
+.adm-view .stat .stat-v {
+  display: block; font-family: var(--font-display); font-size: 27px;
+  font-weight: 700; line-height: 1.1; color: var(--green);
+}
+.adm-view .stat.gold b,
+.adm-view .stat.gold .num,
+.adm-view .stat.gold .stat-v { color: var(--gold-2); }
+.adm-view .stat span,
+.adm-view .stat .lbl,
+.adm-view .stat .stat-l {
+  display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 5px;
+}
+
+/* عناوين الأقسام جوه اللوحة */
+.adm-view .section-title {
+  margin: var(--sp-4) 0 var(--sp-2); padding: 0 2px 9px;
+  border-bottom: 1px solid var(--line-2); justify-content: flex-start;
+}
+.adm-view .section-title h2 { font-size: 16.5px; }
+.adm-view .section-title::before {
+  content: ""; order: -1; width: 4px; height: 15px; border-radius: 99px;
+  background: var(--gold); margin-inline-end: 9px; flex: 0 0 auto;
+}
+.adm-view .section-title .pill { margin-inline-start: auto; }
+
+/* القوائم ككروت */
+.adm-view .ad-list {
+  border-top: 0; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: var(--shadow-1); overflow: hidden;
+}
+.adm-view .ad-row { padding: 13px 14px; border-bottom: 1px solid var(--line-2); transition: background .13s; }
+.adm-view .ad-row:hover { background: #fbfaf4; }
+.adm-view .ad-row:last-child { border-bottom: 0; }
+.adm-view .ad-t { font-size: 13.5px; }
+.adm-view .ad-s { font-size: 11.5px; line-height: 1.55; }
+
+/* التبويبات */
+.adm-view .tabs {
+  gap: 5px; padding: 5px; margin-bottom: var(--sp-3);
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r-pill); box-shadow: var(--shadow-1);
+}
+.adm-view .tabs button {
+  padding: 7px 14px; border-radius: var(--r-pill); border: 0; background: transparent;
+  font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap;
+  transition: background .13s, color .13s;
+}
+.adm-view .tabs button.on {
+  background: var(--green); color: #fff; box-shadow: 0 2px 8px rgba(20,80,60,.24);
+}
+
+/* البحث */
+.adm-view input.input {
+  background: var(--card); border-color: var(--line); border-radius: var(--r-pill);
+  padding-inline: var(--sp-4); box-shadow: var(--shadow-1);
+}
+.adm-view input.input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,161,58,.16); }
+
+/* الحالة الفاضية */
+.adm-view .empty {
+  border: 1px dashed var(--line); border-radius: var(--r-md);
+  background: #fdfcf7; padding: var(--sp-5) var(--sp-3); font-size: 12.5px;
+}
+
+/* نصوص تتلف وتتقص في الكروت */
+.adm-view .ad-s { white-space: normal; overflow: visible; text-overflow: clip; }
+.adm-view .manage-card > span:nth-child(2) { min-width: 0; flex: 1; }
+.adm-view .manage-card .mc-s { white-space: normal; overflow: visible; }
+
+/* كارت مركز الإدارة */
+.adm-view .manage-card {
+  background: linear-gradient(180deg, #fff, #fdfbf3);
+  border-color: var(--line); box-shadow: var(--shadow-1);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.adm-view .manage-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); border-color: var(--gold-line); }
+
+/* كارت الاعتماد */
+.adm-view .card.gold { border-radius: var(--r-md); }
+
+
+/* ------------------------------ مساعد أولياء الأمور ------------------------------ */
+.gdband { padding: var(--sp-5) 0 var(--sp-4); }
+.gdband-in {
+  display: grid; grid-template-columns: 1fr; gap: var(--sp-4);
+  background: linear-gradient(135deg, var(--green-3) 0%, var(--green-2) 58%, var(--green) 100%);
+  border-radius: var(--r-lg); padding: var(--sp-5); color: #fff;
+  box-shadow: var(--shadow-2); position: relative; overflow: hidden;
+}
+.gdband-in::after {
+  content: ""; position: absolute; inset-inline-end: -70px; top: -90px; width: 240px; height: 240px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(200,161,58,.35), transparent 68%); pointer-events: none;
+}
+.gdband-copy { position: relative; z-index: 1; }
+.gdband-copy .eyebrow { color: var(--gold); font-size: 11.5px; font-weight: 800; letter-spacing: .14em; }
+.gdband-copy h2 { font-family: var(--font-display); font-size: 26px; margin: 6px 0 0; color: #fff; line-height: 1.35; }
+.gdband-copy p { margin: 10px 0 0; font-size: 13.5px; line-height: 1.8; color: rgba(255,255,255,.78); max-width: 46ch; }
+.gdband-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 7px; }
+.gdband-list li { font-size: 12.5px; color: rgba(255,255,255,.85); padding-inline-start: 20px; position: relative; }
+.gdband-list li::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 6px; width: 11px; height: 11px;
+  border-radius: 50%; background: rgba(200,161,58,.22); border: 1.5px solid var(--gold);
+}
+.gdband-btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 18px; text-decoration: none; }
+.gdband-mock { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
+.gdm-b { background: rgba(255,255,255,.96); color: var(--ink); border-radius: 14px; border-start-start-radius: 5px;
+  padding: 9px 12px; font-size: 12.5px; line-height: 1.6; max-width: 92%; box-shadow: 0 6px 18px rgba(0,0,0,.14); }
+.gdm-b.me { background: var(--gold); color: #2b2109; align-self: flex-end; border-start-start-radius: 14px; border-start-end-radius: 5px; font-weight: 700; }
+.gdm-card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+.gdm-card .h { background: var(--green-soft); padding: 9px 12px; font-size: 12.5px; font-weight: 800; color: var(--green); }
+.gdm-card .g { display: grid; grid-template-columns: repeat(4,1fr); }
+.gdm-card .g div { text-align: center; padding: 8px 2px; border-inline-start: 1px solid var(--line-2); }
+.gdm-card .g div:first-child { border: 0; }
+.gdm-card .g b { display: block; font-family: var(--font-display); font-size: 16px; color: var(--green); }
+.gdm-card .g span { display: block; font-size: 9.5px; color: var(--muted); }
+@media (min-width: 860px) {
+  .gdband-in { grid-template-columns: 1.15fr .85fr; align-items: center; padding: var(--sp-6); }
+  .gdband-copy h2 { font-size: 30px; }
+}
+
 </style>
 </head>
 <body>
@@ -1838,6 +2084,38 @@ body.nav-hidden .app-nav { display: none !important; }
         <div class="frame"><img src="assets/hero.jpg" alt="هوية مؤسسة إتقان" width="1100" height="458" /></div>
         <figcaption>معًا نحو الإتقان</figcaption>
       </figure>
+    </div>
+  </section>
+
+
+  <section class="gdband" id="guardian">
+    <div class="wrap">
+      <div class="gdband-in">
+        <div class="gdband-copy">
+          <span class="eyebrow">لأولياء الأمور</span>
+          <h2>مساعد إتقان لأولياء الأمور</h2>
+          <p>اسأل عن ابنك في ثانية: الحلقة، الحضور والغياب، آخر تسميع، والنقاط. وتقدر تطلب تقرير تفصيلي، وتشوف الفرق بين آخر زيارة والنهاردة.</p>
+          <ul class="gdband-list">
+            <li>مش محتاج حساب ولا رقم مؤسسي</li>
+            <li>رقم تليفون ابنك ورقمك اللي مسجل عندنا، وبس</li>
+            <li>بيفتكر آخر زيارة ويقولك فيه تحسّن ولا تراجع</li>
+          </ul>
+          <a class="btn-gold lg gdband-btn" href="guardian.html">افتح المساعد</a>
+        </div>
+        <div class="gdband-mock" aria-hidden="true">
+          <div class="gdm-b">أهلاً بيك. اكتب رقم تليفون ابنك المسجل عندنا.</div>
+          <div class="gdm-b me">01098765432</div>
+          <div class="gdm-card">
+            <div class="h">محمد أحمد السيد · حلقة النور</div>
+            <div class="g">
+              <div><b>٣٤</b><span>حضور</span></div>
+              <div><b>٢</b><span>غياب</span></div>
+              <div><b>١٢٦</b><span>صفحة</span></div>
+              <div><b>٨٤٠</b><span>نقطة</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -2082,9 +2360,6 @@ body.nav-hidden .app-nav { display: none !important; }
             <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
             <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
           </div>
-          <button class="bell-btn rail-toggle" id="navToggle" type="button" onclick="toggleNav()" aria-label="إخفاء أو إظهار القائمة">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-          </button>
           <button class="bell-btn" id="bellBtn" type="button" onclick="toggleNotif()" aria-label="الإشعارات">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 16.4V11a5.6 5.6 0 0 1 11.2 0v5.4l1.6 2.2H4.8z"/><path d="M10.2 21a2 2 0 0 0 3.6 0"/></svg>
             <span class="bell-dot hidden" id="bellDot"></span>
@@ -2100,6 +2375,9 @@ body.nav-hidden .app-nav { display: none !important; }
       <div class="lang-note hidden" id="appLangNote"></div>
       <div class="notif-panel hidden" id="notifPanel"></div>
     </header>
+    <button class="nav-tab" id="navTab" type="button" onclick="toggleNav()" aria-label="إخفاء أو إظهار القائمة">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
 
     <nav class="app-nav" id="bottomNav" aria-label="أقسام التطبيق"></nav>
 
@@ -2109,12 +2387,12 @@ body.nav-hidden .app-nav { display: none !important; }
       <section id="view-adhkar" class="view hidden"></section>
       <section id="view-community" class="view hidden"></section>
       <section id="view-account" class="view hidden"></section>
-      <section id="view-admin" class="view hidden"></section>
-      <section id="view-apps" class="view hidden"></section>
-      <section id="view-students" class="view hidden"></section>
-      <section id="view-circles" class="view hidden"></section>
-      <section id="view-staff" class="view hidden"></section>
-      <section id="view-manage" class="view hidden"></section>
+      <section id="view-admin" class="view adm-view hidden"></section>
+      <section id="view-apps" class="view adm-view hidden"></section>
+      <section id="view-students" class="view adm-view hidden"></section>
+      <section id="view-circles" class="view adm-view hidden"></section>
+      <section id="view-staff" class="view adm-view hidden"></section>
+      <section id="view-manage" class="view adm-view hidden"></section>
       <section id="view-guardian" class="view hidden"></section>
       <section id="view-decisions" class="view hidden"></section>
       <section id="view-report" class="view hidden"></section>
@@ -2141,7 +2419,11 @@ body.nav-hidden .app-nav { display: none !important; }
     <div class="page-body" id="guideBody"></div>
   </div>
 
-<a class="fab" href="https://wa.me/201060816919" target="_blank" rel="noopener" data-i18n-aria="fab.aria" aria-label="تواصل معنا على واتساب">
+<a class="fab fab-gd" href="guardian.html" aria-label="مساعد إتقان لأولياء الأمور">
+    <span class="gd-tag">مساعد أولياء الأمور</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.6c0 3.9-3.6 7-8.2 7-1 0-2-.15-2.9-.45L4.4 19.8l1.35-3.6A6.6 6.6 0 0 1 3.8 11.6c0-3.9 3.7-7 8.2-7s8.2 3.1 8.2 7z"/><circle cx="9" cy="11.6" r=".9"/><circle cx="12" cy="11.6" r=".9"/><circle cx="15" cy="11.6" r=".9"/></svg>
+  </a>
+  <a class="fab" href="https://wa.me/201060816919" target="_blank" rel="noopener" data-i18n-aria="fab.aria" aria-label="تواصل معنا على واتساب">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 12a8.2 8.2 0 0 1-12.2 7.2L4 20.3l1.2-3.9A8.2 8.2 0 1 1 20.2 12z"/><path d="M9.6 9.2a2.6 2.6 0 0 0 5.2 5.2"/></svg>
   </a>
   <div id="toast" class="toast"></div>
@@ -3142,6 +3424,7 @@ async function doLogin(ev) {
     }
     state.view = "";
     enterApp();
+    checkProfileComplete();
   } catch (err) {
     errBox.textContent = err.message || "تعذر الدخول.";
     errBox.classList.remove("hidden");
@@ -3149,6 +3432,157 @@ async function doLogin(ev) {
     btn.disabled = false;
     btn.textContent = "دخول";
   }
+}
+
+/* ================= استكمال البيانات ================= */
+/* بيظهر للطالب اللي ملفه ناقص (صورة، تاريخ ميلاد، اسم ورقم ولي الأمر) */
+const PROF_LABELS = {
+  guardian_name: "اسم ولي الأمر", guardian_phone: "رقم ولي الأمر",
+  birth_date: "تاريخ الميلاد", avatar: "الصورة الشخصية"
+};
+const PROF_MISSING_TEXT = {
+  guardian_name: "اسم ولي الأمر", guardian_phone: "رقم ولي الأمر",
+  birth_date: "تاريخ الميلاد", avatar: "صورتك الشخصية"
+};
+
+async function checkProfileComplete() {
+  if (!state.token || !state.user) return;
+  if (state.profileChecked) return;
+  state.profileChecked = true;
+  let st = null;
+  try { st = await api("profileStatus", {}); } catch (e) { return; }
+  if (!st || !st.isStudent || st.complete) return;
+  openProfileModal(st);
+}
+
+function profStyleOnce() {
+  if (el("profStyle")) return;
+  const s = document.createElement("style");
+  s.id = "profStyle";
+  s.textContent = [
+    ".pf-ov{position:fixed;inset:0;background:rgba(10,30,22,.55);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}",
+    ".pf-card{background:#fffdf7;border-radius:20px;width:100%;max-width:470px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.3);padding:20px 18px 16px;font-family:inherit}",
+    ".pf-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}",
+    ".pf-t{font-size:17px;font-weight:800;color:#14503c}",
+    ".pf-s{font-size:12.5px;color:#6e7c74;line-height:1.7;margin:6px 0 14px}",
+    ".pf-s b{color:#b3261e;font-weight:800}",
+    ".pf-f{margin-bottom:12px}",
+    ".pf-f label{display:block;font-size:12.5px;font-weight:700;color:#16241c;margin-bottom:5px}",
+    ".pf-f input{width:100%;padding:11px 12px;border:1.5px solid #e7e1d3;border-radius:12px;font-family:inherit;font-size:14px;background:#fff;color:#16241c;outline:none}",
+    ".pf-f input:focus{border-color:#14503c}",
+    ".pf-row{display:flex;gap:10px}.pf-row>*{flex:1}",
+    ".pf-ph{display:flex;align-items:center;gap:12px;margin-bottom:14px}",
+    ".pf-av{width:62px;height:62px;border-radius:50%;background:#e7efe8;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;border:2px solid #d3e2d8}",
+    ".pf-av img{width:100%;height:100%;object-fit:cover}",
+    ".pf-av span{font-size:22px;font-weight:800;color:#14503c}",
+    ".pf-b{display:flex;gap:9px;margin-top:16px}",
+    ".pf-btn{flex:1;padding:12px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:800;border:0;cursor:pointer}",
+    ".pf-main{background:#14503c;color:#fff}",
+    ".pf-ghost{background:#f0ebdd;color:#5b6b62;flex:0 0 34%}",
+    ".pf-btn:disabled{opacity:.55}",
+    ".pf-err{background:#fbedec;color:#b3261e;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-top:10px;display:none}"
+  ].join("");
+  document.head.appendChild(s);
+}
+
+function openProfileModal(st) {
+  profStyleOnce();
+  const v = st.values || {};
+  const missing = (st.missing || []).map(function (k) { return PROF_MISSING_TEXT[k] || k; });
+  const ov = document.createElement("div");
+  ov.className = "pf-ov";
+  ov.id = "profOverlay";
+  ov.innerHTML =
+    '<div class="pf-card">' +
+      '<div class="pf-h"><div class="pf-t">بياناتك غير مكتملة</div></div>' +
+      '<div class="pf-s">ناقص: <b>' + missing.join("، ") + '</b>.<br>كمّلها عشان ملفك يبقى كامل في المؤسسة.</div>' +
+      '<div class="pf-ph">' +
+        '<div class="pf-av" id="pfAv">' + (v.avatar ? '<img src="' + v.avatar + '" alt="" />' : '<span>' + (v.name || "؟").slice(0, 1) + '</span>') + '</div>' +
+        '<div><button type="button" class="pf-btn pf-ghost" id="pfPick" style="padding:9px 14px">اختر صورة</button>' +
+        '<div style="font-size:11px;color:#6e7c74;margin-top:6px">صورة واضحة لوجهك</div></div>' +
+        '<input type="file" id="pfFile" accept="image/*" style="display:none" />' +
+      '</div>' +
+      '<div class="pf-f"><label for="pfGName">اسم ولي الأمر</label><input id="pfGName" type="text" value="' + esc(v.guardianName || "") + '" placeholder="مثال: محمد أحمد" /></div>' +
+      '<div class="pf-f"><label for="pfGPhone">رقم ولي الأمر (واتساب)</label><input id="pfGPhone" type="tel" inputmode="tel" value="' + esc(v.guardianPhone || "") + '" placeholder="01xxxxxxxxx" /></div>' +
+      '<div class="pf-row">' +
+        '<div class="pf-f"><label for="pfBirth">تاريخ الميلاد</label><input id="pfBirth" type="date" value="' + esc(v.birthDate || "") + '" /></div>' +
+        '<div class="pf-f"><label for="pfCity">المدينة</label><input id="pfCity" type="text" value="' + esc(v.city || "") + '" placeholder="مثال: الجيزة" /></div>' +
+      '</div>' +
+      '<div class="pf-f"><label for="pfNameEn">الاسم بالإنجليزي (اختياري)</label><input id="pfNameEn" type="text" value="' + esc(v.nameEn || "") + '" placeholder="e.g. Mohamed Ahmed Ali" /></div>' +
+      '<div class="pf-err" id="pfErr"></div>' +
+      '<div class="pf-b"><button type="button" class="pf-btn pf-main" id="pfSave">حفظ البيانات</button>' +
+      '<button type="button" class="pf-btn pf-ghost" id="pfLater">لاحقًا</button></div>' +
+    '</div>';
+  document.body.appendChild(ov);
+
+  let picked = "";
+  const fileIn = ov.querySelector("#pfFile");
+  ov.querySelector("#pfPick").onclick = function () { fileIn.click(); };
+  fileIn.onchange = function () {
+    const f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = function () {
+      picked = String(rd.result || "");
+      ov.querySelector("#pfAv").innerHTML = '<img src="' + picked + '" alt="" />';
+    };
+    rd.readAsDataURL(f);
+  };
+  ov.querySelector("#pfLater").onclick = function () { ov.remove(); };
+
+  ov.querySelector("#pfSave").onclick = async function () {
+    const btn = ov.querySelector("#pfSave");
+    const errBox = ov.querySelector("#pfErr");
+    const gName = ov.querySelector("#pfGName").value.trim();
+    const gPhone = ov.querySelector("#pfGPhone").value.trim();
+    const birth = ov.querySelector("#pfBirth").value;
+    const city = ov.querySelector("#pfCity").value.trim();
+    const nameEn = ov.querySelector("#pfNameEn").value.trim();
+    errBox.style.display = "none";
+    if (!gName) return profErr(errBox, "اكتب اسم ولي الأمر.");
+    if (String(gPhone).replace(/\D/g, "").length < 8) return profErr(errBox, "رقم ولي الأمر غير صحيح.");
+    if (!birth) return profErr(errBox, "اختر تاريخ الميلاد.");
+    btn.disabled = true;
+    btn.textContent = "جاري الحفظ…";
+    try {
+      await api("updateMyContact", { guardianName: gName, guardianPhone: gPhone, birthDate: birth, city: city, nameEn: nameEn });
+      if (picked) {
+        let dataUrl = picked;
+        try {
+          const img = await new Promise(function (res, rej) {
+            const im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = picked;
+          });
+          const side = 400, c = document.createElement("canvas");
+          c.width = side; c.height = side;
+          const cx = c.getContext("2d");
+          const s2 = Math.min(img.width, img.height);
+          cx.drawImage(img, (img.width - s2) / 2, (img.height - s2) / 2, s2, s2, 0, 0, side, side);
+          dataUrl = c.toDataURL("image/jpeg", 0.85);
+        } catch (e) {}
+        const r = await api("updateAvatar", { fileData: dataUrl, mimeType: "image/jpeg" });
+        if (r && r.avatar) state.user = Object.assign({}, state.user, { avatar: r.avatar });
+      }
+      const after = await api("profileStatus", {});
+      if (after && after.complete) {
+        ov.remove();
+        toast("تم استكمال بياناتك");
+        if (typeof paintHeader === "function") paintHeader();
+      } else {
+        const left = ((after && after.missing) || []).map(function (k) { return PROF_MISSING_TEXT[k] || k; });
+        profErr(errBox, "باقي: " + left.join("، "));
+        btn.disabled = false; btn.textContent = "حفظ البيانات";
+      }
+    } catch (e) {
+      profErr(errBox, (e && e.message) || "تعذر الحفظ. حاول تاني.");
+      btn.disabled = false; btn.textContent = "حفظ البيانات";
+    }
+  };
+}
+
+function profErr(box, msg) {
+  box.textContent = msg;
+  box.style.display = "block";
+  return false;
 }
 
 async function boot() {
@@ -3174,6 +3608,7 @@ async function boot() {
   }
 
   enterApp();   // بتفتح على الكاش فورًا
+  checkProfileComplete();
 
   try {
     const me = await api("me");
@@ -3202,6 +3637,8 @@ const VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "ap
 /* الصلاحية الفعلية = صلاحيات الأدوار + الممنوح شخصيًا − المسحوب. السيرفر هو اللي بيحكم،
    والدالة دي بتخفي بس اللي مالوش لازمة في الشاشة. */
 function canDo(action) {
+  /* المدير العام له كل الصلاحيات الممكنة، مش محتاج قايمة */
+  if (hasRole("admin")) return true;
   const a = state.actions || [];
   /* جلسة مستعادة قبل ما توصل الصلاحيات: منسيبش الشاشات فاضية، بنرجع لدور المستخدم */
   if (!a.length) return isAdminLike() || hasRole("data_manager") || hasRole("section_manager");
@@ -3212,7 +3649,7 @@ function canDo(action) {
 function toggleNav() {
   const on = document.body.classList.toggle("nav-hidden");
   try { localStorage.setItem("itqan_nav_hidden", on ? "1" : "0"); } catch (e) {}
-  const b = el("navToggle");
+  const b = el("navTab");
   if (b) b.setAttribute("aria-label", on ? "إظهار القائمة" : "إخفاء القائمة");
 }
 try {
@@ -4653,6 +5090,8 @@ function apL(ar, en) { return isEN() ? en : ar; }
 const AP_T = {
   ar: {
     name: "الاسم كامل (ثلاثي)", namePh: "مثال: محمد أحمد علي",
+    nameEn: "الاسم بالإنجليزي (اختياري)", nameEnPh: "e.g. Mohamed Ahmed Ali",
+    nameEnHint: "بيظهر لأولياء الأمور الأجانب في النسخة الإنجليزية. لو سيبته فاضي هيظهر الاسم العربي.",
     birth: "تاريخ الميلاد", gender: "النوع (اختياري)",
     male: "ذكر", female: "أنثى",
     email: "البريد الإلكتروني", country: "الدولة",
@@ -4692,6 +5131,8 @@ const AP_T = {
   },
   en: {
     name: "Full name (three parts)", namePh: "e.g. Mohamed Ahmed Ali",
+    nameEn: "Name in English (optional)", nameEnPh: "e.g. Mohamed Ahmed Ali",
+    nameEnHint: "Shown to non-Arabic-speaking parents in the English version. If left empty, the Arabic name is shown.",
     birth: "Date of birth", gender: "Gender (optional)",
     male: "Male", female: "Female",
     email: "Email address", country: "Country",
@@ -4823,7 +5264,7 @@ function apVal(id) { const e = el(id); return e ? String(e.value || "").trim() :
 
 function apRemember() {
   applyState.draft = {
-    fullName: apVal("apName"), birthDate: apVal("apBirth"), email: apVal("apEmail"),
+    fullName: apVal("apName"), nameEn: apVal("apNameEn"), birthDate: apVal("apBirth"), email: apVal("apEmail"),
     country: apVal("apCountry"), tg: apVal("apTg"), wa: apVal("apWa"), guardian: apVal("apGuardian"),
     tgUser: apVal("apTgUser"), mem: apVal("apMem"), hours: apVal("apHours"),
     maxStudents: apVal("apMax"), minSalary: apVal("apMin"), maxSalary: apVal("apMaxSalary"),
@@ -4932,6 +5373,7 @@ function renderApply() {
 
   h += '<div class="card" style="margin-bottom:14px;">';
   h += apField("apName", at("name"), { req: true, key: "fullName", placeholder: at("namePh") });
+  h += apField("apNameEn", at("nameEn"), { key: "nameEn", placeholder: at("nameEnPh"), hint: at("nameEnHint") });
   h += apField("apBirth", at("birth"), { req: true, key: "birthDate", type: "date" });
   h += '<div class="hint" id="apAgeHint" style="margin:-8px 0 14px;"></div>';
   h += '<div class="q"><label class="q-title">' + at("gender") + '</label>' +
@@ -5029,6 +5471,7 @@ function apBuildPayload() {
     action: "submitApplication",
     role: applyState.role,
     fullName: apVal("apName"),
+    nameEn: apVal("apNameEn"),
     birthDate: birth,
     age: age === null ? "" : age,
     gender: apVal("apGenderValue") || applyState.gender,
@@ -5396,7 +5839,7 @@ function buildNav() {
 
 /* ------------------------------ البيانات ------------------------------ */
 
-const admin = { loaded: false, loading: false, users: [], circles: [], apps: [], pending: [], appFilter: "جديد", q: "", appQ: "", selApp: null, selUser: null, flash: null };
+const admin = { loaded: false, error: "", loading: false, users: [], circles: [], apps: [], pending: [], appFilter: "جديد", q: "", appQ: "", selApp: null, selUser: null, flash: null };
 
 async function loadAdminData(force) {
   if (!isAdminLike() && !hasRole("section_manager")) return;
@@ -5429,8 +5872,10 @@ async function loadAdminData(force) {
       admin.overview = admin.overview || null;
     }
     admin.loaded = true;
+    admin.error = "";
   } catch (e) {
-    toast(e.message || "تعذر تحميل البيانات", "err");
+    admin.error = (e && e.message) || "تعذر الاتصال بالخادم";
+    toast(admin.error, "err");
   } finally {
     admin.loading = false;
   }
@@ -5438,6 +5883,7 @@ async function loadAdminData(force) {
 
 function adminReload() {
   admin.loaded = false;
+  admin.error = "";
   loadAdminData(true).then(function () { adminRender(state.view); });
 }
 
@@ -5448,6 +5894,12 @@ function adminRender(view) {
   if (!box) return;
   if (!isStaff()) { box.innerHTML = '<div class="empty">هذا القسم للإدارة فقط.</div>'; return; }
   if ((isAdminLike() || hasRole("section_manager")) && !admin.loaded) {
+    /* لو التحميل فشل ما نفضلش بنقول «جاري التحميل» للأبد */
+    if (admin.error) {
+      box.innerHTML = '<div class="empty">تعذر تحميل البيانات: ' + esc(admin.error) + '</div>' +
+        '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول تاني</button></div>';
+      return;
+    }
     box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>';
     loadAdminData().then(function () { adminRender(view); });
     return;
@@ -5460,6 +5912,21 @@ function adminRender(view) {
   if (view === "manage") return mgPaint();
 }
 
+function admHero(title, sub, actions, refreshCall) {
+  return '<div class="adm-hero">' +
+    '<div class="ah-kicker">لوحة الإدارة</div>' +
+    '<h2>' + esc(title) + '</h2>' +
+    (sub ? '<p class="ah-sub">' + esc(sub) + '</p>' : '') +
+    '<div class="ah-actions">' +
+      '<button class="btn-mini" type="button" onclick="' + (refreshCall || 'adminReload()') + '">تحديث البيانات</button>' +
+      (actions || '') +
+    '</div></div>';
+}
+function admBar(title, backCall, actions) {
+  return '<div class="adm-bar">' +
+    '<button class="back-mini" type="button" onclick="' + backCall + '" aria-label="رجوع">→</button>' +
+    '<h2>' + esc(title) + '</h2>' + (actions || '') + '</div>';
+}
 function statCard(label, value) {
   return '<div class="stat"><div class="stat-v">' + esc(String(value)) + '</div><div class="stat-l">' + esc(label) + "</div></div>";
 }
@@ -5468,7 +5935,7 @@ function adminHome(box) {
   const students = admin.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; });
   /* الحالة بتيجي من الخادم إنجليزي، فالمقارنة لازم تعدي على appLabel */
   const fresh = admin.apps.filter(function (a) { return appLabel(a.status) === "جديد"; });
-  let h = '<div class="ad-head"><h2>اللوحة</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  let h = admHero("اللوحة", "نظرة سريعة على الطلبات والطلاب والحلقات.");
   h += '<div class="stats">' +
     statCard("طلبات جديدة", fresh.length) +
     statCard("إجمالي الطلبات", admin.apps.length) +
@@ -5545,7 +6012,7 @@ function adminApps(box) {
       .map(function (x) { return String(x || "").toLowerCase(); }).join(" ").indexOf(q) !== -1;
   });
   const count = function (fn) { return admin.apps.filter(fn).length; };
-  let h = '<div class="ad-head"><h2>طلبات الانضمام</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  let h = admHero("طلبات الانضمام", "راجع الطلبات وحدّد حالة كل طلب.", '<button class="btn-mini" type="button" onclick="adminExportApps()">تصدير CSV</button>');
   h += '<div class="stat-row">' +
     '<div class="stat"><b>' + Number(admin.apps.length) + '</b><span>الإجمالي</span></div>' +
     '<div class="stat"><b>' + count(function (a) { return Number(a.age || 0) > 0 && Number(a.age) < 15; }) + '</b><span>دون 15</span></div>' +
@@ -5557,7 +6024,7 @@ function adminApps(box) {
     const n = f === "الكل" ? admin.apps.length : admin.apps.filter(function (a) { return appLabel(a.status) === f; }).length;
     return '<button type="button" class="' + (admin.appFilter === f ? "on" : "") + '" onclick="adminSetFilter(\'' + f + '\')">' + f + ' (' + Number(n) + ")</button>";
   }).join("") + "</div>";
-  h += '<button class="btn btn-ghost" type="button" style="margin-bottom:12px;" onclick="adminExportApps()">تصدير CSV</button>';
+
   if (!list.length) {
     h += '<div class="empty">' + (admin.apps.length ? "لا توجد طلبات بهذه الحالة أو بهذا البحث." : "لا توجد طلبات في الملف بعد.") + "</div>";
   } else {
@@ -5621,7 +6088,7 @@ function adminAppDetail(box) {
     return '<div class="kv"><span>' + esc(k) + "</span><b" +
       (latin ? ' dir="ltr" style="unicode-bidi:isolate;"' : "") + ">" + esc(val || "—") + "</b></div>";
   };
-  let h = '<div class="ad-head"><button class="back-mini" type="button" onclick="adminCloseApp()">→</button><h2>' + esc(a.fullName || "طلب") + "</h2></div>";
+  let h = admBar(a.fullName || "طلب", "adminCloseApp()");
   h += '<div class="card">';
   h += row("رقم الطلب", a.id);
   h += row("الحالة", appLabel(a.status));
@@ -5735,7 +6202,7 @@ function adminStudents(box) {
     if (!q) return true;
     return (String(u.name || "") + " " + String(u.email || "") + " " + String(u.studentCode || "")).toLowerCase().indexOf(q) !== -1;
   });
-  let h = '<div class="ad-head"><h2>الطلاب</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  let h = admHero("الطلاب", "ابحث في الطلاب وافتح ملف أي طالب.");
   h += '<input class="input" style="margin-bottom:14px;" placeholder="ابحث بالاسم أو الإيميل أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
   h += adminPendingBlock();
   if (!list.length) {
@@ -5761,7 +6228,7 @@ function adminUserDetail(box) {
   const u = admin.users.filter(function (x) { return x.id === admin.selUser; })[0];
   if (!u) { admin.selUser = null; return adminStudents(box); }
   const enrolled = u.enrolledCircleIds || [];
-  let h = '<div class="ad-head"><button class="back-mini" type="button" onclick="adminCloseUser()">→</button><h2>' + esc(u.name || "طالب") + "</h2></div>";
+  let h = admBar(u.name || "طالب", "adminCloseUser()");
   h += '<div class="card">';
   h += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">' + avatarChip(u, 56) +
     '<div><label class="file-btn" for="uavFile">' + (u.avatar ? "تغيير الصورة" : "إضافة صورة") + '</label>' +
@@ -5857,7 +6324,7 @@ function adminCircles(box) {
       byCircle[String(cid)] = (byCircle[String(cid)] || 0) + 1;
     });
   });
-  let h = '<div class="ad-head"><h2>الحلقات</h2><button class="btn-mini" type="button" onclick="adminReload()">تحديث</button></div>';
+  let h = admHero("الحلقات", "أضف حلقة جديدة أو عدّل بيانات حلقة.");
   if (MG.sel.circle === "new") {
     h += mgCircleForm(null);
   } else if (MG.sel.circle) {
@@ -6689,7 +7156,7 @@ function staffHome(box) {
 
 function staffTeacher(box) {
   const u = state.user || {};
-  let h = '<div class="ad-head"><h2>لوحة المعلم</h2><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث</button></div>';
+  let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>لوحة المعلم</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
     '<div class="muted tiny" style="margin-top:2px;">' + arCount(STAFF.circles.length, { one: "حلقة واحدة", two: "حلقتان", few: "حلقات", many: "حلقة" }) +
     ' · ' + arCount(staffStudents().length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</div></div>';
@@ -7228,7 +7695,7 @@ function staffTester(box) {
   const u = state.user || {};
   const students = staffStudents();
   const mine = STAFF.exams.filter(function (e) { return String(e.testerId) === String(u.id); });
-  let h = '<div class="ad-head"><h2>لجنة الاختبارات</h2><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث</button></div>';
+  let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>لجنة الاختبارات</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
     '<div class="muted tiny" style="margin-top:2px;">' + arCount(students.length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) +
     ' · ' + arCount(mine.length, { one: "اختبار سجّلته", two: "اختباران سجلتهما", few: "اختبارات سجلتها", many: "اختبارًا سجلته" }) + '</div></div>';
@@ -7380,7 +7847,7 @@ async function staffSaveExam() {
 
 function staffFollowup(box) {
   const u = state.user || {};
-  let h = '<div class="ad-head"><h2>المتابعة</h2><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث</button></div>';
+  let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>المتابعة</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
     '<div class="muted tiny" style="margin-top:2px;">' + arCount(STAFF.circles.length, { one: "حلقة واحدة", two: "حلقتان", few: "حلقات", many: "حلقة" }) +
     ' · ' + arCount(staffStudents().length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</div></div>';
@@ -7562,10 +8029,7 @@ function mgPaint() {
   if (!MG.tab) { box.innerHTML = mgHubHtml(); return; }
   const body = (MG_BODY[MG.tab] || function () { return '<div class="empty">قسم غير معروف.</div>'; })();
   const info = mgTabInfo(MG.tab);
-  let h = '<div class="ad-head">' +
-    '<button class="back-mini" type="button" onclick="mgBack()" aria-label="رجوع">→</button>' +
-    '<h2>' + esc(info.t) + '</h2>' +
-    '<button class="btn-mini" type="button" onclick="mgRefresh()">تحديث</button></div>';
+  let h = admBar(info.t, "mgBack()", '<button class="btn-mini" type="button" onclick="mgRefresh()">تحديث</button>');
   if (info.s) h += '<div class="mini-note" style="margin:-4px 2px 10px;">' + esc(info.s) + '</div>';
   if (MG.err) h += '<div class="alert">' + esc(MG.err) + '</div>';
   if (!MG.data[MG.tab]) {
@@ -7591,9 +8055,7 @@ function mgHubHtml() {
     numbers: (MG.data.numbers && (MG.data.numbers.count || 0)) || 0,
     audit: (MG.data.audit && (MG.data.audit.count || 0)) || 0
   };
-  let h = '<div class="ad-head"><h2>مركز الإدارة</h2>' +
-    '<button class="btn-mini" type="button" onclick="mgRefresh()">تحديث</button></div>';
-  h += '<div class="mini-note" style="margin:-4px 2px 12px;">كل حاجة في النظام من مكان واحد: الأعضاء والحلقات من التبويبات فوق، وده باقي الأقسام.</div>';
+  let h = admHero("مركز الإدارة", "كل حاجة في النظام من مكان واحد: الأعضاء والحلقات من التبويبات فوق، وده باقي الأقسام.", "", "mgRefresh()");
   h += '<div class="manage-grid">';
   MG_TABS.forEach(function (t) {
     if (!mgCan(t.k)) return;
