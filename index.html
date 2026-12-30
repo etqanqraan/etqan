@@ -3366,7 +3366,7 @@ function enterApp() {
     loadAdminData(true).then(function () {     // والتحديث يجري في الخلفية
       if (!admin.loaded) return;
       const v = currentView();
-      if (["admin", "apps", "students", "circles", "staff", "manage"].indexOf(v) !== -1) adminRender(v);
+      if (["admin", "apps", "students", "users", "circles", "staff", "manage"].indexOf(v) !== -1) adminRender(v);
     });
   }
   loadNotifications();
@@ -3656,7 +3656,7 @@ async function boot() {
 
 /* ------------------------------ التنقل ------------------------------ */
 
-const VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
+const VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
 
 /* الصلاحية الفعلية = صلاحيات الأدوار + الممنوح شخصيًا − المسحوب. السيرفر هو اللي بيحكم،
    والدالة دي بتخفي بس اللي مالوش لازمة في الشاشة. */
@@ -3696,7 +3696,7 @@ function go(view) {
 }
 
 function render(view) {
-  if (view === "admin" || view === "apps" || view === "students" || view === "circles" || view === "staff" || view === "manage") { adminRender(view); return; }
+  if (view === "admin" || view === "apps" || view === "students" || view === "users" || view === "circles" || view === "staff" || view === "manage") { adminRender(view); return; }
   if (view === "home") renderHome();
   if (view === "prayers") renderPrayers();
   if (view === "adhkar") renderAdhkar();
@@ -9411,9 +9411,50 @@ function mgCircleForm(c) {
       days.map(function (d) {
         return '<button type="button" class="chip' + (picked.indexOf(d) !== -1 ? " on" : "") + '" data-day="' + d + '" onclick="this.classList.toggle(\'on\')">' + AR_DAYS[d] + '</button>';
       }).join("") + '</div>' +
+    mgCircleStudentsBlock(c) +
     '<button class="btn" type="button" onclick="mgSaveCircle(' + (c ? "'" + esc(c.id) + "'" : "null") + ')">' + (isNew ? "إنشاء الحلقة" : "حفظ التعديل") + '</button>' +
   '</div>';
   return h;
+}
+
+/* طلاب الحلقة: الاختيار محفوظ على حساب الطالب (enrolled_circle_ids)،
+   فالفورم بيقرأ منه ويكتب فيه بعد ما الحلقة تتحفظ. */
+function mgCircleStudentsBlock(c) {
+  const students = (admin.users || []).filter(function (u) { return (u.roles || []).indexOf("student") !== -1; });
+  const cid = c ? String(c.id) : "";
+  let picked = 0;
+  const rows = students.map(function (u) {
+    const on = cid && (u.enrolledCircleIds || []).map(String).indexOf(cid) !== -1;
+    if (on) picked++;
+    const hay = (String(u.name || "") + " " + String(u.studentCode || "") + " " + String(u.phone || "")).toLowerCase();
+    return '<label data-row="1" data-hay="' + esc(hay) + '" style="display:flex;align-items:center;gap:9px;padding:9px 4px;border-bottom:1px solid rgba(0,0,0,.06);">' +
+      '<input type="checkbox" data-stu="' + esc(u.id) + '"' + (on ? " checked" : "") + ' onchange="mgCountStudents()" style="width:18px;height:18px;flex:none;" />' +
+      '<span style="flex:1;">' + esc(u.name || "—") + "</span>" +
+      '<span class="hint">' + esc(u.studentCode ? "#" + u.studentCode : "") + "</span></label>";
+  }).join("");
+  return '<div class="q-title">طلاب الحلقة <span class="pill" id="ciStuCount">' + picked + "</span></div>" +
+    (students.length
+      ? '<input class="input" id="ciStuQ" placeholder="ابحث بالاسم أو الرقم المؤسسي" oninput="mgFilterStudents(this.value)" style="margin:8px 0 8px;" />' +
+        '<div id="ciStudents" style="max-height:280px;overflow:auto;margin:0 0 10px;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:0 10px;">' + rows + "</div>" +
+        '<div class="hint" style="margin-bottom:12px;">علّم على طلاب الحلقة. الحفظ بيضيف اللي علمت عليه ويشيل اللي شلت علامته.</div>'
+      : '<div class="hint" style="margin-bottom:12px;">مفيش طلاب في تبويب Users لسه.</div>');
+}
+
+function mgFilterStudents(v) {
+  const q = String(v || "").trim().toLowerCase();
+  const box = document.getElementById("ciStudents");
+  if (!box) return;
+  Array.prototype.slice.call(box.querySelectorAll("label[data-row]")).forEach(function (l) {
+    const hay = String(l.getAttribute("data-hay") || "").toLowerCase();
+    l.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+  });
+}
+
+function mgCountStudents() {
+  const box = document.getElementById("ciStudents");
+  const n = box ? box.querySelectorAll("input[data-stu]:checked").length : 0;
+  const pill = document.getElementById("ciStuCount");
+  if (pill) pill.textContent = String(n);
 }
 
 function mgSaveCircle(id) {
@@ -9430,6 +9471,14 @@ function mgSaveCircle(id) {
     : api("createCircle", payload);
   call.then(function (r) {
     if (r && Array.isArray(r.circles)) admin.circles = r.circles;
+    const cid = id || (r && r.circle && r.circle.id) || "";
+    const box = document.getElementById("ciStudents");
+    if (cid && box) {
+      const picked = Array.prototype.slice.call(box.querySelectorAll("input[data-stu]:checked")).map(function (i) { return i.getAttribute("data-stu"); });
+      return api("setCircleStudents", { circleId: cid, studentIds: picked });
+    }
+    return null;
+  }).then(function () {
     admin.loaded = false;
     MG.sel.circle = "";
     return loadAdminData(true);
