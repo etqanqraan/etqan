@@ -5798,9 +5798,29 @@ function arCount(n, forms) {
   return v + " " + (f.many || f.few || "");
 }
 
+const AR_ROLE_MAP = { "المدير العام": "admin", "مدير قسم": "section_manager", "مدير البيانات": "data_manager",
+  "معلم": "teacher", "مختبر": "tester", "متابع": "followup", "مشرف": "supervisor",
+  "مسؤول الطلبات": "applications_admin", "طالب": "student", "ولي أمر": "guardian", "معلمة": "teacher" };
+
+/* أسماء الأدوار ممكن تيجي عربي لو الصفوف اتلزقت في الشيت بإيد، فبنوحّدها للمفاتيح
+   الإنجليزية اللي الكود بيفهمها. التصليح الدائم من «إتقان ← إصلاح بيانات المستخدمين». */
+function normRoles(u) {
+  if (!u) return [];
+  const raw = u.roles;
+  const list = Array.isArray(raw) ? raw : String(raw || "").split(",");
+  const out = [];
+  list.forEach(function (x) {
+    const k = String(x == null ? "" : x).trim();
+    if (!k) return;
+    const v = AR_ROLE_MAP[k] || k;
+    if (out.indexOf(v) === -1) out.push(v);
+  });
+  u.roles = out;
+  return out;
+}
+
 function myRoles() {
-  const r = (state.user && state.user.roles) || [];
-  return Array.isArray(r) ? r : String(r || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  return normRoles(state.user || {});
 }
 function hasRole(k) { return myRoles().indexOf(k) !== -1; }
 function isAdminLike() { return hasRole("admin") || hasRole("applications_admin") || hasRole("supervisor"); }
@@ -5895,6 +5915,7 @@ function restoreAdminCache() {
     admin.overview = c.overview || null;
     admin.loaded = true;
     admin.error = "";
+    admin.fetchedAt = c.t;
     return true;
   } catch (e) { return false; }
 }
@@ -5920,6 +5941,7 @@ function loadAdminData(force) {
     ]);
     const b = res[0] || {};
     admin.users = (b && b.users) || [];
+    admin.users.forEach(normRoles);
     admin.circles = (b && b.circles) || [];
     admin.apps = (res[1] && res[1].records) || [];
     admin.pending = (res[2] && res[2].pendingUsers) || [];
@@ -5928,11 +5950,12 @@ function loadAdminData(force) {
     if (!admin.users.length) {
       try {
         const gu = await api("getUsers", {});
-        if (gu && Array.isArray(gu.users) && gu.users.length) admin.users = gu.users;
+        if (gu && Array.isArray(gu.users) && gu.users.length) { admin.users = gu.users; admin.users.forEach(normRoles); }
       } catch (e) { /* bootstrap كفاية */ }
     }
     admin.loaded = true;
     admin.error = "";
+    admin.fetchedAt = Date.now();
     saveAdminCache();
   } catch (e) {
     admin.error = (e && e.message) || "تعذر الاتصال بالخادم";
@@ -6562,8 +6585,16 @@ function adminCircles(box) {
   box.innerHTML = h;
 }
 
-function mgNewCircle() { MG.sel.circle = "new"; adminRender(state.view); }
-function mgEditCircle(id) { MG.sel.circle = id; adminRender(state.view); }
+/* فتح فورم الحلقة على بيانات قديمة معناه قايمة معلمين وطلاب ناقصة،
+   فلو آخر تحميل عدّى دقيقة بنحدّث الأول وبعدين نرسم. */
+function mgFreshThen(sel) {
+  MG.sel.circle = sel;
+  const age = admin.fetchedAt ? (Date.now() - admin.fetchedAt) : Infinity;
+  if (age > 60000) { admin.loaded = false; loadAdminData(true).then(function () { adminRender(state.view); }); return; }
+  adminRender(state.view);
+}
+function mgNewCircle() { mgFreshThen("new"); }
+function mgEditCircle(id) { mgFreshThen(id); }
 
 
 /* ══════════════ الدرجة اليومية بحسب المسار ══════════════ */
@@ -9403,10 +9434,20 @@ function mgCircleForm(c) {
       '<div class="field"><label for="ciMax">أقصى عدد طلاب</label><input id="ciMax" class="input" type="number" min="1" value="' + Number(c ? (c.maxStudents || 15) : 15) + '" /></div>' +
     '</div>' +
     '<div class="field"><label for="ciJuz">الهدف</label><input id="ciJuz" class="input" value="' + esc(c ? (c.targetJuz || "") : "") + '" placeholder="مثال: جزء عم" /></div>' +
-    '<div class="field"><label for="ciTeachers">المعلمون</label><select id="ciTeachers" class="input" multiple size="4">' +
-      teachers.map(function (t) {
-        return '<option value="' + esc(t.id) + '"' + (tids.indexOf(String(t.id)) !== -1 ? " selected" : "") + '>' + esc(t.name) + '</option>';
-      }).join("") + '</select><div class="hint">اضغط مع Ctrl لاختيار أكثر من معلم.</div></div>' +
+    '<div class="q-title">المعلمون <span class="pill" id="ciTeachCount">' + tids.length + '</span></div>' +
+      (teachers.length
+        ? '<input class="input" id="ciTeachQ" placeholder="ابحث بالاسم أو الرقم المؤسسي" oninput="mgFilterTeachers(this.value)" style="margin:8px 0 8px;" />' +
+          '<div id="ciTeachers" style="max-height:220px;overflow:auto;margin:0 0 8px;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:0 10px;">' +
+            teachers.map(function (t) {
+              const on = tids.indexOf(String(t.id)) !== -1;
+              const hay = (String(t.name || "") + " " + String(t.studentCode || "") + " " + String(t.phone || "")).toLowerCase();
+              return '<label data-trow="1" data-hay="' + esc(hay) + '" style="display:flex;align-items:center;gap:9px;padding:9px 4px;border-bottom:1px solid rgba(0,0,0,.06);">' +
+                '<input type="checkbox" data-teach="' + esc(t.id) + '"' + (on ? " checked" : "") + ' onchange="mgCountTeachers()" style="width:18px;height:18px;flex:none;" />' +
+                '<span style="flex:1;">' + esc(t.name || "—") + "</span>" +
+                '<span class="hint">' + esc(t.studentCode ? "#" + t.studentCode : "") + "</span></label>";
+            }).join("") + "</div>" +
+          '<div class="hint" style="margin-bottom:12px;">علّم على معلمي الحلقة (ممكن أكتر من واحد).</div>'
+        : '<div class="hint" style="color:#a01b1b;margin-bottom:12px;">مفيش حساب دوره «معلم» في تبويب Users. ضيف المعلم من «المستخدمون» واختار له دور معلم، وبعدها اضغط «تحديث البيانات» فوق.</div>') +
     '<div class="q-title">الأيام</div><div class="tag-list" style="margin:6px 0 12px;">' +
       days.map(function (d) {
         return '<button type="button" class="chip' + (picked.indexOf(d) !== -1 ? " on" : "") + '" data-day="' + d + '" onclick="this.classList.toggle(\'on\')">' + AR_DAYS[d] + '</button>';
@@ -9450,6 +9491,23 @@ function mgFilterStudents(v) {
   });
 }
 
+function mgFilterTeachers(v) {
+  const q = String(v || "").trim().toLowerCase();
+  const box = document.getElementById("ciTeachers");
+  if (!box) return;
+  Array.prototype.slice.call(box.querySelectorAll("label[data-trow]")).forEach(function (l) {
+    const hay = String(l.getAttribute("data-hay") || "").toLowerCase();
+    l.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+  });
+}
+
+function mgCountTeachers() {
+  const box = document.getElementById("ciTeachers");
+  const n = box ? box.querySelectorAll("input[data-teach]:checked").length : 0;
+  const pill = document.getElementById("ciTeachCount");
+  if (pill) pill.textContent = String(n);
+}
+
 function mgCountStudents() {
   const box = document.getElementById("ciStudents");
   const n = box ? box.querySelectorAll("input[data-stu]:checked").length : 0;
@@ -9460,14 +9518,17 @@ function mgCountStudents() {
 function mgSaveCircle(id) {
   const name = mgVal("ciName");
   if (!name) { toast("اكتب اسم الحلقة", "err"); return; }
-  const teacherIds = Array.prototype.slice.call(document.querySelectorAll("#ciTeachers option:checked")).map(function (o) { return o.value; });
+  const teacherIds = Array.prototype.slice.call(document.querySelectorAll("#ciTeachers input[data-teach]:checked")).map(function (o) { return o.getAttribute("data-teach"); });
   const days = Array.prototype.slice.call(document.querySelectorAll("[data-day].on")).map(function (b) { return Number(b.getAttribute("data-day")); });
   if (!days.length) { toast("اختار يوم واحد على الأقل", "err"); return; }
   const payload = { name: name, type: mgVal("ciTrack"), track: mgVal("ciTrack"), gender: mgVal("ciGender"),
     meetingTime: mgVal("ciTime"), maxStudents: mgNum(mgVal("ciMax"), 15), targetJuz: mgVal("ciJuz"), days: days, teacherIds: teacherIds };
+  /* لو القايمة رجعت فاضية (مفيش معلمين في Users) ما نمسحش المعلمين المحفوظين */
+  const teacherListRendered = document.querySelectorAll("#ciTeachers input[data-teach]").length > 0;
   const call = id
     ? api("updateCircle", { id: id, updates: { name: payload.name, type: payload.type, track: payload.track, gender: payload.gender,
-        meeting_time: payload.meetingTime, max_students: payload.maxStudents, target_juz: payload.targetJuz, days: days, teacher_ids: teacherIds } })
+        meeting_time: payload.meetingTime, max_students: payload.maxStudents, target_juz: payload.targetJuz, days: days,
+        teacher_ids: teacherListRendered ? teacherIds : undefined } })
     : api("createCircle", payload);
   call.then(function (r) {
     if (r && Array.isArray(r.circles)) admin.circles = r.circles;
