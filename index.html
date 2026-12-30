@@ -4,6 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>مؤسسة إتقان | نظام إدارة الحلقات</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin />
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+<link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
@@ -3103,6 +3106,12 @@ const GUIDE_DOC = {"sections":[{"title":"كلمة إتقان","blocks":[{"t":"p"
 
 const API_URL = "https://script.google.com/macros/s/AKfycbz_qLh5wKXeEn-HW3nlsYoBnd1VWL5UdQ_svsxTQktMOCwRu_ROx5FykK5B6NROq0Jc/exec";
 
+/* تسخين الخادم: أول نداء على Apps Script بيكون بارد وبياخد وقت أطول،
+   فبنبعت نداء خفيف أول ما الصفحة تفتح عشان يبقى جاهز وقت الدخول. */
+try {
+  fetch(API_URL + "?action=health", { cache: "no-store" }).catch(function () {});
+} catch (e) {}
+
 /* تسميات الحالات بالعربي — الحالة بتوصل من الخادم بالإنجليزي، وما ينفعش تظهر للمستخدم كده */
 const USER_STATE_AR = { active: "مُفعّل", pending: "قيد المراجعة", rejected: "مرفوض", suspended: "موقوف", inactive: "موقوف", banned: "محظور" };
 const APP_STATE_AR = { received: "طلب مستلم", under_review: "قيد المراجعة", accepted: "مقبول", number_issued: "تم إصدار الرقم", placed: "تم التوزيع", rejected: "مرفوض" };
@@ -3277,14 +3286,21 @@ async function api(action, payload) {
   if (state.token) body.token = state.token;
 
   let res = null;
+  let ctl = null, timer = null;
   try {
+    ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    if (ctl) timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 25000);
     res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: ctl ? ctl.signal : undefined
     });
   } catch (e) {
-    throw { code: "NETWORK", message: "تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى." };
+    const timedOut = e && (e.name === "AbortError" || e.name === "TimeoutError");
+    throw { code: "NETWORK", message: timedOut ? "الخادم اتأخر في الرد. جرّب تاني." : "تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى." };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   let json = null;
@@ -3343,8 +3359,15 @@ function enterApp() {
   el("appView").classList.remove("hidden");
   paintHeader();
   buildNav();
+  if (isStaff()) restoreAdminCache();          // اللوحة تفتح فورًا من الكاش
   go(currentView());
-  if (isStaff()) loadAdminData();
+  if (isStaff()) {
+    loadAdminData(true).then(function () {     // والتحديث يجري في الخلفية
+      if (!admin.loaded) return;
+      const v = currentView();
+      if (["admin", "apps", "students", "circles", "staff", "manage"].indexOf(v) !== -1) adminRender(v);
+    });
+  }
   loadNotifications();
   refreshLeaderboard();
   loadAdhkar();
@@ -5841,44 +5864,76 @@ function buildNav() {
 
 const admin = { loaded: false, error: "", loading: false, users: [], circles: [], apps: [], pending: [], appFilter: "جديد", q: "", appQ: "", selApp: null, selUser: null, flash: null };
 
-async function loadAdminData(force) {
-  if (!isAdminLike() && !hasRole("section_manager")) return;
-  if (admin.loading) return;
-  if (admin.loaded && !force) return;
+/* كاش بيانات الإدارة في الجلسة: الرجوع للوحة يبقى فوري، والتحديث بيحصل في الخلفية */
+const ADMIN_CACHE_KEY = "itqan_admin_cache_v1";
+const ADMIN_CACHE_TTL = 15 * 60 * 1000;
+function saveAdminCache() {
+  try {
+    sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({
+      t: Date.now(), users: admin.users || [], circles: admin.circles || [],
+      apps: admin.apps || [], pending: admin.pending || [], overview: admin.overview || null
+    }));
+  } catch (e) {}
+}
+function restoreAdminCache() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(ADMIN_CACHE_KEY) || "null");
+    if (!c || !c.t || (Date.now() - c.t) > ADMIN_CACHE_TTL) return false;
+    admin.users = c.users || [];
+    admin.circles = c.circles || [];
+    admin.apps = c.apps || [];
+    admin.pending = c.pending || [];
+    admin.overview = c.overview || null;
+    admin.loaded = true;
+    admin.error = "";
+    return true;
+  } catch (e) { return false; }
+}
+
+let ADMIN_LOAD_P = null;
+function loadAdminData(force) {
+  if (!isAdminLike() && !hasRole("section_manager")) return Promise.resolve();
+  /* تحميل شغّال بالفعل: رجّع نفس الوعد بدل ما تخرج فاضي،
+     وإلا اللي بيستنى التحميل يفضل يعيد الرسم في حلقة مفرغة. */
+  if (ADMIN_LOAD_P) return ADMIN_LOAD_P;
+  if (admin.loaded && !force) return Promise.resolve();
+  ADMIN_LOAD_P = (async function () {
   admin.loading = true;
   try {
-    const b = await api("bootstrap");
+    /* كل النداءات مع بعض مش ورا بعض: كل رحلة للخادم بتاخد حوالي ثانيتين،
+       فخمس نداءات متتالية = ١٠ ثواني انتظار. مع بعض = رحلة واحدة. */
+    const soft = function (pr) { return pr.catch(function () { return null; }); };
+    const res = await Promise.all([
+      api("bootstrap"),
+      soft(api("listApplications")),
+      soft(api("getPendingUsers", {})),
+      soft(api("overview"))
+    ]);
+    const b = res[0] || {};
     admin.users = (b && b.users) || [];
     admin.circles = (b && b.circles) || [];
-    const a = await api("listApplications");
-    admin.apps = (a && a.records) || [];
-    /* الحسابات اللي اتسجلت من التطبيق: roles فاضية والطلب في requested_roles،
-       فمش بتظهر في تبويب الطلاب ولا في طلبات الانضمام. بنجيبها من getPendingUsers. */
-    try {
-      const p = await api("getPendingUsers", {});
-      admin.pending = (p && p.pendingUsers) || [];
-    } catch (e) {
-      admin.pending = [];
-    }
-    /* قائمة الأعضاء من الإجراء المخصّص لها (بيحترم نطاق القسم) */
-    try {
-      const gu = await api("getUsers", {});
-      if (gu && Array.isArray(gu.users) && gu.users.length) admin.users = gu.users;
-    } catch (e) { /* bootstrap كفاية */ }
-    /* أرقام اليوم من الخادم (نفس حساب اللوحة القديمة) */
-    try {
-      admin.overview = await api("overview", {});
-    } catch (e) {
-      admin.overview = admin.overview || null;
+    admin.apps = (res[1] && res[1].records) || [];
+    admin.pending = (res[2] && res[2].pendingUsers) || [];
+    if (res[3]) admin.overview = res[3];
+    /* getUsers نداء زيادة بنعمله بس لو bootstrap رجّع قائمة فاضية */
+    if (!admin.users.length) {
+      try {
+        const gu = await api("getUsers", {});
+        if (gu && Array.isArray(gu.users) && gu.users.length) admin.users = gu.users;
+      } catch (e) { /* bootstrap كفاية */ }
     }
     admin.loaded = true;
     admin.error = "";
+    saveAdminCache();
   } catch (e) {
     admin.error = (e && e.message) || "تعذر الاتصال بالخادم";
     toast(admin.error, "err");
   } finally {
     admin.loading = false;
+    ADMIN_LOAD_P = null;
   }
+  })();
+  return ADMIN_LOAD_P;
 }
 
 function adminReload() {
@@ -5901,7 +5956,14 @@ function adminRender(view) {
       return;
     }
     box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>';
-    loadAdminData().then(function () { adminRender(view); });
+    loadAdminData().then(function () {
+      if (admin.loaded) { adminRender(view); return; }
+      const b2 = el("view-" + view);
+      if (b2) {
+        b2.innerHTML = '<div class="empty">تعذر تحميل البيانات' + (admin.error ? ': ' + esc(admin.error) : '') + '</div>' +
+          '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول تاني</button></div>';
+      }
+    });
     return;
   }
   if (view === "admin") return adminHome(box);
