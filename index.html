@@ -9248,7 +9248,7 @@ function mgCircleForm(c) {
   const teachers = mgTeachers();
   const days = [0, 1, 2, 3, 4, 5, 6];
   const picked = (c && c.days) || days;
-  const tids = (c && (c.teacherIds || [])).concat(c && c.teacherId ? [c.teacherId] : []);
+  const tids = ((c && c.teacherIds) || []).concat(c && c.teacherId ? [c.teacherId] : []);
   let h = '<div class="card"><div class="q-title">' + (isNew ? "حلقة جديدة" : "تعديل الحلقة") + '</div>' +
     '<div class="field"><label for="ciName">اسم الحلقة</label><input id="ciName" class="input" value="' + esc(c ? c.name : "") + '" placeholder="مثال: حلقة الحفظ — المستوى الأول" /></div>' +
     '<div class="form-row">' +
