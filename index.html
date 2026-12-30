@@ -2393,6 +2393,7 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
       <section id="view-admin" class="view adm-view hidden"></section>
       <section id="view-apps" class="view adm-view hidden"></section>
       <section id="view-students" class="view adm-view hidden"></section>
+      <section id="view-users" class="view adm-view hidden"></section>
       <section id="view-circles" class="view adm-view hidden"></section>
       <section id="view-staff" class="view adm-view hidden"></section>
       <section id="view-manage" class="view adm-view hidden"></section>
@@ -5811,6 +5812,7 @@ function navItems() {
     items.push({ v: "admin", label: "اللوحة", ico: NAV_ICONS.admin });
     items.push({ v: "apps", label: "الطلبات", ico: NAV_ICONS.apps });
     items.push({ v: "students", label: "الطلاب", ico: NAV_ICONS.students });
+    if (hasRole("admin")) items.push({ v: "users", label: "المستخدمون", ico: '<circle cx="9" cy="8" r="3"/><path d="M3.6 20c0-3 2.4-5 5.4-5s5.4 2 5.4 5"/><path d="M17.2 7v6"/><path d="M14.2 10h6"/>' });
     items.push({ v: "circles", label: "الحلقات", ico: NAV_ICONS.circles });
     items.push({ v: "manage", label: "الإدارة", ico: NAV_ICONS.staff });
     items.push({ v: "community", label: "المنشورات", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
@@ -5976,6 +5978,7 @@ function adminRender(view) {
   if (view === "admin") return adminHome(box);
   if (view === "apps") return adminApps(box);
   if (view === "students") return adminStudents(box);
+  if (view === "users") return adminUsers(box);
   if (view === "circles") return adminCircles(box);
   if (view === "staff") return staffHome(box);
   if (view === "manage") return mgPaint();
@@ -6392,6 +6395,141 @@ async function adminToggleBlock() {
     adminRender(state.view);
     toast(u.is_blocked ? "تم إلغاء الحجب" : "تم الحجب");
   } catch (e) { toast(e.message || "تعذر التغيير", "err"); }
+}
+
+/* ══════════════ المستخدمون: كل الحسابات في مكان واحد ══════════════ */
+const USER_ROLE_FILTERS = [{ k: "all", ar: "الكل" }].concat(ROLE_KEYS);
+
+function adminUsers(box) {
+  if (MG.userSel) return adminUserCard(box);
+  const q = String(MG.userQ || "").trim().toLowerCase();
+  const f = MG.userFilter || "all";
+  const all = admin.users || [];
+  const list = all.filter(function (u) {
+    if (f !== "all" && (u.roles || []).indexOf(f) === -1) return false;
+    if (!q) return true;
+    const hay = [u.name, u.nameEn, u.email, u.phone, u.studentCode].map(function (x) { return String(x || ""); }).join(" ").toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+  let h = admHero("المستخدمون", "كل الحسابات: تعديل بيانات أي مستخدم، إضافة حساب جديد، أو حذفه.");
+  h += '<button class="btn btn-gold" type="button" style="margin-bottom:12px;" onclick="mgNewUser()">+ مستخدم جديد</button>';
+  h += '<input class="input" style="margin-bottom:10px;" placeholder="ابحث بالاسم أو الهاتف أو البريد أو الرقم" value="' + esc(MG.userQ || "") + '" oninput="mgUserSearch(this.value)" />';
+  h += '<div class="chip-row" style="margin-bottom:10px;">' + USER_ROLE_FILTERS.map(function (r) {
+    return '<button type="button" class="btn-mini' + (f === r.k ? " solid" : "") + '" onclick="mgUserFilter(\'' + r.k + '\')">' + esc(r.ar) + '</button>';
+  }).join("") + "</div>";
+  h += '<div class="hint" style="margin-bottom:10px;">' + list.length + " من " + all.length + " حساب</div>";
+  if (!list.length) {
+    h += '<div class="empty">' + (all.length ? "لا يوجد حساب بهذا البحث." : "لا توجد حسابات في تبويب Users بعد.") + "</div>";
+  } else {
+    h += '<div class="ad-list">' + list.map(function (u) {
+      const roleTxt = (u.roles || []).map(function (r) { return ROLE_LABELS[r] || r; }).join(" • ");
+      return '<div class="ad-row" onclick="mgOpenUser(\'' + esc(u.id) + '\')">' +
+        '<div class="ad-main"><div class="ad-t" style="display:flex;align-items:center;gap:9px;">' + avatarChip(u, 32) +
+        "<span>" + esc(u.name || "—") + "</span></div>" +
+        '<div class="ad-s">' + esc(roleTxt || "بدون دور") + (u.phone ? " • " + esc(u.phone) : "") + (u.studentCode ? " • #" + esc(u.studentCode) : "") + "</div></div>" +
+        (u.is_blocked ? '<span class="pill no">محظور</span>'
+          : '<span class="pill ' + (u.status === "active" ? "ok" : "new") + '">' + esc(USER_STATE_AR[u.status] || u.status || "") + "</span>") +
+        "</div>";
+    }).join("") + "</div>";
+  }
+  box.innerHTML = h;
+}
+
+function mgUserSearch(v) { MG.userQ = v; const box = el("view-users"); if (box) adminUsers(box); }
+function mgUserFilter(k) { MG.userFilter = k; adminRender(state.view); }
+function mgOpenUser(id) { MG.userSel = id; adminRender(state.view); }
+function mgCloseUser() { MG.userSel = ""; adminRender(state.view); }
+function mgNewUser() { MG.userSel = "new"; adminRender(state.view); }
+
+function adminUserCard(box) {
+  const isNew = MG.userSel === "new";
+  const u = isNew ? {} : (admin.users.filter(function (x) { return String(x.id) === String(MG.userSel); })[0] || {});
+  if (!isNew && !u.id) { MG.userSel = ""; return adminUsers(box); }
+  const roles = u.roles || [];
+  let h = admBar(isNew ? "مستخدم جديد" : (u.name || "مستخدم"), "mgCloseUser()");
+  if (MG.userFlash) { h += '<div class="card gold">' + MG.userFlash + "</div>"; MG.userFlash = ""; }
+  h += '<div class="card">';
+  h += '<div class="q"><label class="q-title">الاسم</label><input id="nuName" class="input" value="' + esc(u.name || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">الاسم بالإنجليزي</label><input id="nuNameEn" class="input" dir="ltr" value="' + esc(u.nameEn || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">البريد</label><input id="nuEmail" class="input" dir="ltr" value="' + esc(u.email || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">الهاتف</label><input id="nuPhone" class="input" dir="ltr" value="' + esc(u.phone || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">النوع</label><select id="nuGender" class="input">' +
+    '<option value="male"' + (u.gender === "female" ? "" : " selected") + ">ذكر</option>" +
+    '<option value="female"' + (u.gender === "female" ? " selected" : "") + ">أنثى</option></select></div>";
+  h += '<div class="q"><label class="q-title">المدينة</label><input id="nuCity" class="input" value="' + esc(u.city || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">اسم ولي الأمر</label><input id="nuGuardian" class="input" value="' + esc(u.guardianName || "") + '" /></div>';
+  h += '<div class="q"><label class="q-title">هاتف ولي الأمر</label><input id="nuGuardianPhone" class="input" dir="ltr" value="' + esc(u.guardianPhone || "") + '" /></div>';
+  if (!isNew) {
+    h += '<div class="q"><label class="q-title">الحالة</label><select id="nuStatus" class="input">' +
+      '<option value="active"' + (u.status === "active" ? " selected" : "") + ">مُفعّل</option>" +
+      '<option value="suspended"' + (u.status === "suspended" || u.status === "inactive" ? " selected" : "") + ">موقوف</option>" +
+      '<option value="pending_approval"' + (u.status === "pending_approval" || u.status === "pending" ? " selected" : "") + ">قيد المراجعة</option>" +
+      "</select></div>";
+    h += '<div class="q"><label class="q-title">الرقم المؤسسي</label><div class="ro-field">' + esc(u.studentCode || "—") + "</div></div>";
+  }
+  h += "</div>";
+  h += '<div class="card" style="margin-top:14px;"><div class="q-title">الأدوار</div>' +
+    '<div class="opt-grid" style="margin-top:10px;">' + ROLE_KEYS.map(function (r) {
+      const on = roles.indexOf(r.k) !== -1;
+      return '<button type="button" class="opt' + (on ? " on" : "") + '" data-role="' + r.k + '" onclick="this.classList.toggle(\'on\')">' + esc(r.ar) + "</button>";
+    }).join("") + "</div>" +
+    '<div class="hint">ممكن يكون لنفس الشخص أكتر من دور.</div></div>';
+  h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">' +
+    '<button class="btn btn-gold" type="button" onclick="mgSaveUser(' + (isNew ? "null" : "'" + esc(u.id) + "'") + ')">' + (isNew ? "إنشاء الحساب" : "حفظ التعديلات") + "</button>" +
+    '<button class="btn btn-ghost" type="button" onclick="mgCloseUser()">إلغاء</button>' +
+    (isNew ? "" : '<button class="btn btn-ghost" type="button" style="color:#a01b1b;" onclick="mgDeleteUser(\'' + esc(u.id) + '\')">حذف الحساب</button>') +
+    "</div>";
+  if (isNew) h += '<div class="hint" style="margin-top:10px;">كلمة المرور بتتولّد تلقائيًا وتظهر مرة واحدة بعد الإنشاء، ابعتها للمستخدم.</div>';
+  box.innerHTML = h;
+}
+
+function mgUserRoles() {
+  return Array.prototype.slice.call(document.querySelectorAll("#view-users .opt.on[data-role]")).map(function (b) { return b.getAttribute("data-role"); });
+}
+
+async function mgSaveUser(id) {
+  const roles = mgUserRoles();
+  if (!roles.length) { toast("اختار دور واحد على الأقل", "err"); return; }
+  const body = {
+    name: mgVal("nuName"), nameEn: mgVal("nuNameEn"), email: mgVal("nuEmail"), phone: mgVal("nuPhone"),
+    gender: mgVal("nuGender"), city: mgVal("nuCity"),
+    guardianName: mgVal("nuGuardian"), guardianPhone: mgVal("nuGuardianPhone"), roles: roles
+  };
+  if (!body.name) { toast("اكتب الاسم", "err"); return; }
+  try {
+    if (id) {
+      body.id = id;
+      const st = mgVal("nuStatus");
+      if (st) body.status = st;
+      await api("updateUser", body);
+      admin.loaded = false;
+      await loadAdminData(true);
+      MG.userSel = "";
+      adminRender(state.view);
+      mgOk("تم حفظ بيانات المستخدم");
+    } else {
+      const r = await api("createUser", body);
+      admin.loaded = false;
+      await loadAdminData(true);
+      MG.userSel = "";
+      MG.userFlash = "تم إنشاء الحساب «" + esc(body.name) + "» برقم <b>" + esc(String((r && r.studentCode) || "")) + "</b>. كلمة المرور المؤقتة: <b>" + esc(String((r && r.tempPassword) || "")) + "</b> — تظهر مرة واحدة، ابعتها له.";
+      adminRender(state.view);
+      mgOk("تم إنشاء الحساب");
+    }
+  } catch (e) { mgFail(e); }
+}
+
+async function mgDeleteUser(id) {
+  const u = admin.users.filter(function (x) { return String(x.id) === String(id); })[0] || {};
+  if (!confirm("حذف حساب «" + (u.name || "") + "» نهائيًا؟ البيانات المرتبطة بيه (حضور وتسميع) هتفضل في الشيت.")) return;
+  try {
+    await api("deleteUser", { id: id });
+    admin.loaded = false;
+    await loadAdminData(true);
+    MG.userSel = "";
+    adminRender(state.view);
+    mgOk("تم حذف الحساب");
+  } catch (e) { mgFail(e); }
 }
 
 function adminCircles(box) {
