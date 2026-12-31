@@ -697,8 +697,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   max-width: var(--maxw-narrow);
   margin: 0 auto;
 }
-html { overflow-x: hidden; }  /* على html بس: على body بيكسر sticky */
-body { max-width: 100%; }
+html { overflow-x: hidden; overflow-anchor: none; }  /* على html بس: على body بيكسر sticky */
+body { max-width: 100%; overflow-anchor: none; }
 .view.view-in { animation: fade .2s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -708,10 +708,10 @@ body.pub-view #appView { padding-inline-start: 0; }
 body.pub-view .app-main { padding-bottom: 24px; }
 
 /* الرأس بيفضل فوق وبيتصغّر مع النزول */
-.app-header { position: sticky; top: 0; transition: padding .18s ease, border-radius .18s ease; }
-.app-header .greet { overflow: hidden; max-height: 130px; transition: max-height .12s linear, opacity .1s linear, margin .12s linear; }
+.app-header { position: sticky; top: 0; transition: padding-bottom .22s cubic-bezier(.4,0,.2,1); }
+.app-header .greet { overflow: hidden; max-height: 110px; transition: max-height .24s cubic-bezier(.4,0,.2,1), opacity .18s ease, margin-top .24s cubic-bezier(.4,0,.2,1); }
 .app-header.hdr-min { padding-bottom: 8px; }
-.app-header.hdr-min .greet { max-height: 0; opacity: 0; margin: 0; }
+.app-header.hdr-min .greet { max-height: 0; opacity: 0; margin-top: 0; }
 
 /* قائمة «المزيد» على الموبايل */
 .nav-drawer { position: fixed; inset: 0; z-index: 70; background: rgba(6, 26, 19, .45); display: flex; }
@@ -3912,32 +3912,40 @@ window.addEventListener("instinct:data", function () {
   } catch (e) {}
 });
 
-/* الرأس بيصغر مع النزول: بنستخدم حدّين مختلفين (يفتح تحت 40 ويقفل فوق 120)
-   عشان ما يفضلش يترعش بين الحالتين عند نفس النقطة */
 let hdrTick = false;
-function hdrOnScroll() {
-  hdrTick = false;
+let hdrY = (window.pageYOffset || 0);
+let hdrLockUntil = 0;
+/* الرأس بيصغّر وانت نازل ويرجع وانت طالع.
+   الرعشة كان ليها سببين: طول الصفحة بيتغيّر أثناء التمرير فالمتصفح بيعوّض
+   الحركة (scroll anchoring)، والفتح/القفل كان فوري بدون أي تهدئة.
+   اتقفل الاتنين: overflow-anchor: none، وحركة واحدة كل ٣٠٠ مللي،
+   وحد أدنى ٨ بكسل قبل ما نحسب إن الاتجاه اتغيّر. */
+function hdrSet(min) {
   const h = document.querySelector(".app-header");
   if (!h) return;
-  const y = window.scrollY || document.documentElement.scrollTop || 0;
-  /* في صفحة قصيرة (زي الرئيسية) طي الرأس بيقلل طول الصفحة، فالسكرول بيرجع لأول
-     الصفحة، فالرأس يفتح تاني، فتفضل تترعش. فبنطوي بس لو فيه مساحة كفاية. */
-  const docH = document.documentElement.scrollHeight || 0;
-  const vh = window.innerHeight || 0;
-  const room = docH - vh;
-  if (room < 260) {
-    if (h.classList.contains("hdr-min")) h.classList.remove("hdr-min");
-    return;
-  }
-  const min = h.classList.contains("hdr-min");
-  if (!min && y > 120) h.classList.add("hdr-min");
-  else if (min && y < 24) h.classList.remove("hdr-min");
+  if (h.classList.contains("hdr-min") === min) return;
+  h.classList.toggle("hdr-min", min);
+  hdrLockUntil = Date.now() + 300;
+}
+function hdrOnScroll() {
+  hdrTick = false;
+  const y = window.pageYOffset || document.documentElement.scrollTop || 0;
+  const dy = y - hdrY;
+  if (Math.abs(dy) < 8) return;
+  if (Date.now() < hdrLockUntil) { hdrY = y; return; }
+  hdrY = y;
+  if (dy > 0) { if (y > 90) hdrSet(true); }
+  else { if (y < 220) hdrSet(false); }
 }
 window.addEventListener("scroll", function () {
   if (hdrTick) return;
   hdrTick = true;
   (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(hdrOnScroll);
 }, { passive: true });
+window.addEventListener("resize", function () {
+  hdrY = (window.pageYOffset || 0);
+  hdrLockUntil = Date.now() + 200;
+});
 
 function go(view) {
   try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
