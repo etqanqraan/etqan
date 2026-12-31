@@ -3920,9 +3920,18 @@ function hdrOnScroll() {
   const h = document.querySelector(".app-header");
   if (!h) return;
   const y = window.scrollY || document.documentElement.scrollTop || 0;
+  /* في صفحة قصيرة (زي الرئيسية) طي الرأس بيقلل طول الصفحة، فالسكرول بيرجع لأول
+     الصفحة، فالرأس يفتح تاني، فتفضل تترعش. فبنطوي بس لو فيه مساحة كفاية. */
+  const docH = document.documentElement.scrollHeight || 0;
+  const vh = window.innerHeight || 0;
+  const room = docH - vh;
+  if (room < 260) {
+    if (h.classList.contains("hdr-min")) h.classList.remove("hdr-min");
+    return;
+  }
   const min = h.classList.contains("hdr-min");
   if (!min && y > 120) h.classList.add("hdr-min");
-  else if (min && y < 40) h.classList.remove("hdr-min");
+  else if (min && y < 24) h.classList.remove("hdr-min");
 }
 window.addEventListener("scroll", function () {
   if (hdrTick) return;
