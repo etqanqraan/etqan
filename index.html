@@ -9248,17 +9248,60 @@ const FU_OUTCOMES = [
   { k: "escalated", ar: "يحتاج تدخل الإدارة" },
   { k: "resolved", ar: "انتهت المتابعة" }
 ];
-const FU = { circle: "", filter: "all", open: "", sheet: "" };
+
+/* لوحة المتابعة: فترة واحدة تحكم كل الأرقام، وأربع شاشات جواها */
+const FU = { tab: "circles", circle: "", preset: "30", from: "", to: "", q: "", open: "", sheet: "", filter: "all" };
 
 function fuOutcomeAr(k) {
   const hit = FU_OUTCOMES.filter(function (x) { return x.k === String(k); })[0];
   return hit ? hit.ar : "";
 }
-function fuNotesOf(st) {
-  return (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id); })
-    .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+function fuShift(iso, days) {
+  const d = new Date(String(iso).slice(0, 10));
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
 }
-function fuLastOf(st) { return fuNotesOf(st)[0] || null; }
+function fuRange() {
+  const to = FU.to || todayISO();
+  let from = FU.from;
+  if (!from) from = fuShift(to, -((Number(FU.preset) || 30) - 1));
+  if (from > to) from = to;
+  return { from: from, to: to };
+}
+function fuPrevRange(r) {
+  const days = Math.max(1, Math.round((new Date(r.to) - new Date(r.from)) / 86400000) + 1);
+  return { from: fuShift(r.from, -days), to: fuShift(r.from, -1) };
+}
+function fuIn(iso, r) {
+  const d = String(iso || "").slice(0, 10);
+  return !!d && d >= r.from && d <= r.to;
+}
+function fuActiveStudents() {
+  return staffStudents().filter(function (u) {
+    return String(u.status || "active") === "active" && !u.isBlocked;
+  });
+}
+function fuStudentStats(st, r) {
+  const att = (STAFF.attendance || []).filter(function (a) { return String(a.studentId) === String(st.id) && fuIn(a.date, r); });
+  const recs = (STAFF.recitations || []).filter(function (x) { return String(x.studentId) === String(st.id) && fuIn(x.date, r); });
+  const exams = (STAFF.exams || []).filter(function (e) { return String(e.studentId) === String(st.id) && fuIn(e.examDate, r); });
+  const present = att.filter(function (a) { return String(a.status || "") === "present" || String(a.status || "") === "late"; }).length;
+  const absent = att.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
+  const excused = att.filter(function (a) { return String(a.status || "") === "absent_excused"; }).length;
+  const pages = Math.round(recs.reduce(function (n, x) { return n + Number(x.pagesCount || 0); }, 0) * 100) / 100;
+  const scores = exams.map(function (e) { return Number(e.score); }).filter(function (n) { return isFinite(n); });
+  const avgExam = scores.length ? Math.round(scores.reduce(function (a, b) { return a + b; }, 0) / scores.length) : null;
+  return { att: att, present: present, absent: absent, excused: excused, recs: recs.length, pages: pages,
+    exams: exams.length, avgExam: avgExam, lastRec: recs.slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); })[0] || null };
+}
+function fuTrend(st, r) {
+  const prev = fuPrevRange(r);
+  const now = fuStudentStats(st, r), before = fuStudentStats(st, prev);
+  if (!now.pages && !before.pages) return { dir: 0, txt: "" };
+  if (now.pages > before.pages) return { dir: 1, txt: "تحسّن" };
+  if (now.pages < before.pages) return { dir: -1, txt: "تراجع" };
+  return { dir: 0, txt: "ثابت" };
+}
 
 /* واتساب: الرقم المصري 01xxxxxxxxx بيتحول 201xxxxxxxxx */
 function waLink(phone, text) {
@@ -9270,113 +9313,200 @@ function waLink(phone, text) {
   return "https://wa.me/" + p + (text ? "?text=" + encodeURIComponent(text) : "");
 }
 
-/* مين محتاج متابعة النهاردة وليه — ده شغل المتابع، مش ملخص الحلقات */
-function followupQueue() {
+/* ---------- الحلقات ---------- */
+function fuCirclesHTML(r) {
   const today = todayISO();
-  const d0 = new Date(today);
-  d0.setDate(d0.getDate() - 30);
-  const from = d0.toISOString().slice(0, 10);
-  const out = [];
-  staffStudents().forEach(function (st) {
-    const att = STAFF.attendance.filter(function (a) {
-      return String(a.studentId) === String(st.id) && String(a.date || "").slice(0, 10) >= from;
-    });
-    const abs = att.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
-    const excused = att.filter(function (a) { return String(a.status || "") === "absent_excused"; }).length;
-    const rec = STAFF.recitations.filter(function (r) { return String(r.studentId) === String(st.id); })
+  if (!STAFF.circles.length) return '<div class="empty">لا توجد حلقات في نطاقك.</div>';
+  return STAFF.circles.map(function (c) {
+    const students = fuActiveStudents().filter(function (u) { return (u.enrolledCircleIds || []).map(String).indexOf(String(c.id)) !== -1; });
+    const ids = {};
+    students.forEach(function (u) { ids[String(u.id)] = true; });
+    const attToday = (STAFF.attendance || []).filter(function (a) { return String(a.circleId) === String(c.id) && String(a.date || "").slice(0, 10) === today; });
+    const recToday = (STAFF.recitations || []).filter(function (x) { return String(x.circleId) === String(c.id) && String(x.date || "").slice(0, 10) === today; });
+    const attR = (STAFF.attendance || []).filter(function (a) { return ids[String(a.studentId)] && fuIn(a.date, r); });
+    const recR = (STAFF.recitations || []).filter(function (x) { return ids[String(x.studentId)] && fuIn(x.date, r); });
+    const absent = attR.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
+    const pages = Math.round(recR.reduce(function (n, x) { return n + Number(x.pagesCount || 0); }, 0) * 100) / 100;
+    const teacher = c.teacherName || (c.teacherNames || []).join(" · ") || "";
+    let h = '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(c.name) + '</div>' +
+        '<div class="muted tiny">' + esc(teacher || "بلا معلم") + (c.track ? " · " + esc(TRACK_AR[c.track] || "") : "") + '</div></div>' +
+        '<span class="pill">' + arCount(students.length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</span>' +
+      '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<span class="pill ' + (attToday.length ? "ok" : "bad") + '" style="font-size:11px;">' + (attToday.length ? "حضور النهاردة " + attToday.length : "مفيش حضور مسجل النهاردة") + '</span>' +
+      '<span class="pill ' + (recToday.length ? "ok" : "bad") + '" style="font-size:11px;">' + (recToday.length ? "تسميع النهاردة " + recToday.length : "مفيش تسميع النهاردة") + '</span>' +
+      '<span class="pill warn" style="font-size:11px;">غياب ' + absent + ' في الفترة</span>' +
+      '<span class="pill" style="font-size:11px;">' + pagesText(pages) + '</span>' +
+    '</div>';
+    return h + '</div>';
+  }).join("");
+}
+
+/* ---------- المعلمين ---------- */
+function fuTeachersHTML(r) {
+  const teachers = (STAFF.users || []).filter(function (u) { return (u.roles || []).indexOf("teacher") !== -1; });
+  if (!teachers.length) return '<div class="empty">لا يوجد معلمون في نطاقك.</div>';
+  return teachers.map(function (t) {
+    const att = (STAFF.attendance || []).filter(function (a) { return String(a.teacherId) === String(t.id); })
       .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); })[0];
-    const sinceRec = rec ? staffDaysSince(rec.date) : null;
-    const sinceCreated = staffDaysSince(st.createdAt || st.created_at);
+    const rec = (STAFF.recitations || []).filter(function (x) { return String(x.teacherId) === String(t.id); })
+      .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); })[0];
+    const last = [att, rec].filter(Boolean).sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); })[0];
+    const lastDate = last ? String(last.date || "").slice(0, 10) : "";
+    const inPeriod = lastDate && fuIn(lastDate, r);
+    const circles = (STAFF.circles || []).filter(function (c) {
+      const ids = (c.teacherIds || []).concat(c.teacherId ? [c.teacherId] : []).map(String);
+      return ids.indexOf(String(t.id)) !== -1;
+    }).map(function (c) { return c.name; });
+    return '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(t.name || "—") + '</div>' +
+        '<div class="muted tiny">' + esc(circles.join(" · ") || "بلا حلقة") + '</div></div>' +
+        '<span class="pill ' + (inPeriod ? "ok" : "bad") + '" style="font-size:11px;">' +
+          (lastDate ? (inPeriod ? "آخر تسجيل " + lastDate : "آخر تسجيل " + lastDate) : "مفيش تسجيل") + '</span>' +
+      '</div></div>';
+  }).join("");
+}
+
+/* ---------- الطلاب ---------- */
+function fuStudentsHTML(r) {
+  const q = String(FU.q || "").trim().toLowerCase();
+  let list = fuActiveStudents().filter(function (st) {
+    if (FU.circle && (st.enrolledCircleIds || []).map(String).indexOf(String(FU.circle)) === -1) return false;
+    if (!q) return true;
+    return String(st.name || "").toLowerCase().indexOf(q) !== -1 || String(st.studentCode || "").indexOf(q) !== -1;
+  });
+  if (!list.length) return '<div class="empty">مفيش طلاب مطابقين.</div>';
+  list = list.slice(0, 40);
+  return list.map(function (st) {
+    const s = fuStudentStats(st, r);
+    const tr = fuTrend(st, r);
+    const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
+    const open = String(FU.open) === String(st.id);
+    let h = '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
+        '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") + '</div></div>' +
+        (tr.txt ? '<span class="pill ' + (tr.dir > 0 ? "ok" : (tr.dir < 0 ? "bad" : "")) + '" style="font-size:11px;">' + esc(tr.txt) + '</span>' : '') +
+      '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      '<span class="pill" style="font-size:11px;">حضور ' + s.present + '</span>' +
+      '<span class="pill ' + (s.absent ? "warn" : "") + '" style="font-size:11px;">غياب ' + s.absent + '</span>' +
+      (s.excused ? '<span class="pill" style="font-size:11px;">بعذر ' + s.excused + '</span>' : '') +
+      '<span class="pill" style="font-size:11px;">' + pagesText(s.pages) + '</span>' +
+      (s.exams ? '<span class="pill" style="font-size:11px;">' + s.exams + ' اختبار · متوسط ' + (s.avgExam === null ? "—" : s.avgExam) + '</span>' : '<span class="pill" style="font-size:11px;">مفيش اختبارات</span>') +
+    '</div>';
+    h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+      '<button class="btn-mini" type="button" onclick="fuToggleDetail(\'' + esc(st.id) + '\')">' + (open ? "إخفاء" : "تقرير") + '</button>' +
+      '<button class="btn-mini" type="button" onclick="fuOpenSheet(\'' + esc(st.id) + '\')">سجل متابعة</button>' +
+      (st.phone ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="tel:' + esc(st.phone) + '">اتصال</a>' : '') +
+      (waLink(st.phone, "السلام عليكم، نتواصل معكم بخصوص متابعة الطالب " + (st.name || "") + " في مؤسسة إتقان.") ?
+        '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" target="_blank" rel="noopener" href="' + esc(waLink(st.phone, "السلام عليكم، نتواصل معكم بخصوص متابعة الطالب " + (st.name || "") + " في مؤسسة إتقان.")) + '">واتساب</a>' : '') +
+    '</div>';
+    if (open) h += fuReportHTML(st, r);
+    return h + '</div>';
+  }).join("");
+}
+
+/* تقرير الطالب في الفترة + مقارنة بالفترة اللي قبلها */
+function fuReportHTML(st, r) {
+  const s = fuStudentStats(st, r);
+  const prev = fuPrevRange(r);
+  const p = fuStudentStats(st, prev);
+  const notes = (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id) && fuIn(n.createdAt, r); })
+    .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+  const line = function (label, now, before, unit) {
+    return '<div class="muted tiny" style="margin-top:3px;">' + label + ': ' + now + (unit || "") +
+      ' <span style="opacity:.7;">(الفترة السابقة ' + before + (unit || "") + ')</span></div>';
+  };
+  let h = '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">';
+  h += '<div class="muted tiny">' + esc(alDate(r.from)) + ' إلى ' + esc(alDate(r.to)) + '</div>';
+  h += line("أيام الحضور", s.present, p.present);
+  h += line("أيام الغياب بدون عذر", s.absent, p.absent);
+  h += line("الصفحات المسمّعة", s.pages, p.pages);
+  h += line("عدد الاختبارات", s.exams, p.exams);
+  h += line("متوسط الدرجات", s.avgExam === null ? "—" : s.avgExam, p.avgExam === null ? "—" : p.avgExam);
+  if (notes.length) {
+    h += '<div class="muted tiny" style="margin-top:6px;">الملاحظات:</div>' + notes.slice(0, 5).map(function (n) {
+      return '<div class="muted tiny" style="margin-top:2px;">· ' + esc(String(n.createdAt || "").slice(0, 10)) + ' — ' +
+        esc(fuOutcomeAr(n.category) || noteCatAr(n.category)) + (n.note ? ": " + esc(n.note) : "") + '</div>';
+    }).join("");
+  }
+  return h + '</div>';
+}
+
+/* ---------- قايمة المتابعة ---------- */
+function followupQueue() {
+  const r = fuRange();
+  const out = [];
+  fuActiveStudents().forEach(function (st) {
+    const s = fuStudentStats(st, r);
+    const last = (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id); })
+      .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); })[0] || null;
     const reasons = [];
     let score = 0;
-    if (abs >= 3) { reasons.push(abs + " غياب بدون عذر في 30 يوم"); score += 100 + abs * 10; }
-    else if (abs > 0) { reasons.push(abs + " غياب بدون عذر"); score += abs * 5; }
-    /* طالب مالوش أي سجل ده أخطر من أي حاجة، لأنه مش تحت المتابعة أصلاً */
-    if (!rec) {
-      reasons.push(att.length ? "مفيش تسميع مسجل" : "مفيش تسميع ولا حضور مسجل");
-      score += 60;
-    } else if (sinceRec !== null && sinceRec >= 14) {
-      reasons.push("آخر تسميع من " + sinceRec + " يوم");
-      score += 40 + sinceRec;
+    if (s.absent >= 3) { reasons.push(s.absent + " غياب بدون عذر"); score += 100 + s.absent * 10; }
+    else if (s.absent > 0) { reasons.push(s.absent + " غياب بدون عذر"); score += s.absent * 5; }
+    if (!s.recs) { reasons.push(s.att.length ? "مفيش تسميع في الفترة" : "مفيش تسميع ولا حضور مسجل"); score += 60; }
+    else if (s.lastRec) {
+      const days = staffDaysSince(s.lastRec.date);
+      if (days !== null && days >= 14) { reasons.push("آخر تسميع من " + days + " يوم"); score += 40 + days; }
     }
-    if (!att.length && rec) { reasons.push("مفيش حضور مسجل"); score += 30; }
     if (!reasons.length) return;
-    const last = fuLastOf(st);
     const lastDays = last ? staffDaysSince(last.createdAt) : null;
-    /* لو اتواصل معاه آخر ٣ أيام، ينزل تحت شوية عشان الجديد يطلع فوق */
     if (lastDays !== null && lastDays <= 3) score -= 45;
-    out.push({ st: st, reasons: reasons, score: score, last: last, lastDays: lastDays, abs: abs, excused: excused, att: att, sinceRec: sinceRec });
+    out.push({ st: st, reasons: reasons, score: score, last: last, lastDays: lastDays });
   });
   return out.sort(function (a, b) { return b.score - a.score; });
 }
 
-function fuRowHTML(row) {
-  const st = row.st;
-  const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
-  const last = row.last;
-  const outcome = last ? fuOutcomeAr(last.category) : "";
-  const open = String(FU.open) === String(st.id);
-  const wa = waLink(st.phone, "السلام عليكم، نتواصل معكم بخصوص متابعة الطالب " + (st.name || "") + " في مؤسسة إتقان. نرجو التكرم بالتواصل معنا.");
-  let h = '<div class="card" style="padding:12px 14px;margin-bottom:8px;">';
-  h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-    '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
-    '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") + '</div></div>' +
-    '<span class="pill ' + (outcome ? (last.category === "resolved" ? "" : "gold") : "warn") + '" style="font-size:11px;">' +
-      esc(outcome || "لم يُتابع") + '</span></div>';
-  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
-    row.reasons.map(function (r) { return '<span class="pill warn" style="font-size:11px;">' + esc(r) + '</span>'; }).join("") + '</div>';
-  if (last) {
-    h += '<div class="muted tiny" style="margin-top:6px;">آخر متابعة ' + esc(String(last.createdAt || "").slice(0, 10)) +
-      (row.lastDays !== null ? " (من " + row.lastDays + " يوم)" : "") + '</div>';
+function fuQueueHTML() {
+  const all = followupQueue();
+  const list = all.filter(function (row) {
+    if (FU.filter === "none") return !row.last;
+    if (FU.filter === "done") return !!row.last;
+    return true;
+  });
+  let h = '<div class="chip-row" style="margin:0 0 10px;">' +
+    '<button class="chip' + (FU.filter === "all" ? " on" : "") + '" type="button" onclick="FU.filter=\'all\';staffHome(el(\'view-staff\'))">الكل ' + all.length + '</button>' +
+    '<button class="chip' + (FU.filter === "none" ? " on" : "") + '" type="button" onclick="FU.filter=\'none\';staffHome(el(\'view-staff\'))">لم يُتابع ' + all.filter(function (x) { return !x.last; }).length + '</button>' +
+    '<button class="chip' + (FU.filter === "done" ? " on" : "") + '" type="button" onclick="FU.filter=\'done\';staffHome(el(\'view-staff\'))">تم التواصل ' + all.filter(function (x) { return !!x.last; }).length + '</button>' +
+  '</div>';
+  if (!list.length) {
+    return h + '<div class="empty">' + (all.length ? "مفيش حد في الفلتر ده." : "مفيش حد محتاج متابعة في الفترة دي.") + '</div>';
   }
-  h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
-    (st.phone ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="tel:' + esc(st.phone) + '">اتصال</a>' : '') +
-    (wa ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="' + esc(wa) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
-    '<button class="btn-mini" type="button" onclick="fuOpenSheet(\'' + esc(st.id) + '\')">سجل متابعة</button>' +
-    '<button class="btn-mini" type="button" onclick="fuToggleDetail(\'' + esc(st.id) + '\')">' + (open ? "إخفاء الملف" : "ملفه") + '</button>' +
-    '</div>';
-  if (open) h += fuDetailHTML(st);
-  return h + '</div>';
-}
-
-/* ملف الطالب جوه القايمة: حضوره وتسميعه وآخر اختباراته وملاحظاته */
-function fuDetailHTML(st) {
-  const att = (STAFF.attendance || []).filter(function (a) { return String(a.studentId) === String(st.id); })
-    .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
-  const present = att.filter(function (a) { return String(a.status || "") === "present" || String(a.status || "") === "late"; }).length;
-  const absent = att.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
-  const excused = att.filter(function (a) { return String(a.status || "") === "absent_excused"; }).length;
-  const recs = (STAFF.recitations || []).filter(function (r) { return String(r.studentId) === String(st.id); })
-    .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); }).slice(0, 3);
-  const ex = (STAFF.exams || []).filter(function (e) { return String(e.studentId) === String(st.id); })
-    .sort(function (a, b) { return String(b.examDate || "").localeCompare(String(a.examDate || "")); })[0];
-  const notes = fuNotesOf(st).slice(0, 3);
-  let h = '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">';
-  h += '<div class="muted tiny">الحضور: ' + arCount(present, { one: "حاضر واحد", two: "حاضران", few: "حاضرين", many: "حاضرًا" }) +
-    ' · ' + arCount(absent, { one: "غائب واحد", two: "غائبان", few: "غائبين", many: "غائبًا" }) +
-    ' · ' + arCount(excused, { one: "بعذر واحد", two: "بعذرين", few: "بعذر", many: "بعذر" }) + '</div>';
-  h += '<div class="muted tiny" style="margin-top:4px;">آخر تسميع: ' +
-    (recs.length ? recs.map(function (r) { return esc(String(r.date || "").slice(0, 10)) + (r.pagesCount ? " (" + pagesText(Number(r.pagesCount)) + ")" : ""); }).join(" · ") : "لا يوجد") + '</div>';
-  if (ex) {
-    h += '<div class="muted tiny" style="margin-top:4px;">آخر اختبار: ' + esc(ex.scope || "") + ' · ' +
-      (ex.passed ? "ناجح" : "لم يجتز") + (ex.score !== "" && ex.score != null ? " · " + esc(String(ex.score)) : "") + '</div>';
-  }
-  if (notes.length) {
-    h += '<div class="muted tiny" style="margin-top:6px;">آخر الملاحظات:</div>' +
-      notes.map(function (n) {
-        return '<div class="muted tiny" style="margin-top:2px;">· ' + esc(String(n.createdAt || "").slice(0, 10)) + ' — ' +
-          esc(fuOutcomeAr(n.category) || noteCatAr(n.category)) + (n.note ? ": " + esc(n.note) : "") + '</div>';
-      }).join("");
-  }
-  return h + '</div>';
+  h += list.slice(0, 20).map(function (row) {
+    const st = row.st;
+    const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
+    const outcome = row.last ? fuOutcomeAr(row.last.category) : "";
+    const open = String(FU.open) === String(st.id);
+    let c = '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
+        '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") + '</div></div>' +
+        '<span class="pill ' + (outcome ? (row.last.category === "resolved" ? "" : "gold") : "warn") + '" style="font-size:11px;">' + esc(outcome || "لم يُتابع") + '</span>' +
+      '</div>';
+    c += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      row.reasons.map(function (x) { return '<span class="pill warn" style="font-size:11px;">' + esc(x) + '</span>'; }).join("") + '</div>';
+    if (row.last) c += '<div class="muted tiny" style="margin-top:6px;">آخر متابعة ' + esc(String(row.last.createdAt || "").slice(0, 10)) + '</div>';
+    c += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+      '<button class="btn-mini" type="button" onclick="fuOpenSheet(\'' + esc(st.id) + '\')">سجل متابعة</button>' +
+      '<button class="btn-mini" type="button" onclick="fuToggleDetail(\'' + esc(st.id) + '\')">' + (open ? "إخفاء" : "تقرير") + '</button>' +
+      (st.phone ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="tel:' + esc(st.phone) + '">اتصال</a>' : '') +
+      '</div>';
+    if (open) c += fuReportHTML(st, fuRange());
+    return c + '</div>';
+  }).join("");
+  if (list.length > 20) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وفيه ' + (list.length - 20) + ' كمان.</div>';
+  return h;
 }
 
 function fuToggleDetail(id) {
   FU.open = (String(FU.open) === String(id)) ? "" : String(id);
   staffHome(el("view-staff"));
 }
-
-/* شيت تسجيل المتابعة: نتيجة التواصل + ملاحظة */
 function fuOpenSheet(id) {
   FU.sheet = String(id);
   staffHome(el("view-staff"));
@@ -9389,45 +9519,60 @@ function fuCloseSheet() {
   FU.sheet = "";
   staffHome(el("view-staff"));
 }
+function fuSetPeriod(preset) {
+  FU.preset = String(preset); FU.from = ""; FU.to = "";
+  staffHome(el("view-staff"));
+}
+function fuSetCustom() {
+  const f = el("fuFrom"), t = el("fuTo");
+  FU.from = (f && f.value) || ""; FU.to = (t && t.value) || ""; FU.preset = "custom";
+  staffHome(el("view-staff"));
+}
+function fuSetTab(k) {
+  FU.tab = k;
+  staffHome(el("view-staff"));
+}
 
 function staffFollowup(box) {
   const u = state.user || {};
-  const all = followupQueue();
-  const list = all.filter(function (r) {
-    if (FU.circle && !examStudentCircles(r.st).some(function (c) { return String(c.id) === String(FU.circle); })) return false;
-    if (FU.filter === "none") return !r.last;
-    if (FU.filter === "done") return !!r.last;
-    return true;
-  });
-  const contactedToday = all.filter(function (r) { return r.lastDays === 0; }).length;
-
+  const r = fuRange();
+  const queue = followupQueue();
   let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>المتابعة</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
-    '<div class="muted tiny" style="margin-top:2px;">محتاجين متابعة: ' + all.length + ' · تم التواصل اليوم: ' + contactedToday + '</div></div>';
+    '<div class="muted tiny" style="margin-top:2px;">' + arCount(STAFF.circles.length, { one: "حلقة واحدة", two: "حلقتان", few: "حلقات", many: "حلقة" }) +
+    ' · ' + arCount(fuActiveStudents().length, { one: "طالب نشط واحد", two: "طالبان نشطان", few: "طلاب نشطين", many: "طالبًا نشطًا" }) +
+    ' · محتاجين متابعة ' + queue.length + '</div></div>';
 
-  /* فلاتر: الحلقة والحالة */
-  if (STAFF.circles.length > 1) {
-    h += '<div class="chip-row" style="margin:12px 0 6px;">' +
-      '<button class="chip' + (FU.circle === "" ? " on" : "") + '" type="button" onclick="FU.circle=\'\';staffHome(el(\'view-staff\'))">كل الحلقات</button>' +
-      STAFF.circles.map(function (c) {
-        return '<button class="chip' + (String(FU.circle) === String(c.id) ? " on" : "") + '" type="button" onclick="FU.circle=\'' + esc(c.id) + '\';staffHome(el(\'view-staff\'))">' + esc(c.name) + '</button>';
-      }).join("") + '</div>';
-  }
+  /* الفترة */
+  h += '<div class="chip-row" style="margin:12px 0 6px;">' +
+    '<button class="chip' + (FU.preset === "7" ? " on" : "") + '" type="button" onclick="fuSetPeriod(7)">آخر 7 أيام</button>' +
+    '<button class="chip' + (FU.preset === "30" ? " on" : "") + '" type="button" onclick="fuSetPeriod(30)">آخر 30 يوم</button>' +
+    '<button class="chip' + (FU.preset === "90" ? " on" : "") + '" type="button" onclick="fuSetPeriod(90)">آخر 90 يوم</button>' +
+  '</div>';
+  h += '<div style="display:flex;gap:8px;align-items:center;margin:0 0 6px;">' +
+    '<input id="fuFrom" class="input" type="date" value="' + esc(r.from) + '" style="flex:1;" onchange="fuSetCustom()" />' +
+    '<span class="muted tiny">إلى</span>' +
+    '<input id="fuTo" class="input" type="date" value="' + esc(r.to) + '" style="flex:1;" onchange="fuSetCustom()" />' +
+  '</div>';
+  h += '<div class="muted tiny" style="margin:0 2px 12px;">الفترة: ' + esc(alDate(r.from)) + ' إلى ' + esc(alDate(r.to)) + '</div>';
+
+  /* التبويبات */
   h += '<div class="chip-row" style="margin:0 0 12px;">' +
-    '<button class="chip' + (FU.filter === "all" ? " on" : "") + '" type="button" onclick="FU.filter=\'all\';staffHome(el(\'view-staff\'))">الكل ' + all.length + '</button>' +
-    '<button class="chip' + (FU.filter === "none" ? " on" : "") + '" type="button" onclick="FU.filter=\'none\';staffHome(el(\'view-staff\'))">لم يُتابع ' + all.filter(function (r) { return !r.last; }).length + '</button>' +
-    '<button class="chip' + (FU.filter === "done" ? " on" : "") + '" type="button" onclick="FU.filter=\'done\';staffHome(el(\'view-staff\'))">تم التواصل ' + all.filter(function (r) { return !!r.last; }).length + '</button>' +
-    '</div>';
+    '<button class="chip' + (FU.tab === "circles" ? " on" : "") + '" type="button" onclick="fuSetTab(\'circles\')">الحلقات</button>' +
+    '<button class="chip' + (FU.tab === "teachers" ? " on" : "") + '" type="button" onclick="fuSetTab(\'teachers\')">المعلمون</button>' +
+    '<button class="chip' + (FU.tab === "students" ? " on" : "") + '" type="button" onclick="fuSetTab(\'students\')">الطلاب</button>' +
+    '<button class="chip' + (FU.tab === "queue" ? " on" : "") + '" type="button" onclick="fuSetTab(\'queue\')">المتابعة ' + queue.length + '</button>' +
+  '</div>';
 
-  h += '<div class="section-title"><h2>محتاجين متابعة</h2><span class="al-count">' + list.length + '</span></div>';
-  if (!list.length) {
-    const noData = !(STAFF.attendance || []).length && !(STAFF.recitations || []).length;
-    h += '<div class="empty">' + (noData
-      ? "لسه مفيش حضور ولا تسميع مسجل في نطاقك، فأي طالب هيظهر هنا أول ما تبدأ الحلقات."
-      : "كل الطلاب عندهم حضور وتسميع. مفيش حد متأخر.") + '</div>';
+  if (FU.tab === "circles") {
+    h += fuCirclesHTML(r);
+  } else if (FU.tab === "teachers") {
+    h += fuTeachersHTML(r);
+  } else if (FU.tab === "students") {
+    h += '<div class="field"><input id="fuSearch" class="input" type="text" placeholder="ابحث بالاسم أو رقم الطالب" value="' + esc(FU.q) + '" oninput="FU.q=this.value;staffHome(el(\'view-staff\'))" /></div>';
+    h += fuStudentsHTML(r);
   } else {
-    h += list.slice(0, 20).map(fuRowHTML).join("");
-    if (list.length > 20) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وفيه ' + (list.length - 20) + ' كمان بعد دول.</div>';
+    h += fuQueueHTML();
   }
 
   /* تسجيل متابعة */
@@ -9440,7 +9585,7 @@ function staffFollowup(box) {
   }
   h += '<div class="card">' +
     (sheetStudent ? '' : '<div class="field"><label for="fuStudent">الطالب</label><select id="fuStudent" class="input">' +
-      staffStudents().map(function (st) { return '<option value="' + esc(st.id) + '">' + esc(st.name) + '</option>'; }).join("") +
+      fuActiveStudents().map(function (st) { return '<option value="' + esc(st.id) + '">' + esc(st.name) + '</option>'; }).join("") +
     '</select></div>') +
     '<div class="field"><label for="fuCat">نتيجة التواصل</label><select id="fuCat" class="input">' +
       FU_OUTCOMES.map(function (o) { return '<option value="' + esc(o.k) + '">' + esc(o.ar) + '</option>'; }).join("") +
@@ -9448,37 +9593,6 @@ function staffFollowup(box) {
     '<div class="field"><label for="fuNote">الملاحظة</label><input id="fuNote" class="input" type="text" placeholder="اتصلت، قال إيه، واتفقنا على إيه" /></div>' +
     '<button class="btn" type="button" onclick="staffSaveNote()">حفظ المتابعة</button>' +
   '</div>';
-
-  /* الحلقات مختصرة */
-  h += '<div class="section-title"><h2>حلقاتي</h2></div>';
-  if (!STAFF.circles.length) {
-    h += '<div class="empty">لا توجد حلقات في نطاقك.</div>';
-  } else {
-    STAFF.circles.forEach(function (c) {
-      const l = staffStudentsOfCircle(c.id);
-      h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-        '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(c.name) + '</div>' +
-        '<div class="muted tiny">' + esc(c.teacherName || "") + '</div></div>' +
-        '<span class="pill">' + arCount(l.length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</span></div>';
-    });
-  }
-
-  /* آخر المتابعات */
-  h += '<div class="section-title"><h2>آخر المتابعات</h2></div>';
-  if (!STAFF.notes.length) {
-    h += '<div class="empty">لا توجد ملاحظات متابعة بعد.</div>';
-  } else {
-    STAFF.notes.slice(0, 8).forEach(function (n) {
-      h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<div style="font-weight:700;font-size:13.5px;">' + esc(n.studentName || "—") + '</div>' +
-          '<span class="pill ' + (n.status === "closed" ? "" : "gold") + '">' + esc(fuOutcomeAr(n.category) || noteCatAr(n.category)) + '</span>' +
-        '</div>' +
-        '<div class="muted tiny" style="margin-top:4px;">' + esc(n.note || "") + '</div>' +
-        '<div class="muted tiny">' + esc(n.circleName || circleName(n.circleId) || "") + ' · ' + esc(String(n.createdAt || "").slice(0, 10)) + ' · ' + esc(n.authorName || "") + '</div>' +
-      '</div>';
-    });
-  }
 
   h += '<div class="note-line">صلاحيتك: متابعة الحلقات والطلاب وكتابة ملاحظات المتابعة. لا تسجّل حضورًا ولا درجات.</div>';
   box.innerHTML = h;
