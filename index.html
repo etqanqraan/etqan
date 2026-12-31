@@ -8504,7 +8504,12 @@ const NOTE_CATS = [
   { k: "general", ar: "عام" },
   { k: "attendance", ar: "انتظام الحضور" },
   { k: "level", ar: "مستوى تعليمي" },
-  { k: "behavior", ar: "سلوك" }
+  { k: "behavior", ar: "سلوك" },
+  { k: "contacted", ar: "تم التواصل" },
+  { k: "promised", ar: "وعد بالحضور" },
+  { k: "no_answer", ar: "لا يرد" },
+  { k: "escalated", ar: "يحتاج تدخل الإدارة" },
+  { k: "resolved", ar: "انتهت المتابعة" }
 ];
 
 function noteCatAr(k) {
@@ -8651,10 +8656,27 @@ function staffTester(box) {
 }
 
 /* نموذج الاختبار: بيتغيّر بحسب مسار الطالب، فالمختبر ما يسجّلش حفظًا لطالب تجويد */
-const EX = { q: "", list: [], studentId: "", scope: "جزء", juz: 1, stage: 1, dir: "start",
+const EX = { q: "", list: [], studentId: "", track: "", trackStudent: "", scope: "جزء", juz: 1, stage: 1, dir: "start",
   mistakes: [], mistakesLoaded: false, page: 0, juzView: 0 };
 
 function examTrackKeyOf(st) { return st ? trackOf(st) : "memorization"; }
+
+/* نوع الاختبار تلقائي من حلقة الطالب، والمختبر يقدر يغيّره لو الطالب في حلقتين */
+function examAutoTrack(st) {
+  const tracks = examStudentCircles(st).map(function (c) { return String(c.track || ""); }).filter(Boolean);
+  return tracks.length ? tracks[0] : examTrackKeyOf(st);
+}
+function examTrackChoices(st) {
+  const seen = {}, out = [];
+  examStudentCircles(st).forEach(function (c) {
+    const k = String(c.track || "");
+    if (!k || seen[k]) return;
+    seen[k] = true;
+    out.push({ key: k, from: c.name || "" });
+  });
+  if (!out.length) out.push({ key: examTrackKeyOf(st), from: "" });
+  return out;
+}
 
 function examScopes(track) {
   if (track === "recitation") return [["جزء", "اختبار جزء"], ["تلاوة", "اختبار تلاوة"]];
@@ -8801,16 +8823,23 @@ function examEdgesPaint() {
   const box = el("exEdges");
   if (!box) return;
   if (EX.scope === "مرحلة") {
-    const r = examStageRange(EX.stage, EX.dir);
-    box.textContent = examRangeEdgesText(r[0], r[1]);
+    const c = examStageCumulative(EX.stage, EX.dir);
+    box.textContent = examRangeEdgesText(c[0], c[1]);
   } else {
     box.textContent = examRangeEdgesText(EX.juz, EX.juz);
   }
 }
 
+/* اختبار المرحلة تراكمي: كل اللي قبلها + التركيز على الخمسة الحالية */
+function examStageCumulative(stage, dir) {
+  const s = Math.min(6, Math.max(1, Number(stage) || 1));
+  return (dir === "end") ? [30 - s * 5 + 1, 30] : [1, s * 5];
+}
 function examStageLine() {
   const r = examStageRange(EX.stage, EX.dir);
-  return "المرحلة " + juzWord(EX.stage) + " · الأجزاء " + r[0] + "–" + r[1] + (EX.dir === "end" ? " (من النهاية)" : " (من البداية)");
+  const c = examStageCumulative(EX.stage, EX.dir);
+  return "المرحلة " + juzWord(EX.stage) + " · التركيز على الأجزاء " + r[0] + "–" + r[1] +
+    " · تراكمي من " + c[0] + " إلى " + c[1] + (EX.dir === "end" ? " (من النهاية)" : " (من البداية)");
 }
 
 function examScopeBoxHTML(scope, track) {
@@ -8834,7 +8863,7 @@ function examScopeBoxHTML(scope, track) {
           '<button class="chip' + (EX.dir === "end" ? " on" : "") + '" type="button" onclick="EX.dir=\'end\';examStageSwap()">من النهاية</button>' +
         '</div></div>' +
       '<div class="muted tiny" id="exStageLine" style="margin:0 0 4px;">' + examStageLine() + '</div>' +
-      '<div class="muted tiny" id="exEdges" style="margin:0 0 10px;">' + (function () { const rr = examStageRange(EX.stage, EX.dir); return examRangeEdgesText(rr[0], rr[1]); })() + '</div>' +
+      '<div class="muted tiny" id="exEdges" style="margin:0 0 10px;">' + (function () { const cc = examStageCumulative(EX.stage, EX.dir); return examRangeEdgesText(cc[0], cc[1]); })() + '</div>' +
       '<button class="btn btn-gold" style="margin-bottom:8px;" type="button" onclick="examOpenStage()">افتح أجزاء المرحلة</button>';
   }
   return '<button class="btn btn-gold" style="margin-bottom:8px;" type="button" onclick="examOpenJuz(1)">افتح المصحف من الأول</button>' +
@@ -8884,13 +8913,23 @@ function examPaintScore() {
 }
 
 function examFieldsHTML(st) {
-  const track = examTrackKeyOf(st);
+  if (EX.trackStudent !== String(st.id)) { EX.trackStudent = String(st.id); EX.track = examAutoTrack(st); }
+  const track = EX.track || examAutoTrack(st);
   const scopes = examScopes(track);
   const L = examLabels(track);
   if (EX.scope !== "جزء" && !scopes.some(function (x) { return x[0] === EX.scope; })) EX.scope = scopes[0][0];
   let h = examStudentCard(st);
-  h += '<div class="muted tiny" style="margin:0 0 8px;">المسار: ' + esc(trackName(track)) + '</div>';
-  h += '<div class="field"><label for="exScope">نوع الاختبار</label><select id="exScope" class="input" onchange="EX.scope=this.value;examScopeSwap()">' +
+  const choices = examTrackChoices(st);
+  h += '<div class="field"><label>نوع الاختبار</label><div class="chip-row" style="margin:0 0 6px;">' +
+    choices.map(function (c) {
+      return '<button class="chip' + (EX.track === c.key ? " on" : "") + '" type="button" onclick="examPickTrack(\'' + esc(c.key) + '\')">' +
+        esc(trackName(c.key)) + '</button>';
+    }).join("") + '</div>' +
+    '<div class="muted tiny" style="margin:0 0 10px;">' +
+      (choices.length > 1 ? "الطالب في أكتر من حلقة، اختار نوع الاختبار اللي هتمتحنه فيه."
+        : "تلقائي من حلقة الطالب: " + esc(trackName(choices[0].key)) + ". تقدر تغيّره.") +
+    '</div></div>';
+  h += '<div class="field"><label for="exScope">نطاق الاختبار</label><select id="exScope" class="input" onchange="EX.scope=this.value;examScopeSwap()">' +
     scopes.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (EX.scope === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join("") + '</select></div>';
   h += '<div id="exScopeBox">' + examScopeBoxHTML(EX.scope, track) + '</div>';
   h += '<div style="display:flex;gap:8px;">' +
@@ -8928,6 +8967,14 @@ function examFormHTML(students, withMushaf) {
     '</div><div id="exStudentList" style="margin-bottom:10px;">' + examStudentListHTML() + '</div>';
   h += '<div id="exTrackBox">' + (EX.studentId ? examFieldsHTML(staffStudentById(EX.studentId)) : '<div class="empty">اختر الطالب أولًا.</div>') + '</div>';
   return h;
+}
+
+function examPickTrack(k) {
+  EX.track = k;
+  const scopes = examScopes(k);
+  if (!scopes.some(function (x) { return x[0] === EX.scope; })) EX.scope = scopes[0][0];
+  const box = el("exTrackBox");
+  if (box) box.innerHTML = examFieldsHTML(staffStudentById(EX.studentId));
 }
 
 function examScopeSwap() {
@@ -9034,16 +9081,25 @@ async function examOpenJuz(juz) {
   }
 }
 async function examOpenStage() {
-  const r = examStageRange(EX.stage, EX.dir);
+  const focus = examStageRange(EX.stage, EX.dir);
+  const cum = examStageCumulative(EX.stage, EX.dir);
   const st = staffStudentById(EX.studentId);
-  let list = [];
-  for (let j = r[0]; j <= r[1]; j++) list.push(j);
-  let h = '<div class="exam-bar"><span class="muted tiny">' + esc(examStageLine()) + '</span></div>';
-  h += list.map(function (j) {
+  const row = function (j, tag) {
     return '<button class="alx-row" type="button" onclick="examOpenJuz(' + j + ')">' +
       '<span class="alx-body"><span class="alx-t">الجزء ' + juzWord(j) + '</span>' +
-      '<span class="alx-m">صفحة ' + (examJuzRange(j).start || "—") + '</span></span><span class="alx-go">‹</span></button>';
-  }).join("");
+      '<span class="alx-m">صفحة ' + (examJuzRange(j).start || "—") + '</span></span>' +
+      (tag ? '<span class="alx-tag">' + esc(tag) + '</span>' : '') +
+      '<span class="alx-go">‹</span></button>';
+  };
+  let focusRows = [], reviewRows = [];
+  for (let j = focus[0]; j <= focus[1]; j++) focusRows.push(row(j, "التركيز"));
+  for (let j = cum[0]; j <= cum[1]; j++) if (j < focus[0] || j > focus[1]) reviewRows.push(row(j, "مراجعة"));
+  let h = '<div class="exam-bar"><span class="muted tiny">' + esc(examStageLine()) + '</span></div>';
+  h += focusRows.join("");
+  if (reviewRows.length) {
+    h += '<div class="alx-gh" style="margin:12px 2px 6px;"><span class="alx-gt">مراجعة تراكمية</span>' +
+      '<span class="alx-cnt">' + reviewRows.length + '</span></div>' + reviewRows.join("");
+  }
   examModalOpen(h, "مرحلة " + juzWord(EX.stage) + (st ? " · " + st.name : ""));
 }
 /* تسجيل خطأ أو تنبيه على آية بعينها من جوه المصحف */
@@ -9150,9 +9206,10 @@ async function staffSaveExam() {
   if (scope === "جزء" && (!juz || juz < 1 || juz > 30)) { toast("حدد الجزء", "err"); return; }
   const st = staffStudentById(studentId);
   const u = state.user || {};
-  const track = examTrackKeyOf(st);
+  const track = EX.track || examTrackKeyOf(st);
   const range = examStageRange(stage, EX.dir);
-  const subject = scope === "مرحلة" ? ("مرحلة " + juzWord(stage) + " · الأجزاء " + range[0] + "–" + range[1] + (EX.dir === "end" ? " من النهاية" : ""))
+  const cum = examStageCumulative(stage, EX.dir);
+  const subject = scope === "مرحلة" ? ("مرحلة " + juzWord(stage) + " · تراكمي " + cum[0] + "–" + cum[1] + " · التركيز " + range[0] + "–" + range[1] + (EX.dir === "end" ? " من النهاية" : ""))
     : (scope === "جزء" ? ("الجزء " + juz) : scope);
   const notesLine = "أخطاء: " + r.mistakes + " · تنبيهات: " + r.prompts + (note ? " · " + note : "");
   const rows = STAFF.exams.map(function (e) {
@@ -9183,6 +9240,36 @@ function staffDaysSince(iso) {
   return Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000));
 }
 
+/* نتائج التواصل: كل مكالمة بتتسجل بنتيجتها، وآخر نتيجة هي حالة الطالب. */
+const FU_OUTCOMES = [
+  { k: "contacted", ar: "تم التواصل" },
+  { k: "promised", ar: "وعد بالحضور" },
+  { k: "no_answer", ar: "لا يرد" },
+  { k: "escalated", ar: "يحتاج تدخل الإدارة" },
+  { k: "resolved", ar: "انتهت المتابعة" }
+];
+const FU = { circle: "", filter: "all", open: "", sheet: "" };
+
+function fuOutcomeAr(k) {
+  const hit = FU_OUTCOMES.filter(function (x) { return x.k === String(k); })[0];
+  return hit ? hit.ar : "";
+}
+function fuNotesOf(st) {
+  return (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id); })
+    .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+}
+function fuLastOf(st) { return fuNotesOf(st)[0] || null; }
+
+/* واتساب: الرقم المصري 01xxxxxxxxx بيتحول 201xxxxxxxxx */
+function waLink(phone, text) {
+  let p = String(phone || "").replace(/[^\d+]/g, "");
+  if (p.indexOf("+") === 0) p = p.slice(1);
+  else if (p.indexOf("00") === 0) p = p.slice(2);
+  else if (p.indexOf("0") === 0) p = "20" + p.slice(1);
+  if (!p) return "";
+  return "https://wa.me/" + p + (text ? "?text=" + encodeURIComponent(text) : "");
+}
+
 /* مين محتاج متابعة النهاردة وليه — ده شغل المتابع، مش ملخص الحلقات */
 function followupQueue() {
   const today = todayISO();
@@ -9195,6 +9282,7 @@ function followupQueue() {
       return String(a.studentId) === String(st.id) && String(a.date || "").slice(0, 10) >= from;
     });
     const abs = att.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
+    const excused = att.filter(function (a) { return String(a.status || "") === "absent_excused"; }).length;
     const rec = STAFF.recitations.filter(function (r) { return String(r.studentId) === String(st.id); })
       .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); })[0];
     const sinceRec = rec ? staffDaysSince(rec.date) : null;
@@ -9203,79 +9291,171 @@ function followupQueue() {
     let score = 0;
     if (abs >= 3) { reasons.push(abs + " غياب بدون عذر في 30 يوم"); score += 100 + abs * 10; }
     else if (abs > 0) { reasons.push(abs + " غياب بدون عذر"); score += abs * 5; }
-    if (sinceRec === null && sinceCreated !== null && sinceCreated >= 14) { reasons.push("مسجل منذ " + sinceCreated + " أيام بلا تسميع"); score += 60; }
+    if (sinceRec === null && sinceCreated !== null && sinceCreated >= 14) { reasons.push("مسجل من " + sinceCreated + " يوم ومفيش تسميع"); score += 60; }
     else if (sinceRec !== null && sinceRec >= 14) { reasons.push("آخر تسميع من " + sinceRec + " يوم"); score += 40 + sinceRec; }
-    if (!att.length && sinceCreated !== null && sinceCreated >= 7) { reasons.push("لا يوجد حضور مسجل"); score += 30; }
+    if (!att.length && sinceCreated !== null && sinceCreated >= 7) { reasons.push("مفيش حضور مسجل"); score += 30; }
     if (!reasons.length) return;
-    const note = (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id); })
-      .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); })[0];
-    out.push({ st: st, reasons: reasons, score: score, lastNote: note ? String(note.createdAt || "").slice(0, 10) : "" });
+    const last = fuLastOf(st);
+    const lastDays = last ? staffDaysSince(last.createdAt) : null;
+    /* لو اتواصل معاه آخر ٣ أيام، ينزل تحت شوية عشان الجديد يطلع فوق */
+    if (lastDays !== null && lastDays <= 3) score -= 45;
+    out.push({ st: st, reasons: reasons, score: score, last: last, lastDays: lastDays, abs: abs, excused: excused, att: att, sinceRec: sinceRec });
   });
   return out.sort(function (a, b) { return b.score - a.score; });
 }
 
+function fuRowHTML(row) {
+  const st = row.st;
+  const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
+  const last = row.last;
+  const outcome = last ? fuOutcomeAr(last.category) : "";
+  const open = String(FU.open) === String(st.id);
+  const wa = waLink(st.phone, "السلام عليكم، نتواصل معكم بخصوص متابعة الطالب " + (st.name || "") + " في مؤسسة إتقان. نرجو التكرم بالتواصل معنا.");
+  let h = '<div class="card" style="padding:12px 14px;margin-bottom:8px;">';
+  h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+    '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
+    '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") + '</div></div>' +
+    '<span class="pill ' + (outcome ? (last.category === "resolved" ? "" : "gold") : "warn") + '" style="font-size:11px;">' +
+      esc(outcome || "لم يُتابع") + '</span></div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+    row.reasons.map(function (r) { return '<span class="pill warn" style="font-size:11px;">' + esc(r) + '</span>'; }).join("") + '</div>';
+  if (last) {
+    h += '<div class="muted tiny" style="margin-top:6px;">آخر متابعة ' + esc(String(last.createdAt || "").slice(0, 10)) +
+      (row.lastDays !== null ? " (من " + row.lastDays + " يوم)" : "") + '</div>';
+  }
+  h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+    (st.phone ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="tel:' + esc(st.phone) + '">اتصال</a>' : '') +
+    (wa ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="' + esc(wa) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+    '<button class="btn-mini" type="button" onclick="fuOpenSheet(\'' + esc(st.id) + '\')">سجل متابعة</button>' +
+    '<button class="btn-mini" type="button" onclick="fuToggleDetail(\'' + esc(st.id) + '\')">' + (open ? "إخفاء الملف" : "ملفه") + '</button>' +
+    '</div>';
+  if (open) h += fuDetailHTML(st);
+  return h + '</div>';
+}
+
+/* ملف الطالب جوه القايمة: حضوره وتسميعه وآخر اختباراته وملاحظاته */
+function fuDetailHTML(st) {
+  const att = (STAFF.attendance || []).filter(function (a) { return String(a.studentId) === String(st.id); })
+    .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
+  const present = att.filter(function (a) { return String(a.status || "") === "present" || String(a.status || "") === "late"; }).length;
+  const absent = att.filter(function (a) { return String(a.status || "") === "absent_unexcused"; }).length;
+  const excused = att.filter(function (a) { return String(a.status || "") === "absent_excused"; }).length;
+  const recs = (STAFF.recitations || []).filter(function (r) { return String(r.studentId) === String(st.id); })
+    .sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); }).slice(0, 3);
+  const ex = (STAFF.exams || []).filter(function (e) { return String(e.studentId) === String(st.id); })
+    .sort(function (a, b) { return String(b.examDate || "").localeCompare(String(a.examDate || "")); })[0];
+  const notes = fuNotesOf(st).slice(0, 3);
+  let h = '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px;">';
+  h += '<div class="muted tiny">الحضور: ' + arCount(present, { one: "حاضر واحد", two: "حاضران", few: "حاضرين", many: "حاضرًا" }) +
+    ' · ' + arCount(absent, { one: "غائب واحد", two: "غائبان", few: "غائبين", many: "غائبًا" }) +
+    ' · ' + arCount(excused, { one: "بعذر واحد", two: "بعذرين", few: "بعذر", many: "بعذر" }) + '</div>';
+  h += '<div class="muted tiny" style="margin-top:4px;">آخر تسميع: ' +
+    (recs.length ? recs.map(function (r) { return esc(String(r.date || "").slice(0, 10)) + (r.pagesCount ? " (" + pagesText(Number(r.pagesCount)) + ")" : ""); }).join(" · ") : "لا يوجد") + '</div>';
+  if (ex) {
+    h += '<div class="muted tiny" style="margin-top:4px;">آخر اختبار: ' + esc(ex.scope || "") + ' · ' +
+      (ex.passed ? "ناجح" : "لم يجتز") + (ex.score !== "" && ex.score != null ? " · " + esc(String(ex.score)) : "") + '</div>';
+  }
+  if (notes.length) {
+    h += '<div class="muted tiny" style="margin-top:6px;">آخر الملاحظات:</div>' +
+      notes.map(function (n) {
+        return '<div class="muted tiny" style="margin-top:2px;">· ' + esc(String(n.createdAt || "").slice(0, 10)) + ' — ' +
+          esc(fuOutcomeAr(n.category) || noteCatAr(n.category)) + (n.note ? ": " + esc(n.note) : "") + '</div>';
+      }).join("");
+  }
+  return h + '</div>';
+}
+
+function fuToggleDetail(id) {
+  FU.open = (String(FU.open) === String(id)) ? "" : String(id);
+  staffHome(el("view-staff"));
+}
+
+/* شيت تسجيل المتابعة: نتيجة التواصل + ملاحظة */
+function fuOpenSheet(id) {
+  FU.sheet = String(id);
+  staffHome(el("view-staff"));
+  setTimeout(function () {
+    const n = el("fuNote");
+    if (n && n.scrollIntoView) n.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 60);
+}
+function fuCloseSheet() {
+  FU.sheet = "";
+  staffHome(el("view-staff"));
+}
+
 function staffFollowup(box) {
   const u = state.user || {};
-  const queue = followupQueue();
+  const all = followupQueue();
+  const list = all.filter(function (r) {
+    if (FU.circle && !examStudentCircles(r.st).some(function (c) { return String(c.id) === String(FU.circle); })) return false;
+    if (FU.filter === "none") return !r.last;
+    if (FU.filter === "done") return !!r.last;
+    return true;
+  });
+  const contactedToday = all.filter(function (r) { return r.lastDays === 0; }).length;
+
   let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>المتابعة</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
-    '<div class="muted tiny" style="margin-top:2px;">' + arCount(STAFF.circles.length, { one: "حلقة واحدة", two: "حلقتان", few: "حلقات", many: "حلقة" }) +
-    ' · ' + arCount(staffStudents().length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</div></div>';
+    '<div class="muted tiny" style="margin-top:2px;">محتاجين متابعة: ' + all.length + ' · تم التواصل اليوم: ' + contactedToday + '</div></div>';
 
-  /* 1) اللي محتاجين متابعة النهاردة */
-  h += '<div class="section-title"><h2>محتاجين متابعة</h2><span class="al-count">' + queue.length + '</span></div>';
-  if (!queue.length) {
-    h += '<div class="empty">لا يوجد من يحتاج متابعة الآن. كل شيء على ما يرام.</div>';
+  /* فلاتر: الحلقة والحالة */
+  if (STAFF.circles.length > 1) {
+    h += '<div class="chip-row" style="margin:12px 0 6px;">' +
+      '<button class="chip' + (FU.circle === "" ? " on" : "") + '" type="button" onclick="FU.circle=\'\';staffHome(el(\'view-staff\'))">كل الحلقات</button>' +
+      STAFF.circles.map(function (c) {
+        return '<button class="chip' + (String(FU.circle) === String(c.id) ? " on" : "") + '" type="button" onclick="FU.circle=\'' + esc(c.id) + '\';staffHome(el(\'view-staff\'))">' + esc(c.name) + '</button>';
+      }).join("") + '</div>';
+  }
+  h += '<div class="chip-row" style="margin:0 0 12px;">' +
+    '<button class="chip' + (FU.filter === "all" ? " on" : "") + '" type="button" onclick="FU.filter=\'all\';staffHome(el(\'view-staff\'))">الكل ' + all.length + '</button>' +
+    '<button class="chip' + (FU.filter === "none" ? " on" : "") + '" type="button" onclick="FU.filter=\'none\';staffHome(el(\'view-staff\'))">لم يُتابع ' + all.filter(function (r) { return !r.last; }).length + '</button>' +
+    '<button class="chip' + (FU.filter === "done" ? " on" : "") + '" type="button" onclick="FU.filter=\'done\';staffHome(el(\'view-staff\'))">تم التواصل ' + all.filter(function (r) { return !!r.last; }).length + '</button>' +
+    '</div>';
+
+  h += '<div class="section-title"><h2>محتاجين متابعة</h2><span class="al-count">' + list.length + '</span></div>';
+  if (!list.length) {
+    h += '<div class="empty">مفيش حد محتاج متابعة دلوقتي. كله تمام.</div>';
   } else {
-    queue.slice(0, 15).forEach(function (row) {
-      const st = row.st;
-      const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
-      h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-          '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
-          '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") +
-          (row.lastNote ? " · آخر متابعة " + esc(row.lastNote) : " · لا متابعة سابقة") + '</div></div>' +
-        '</div>';
-      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
-        row.reasons.map(function (r) { return '<span class="pill warn" style="font-size:11px;">' + esc(r) + '</span>'; }).join("") + '</div>';
-      h += '<div style="display:flex;gap:8px;margin-top:10px;">' +
-        (st.phone ? '<a class="btn-mini" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" href="tel:' + esc(st.phone) + '">اتصال</a>' : '') +
-        '<button class="btn-mini" type="button" onclick="staffFollowupNote(\'' + esc(st.id) + '\')">سجل متابعة</button>' +
-        '</div>';
-      h += '</div>';
-    });
-    if (queue.length > 15) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وهناك ' + (queue.length - 15) + ' أخرى بعد هؤلاء.</div>';
+    h += list.slice(0, 20).map(fuRowHTML).join("");
+    if (list.length > 20) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وفيه ' + (list.length - 20) + ' كمان بعد دول.</div>';
   }
 
-  /* 2) ملاحظة متابعة */
-  h += '<div class="section-title"><h2>ملاحظة متابعة</h2></div>';
+  /* تسجيل متابعة */
+  h += '<div class="section-title"><h2>تسجيل متابعة</h2></div>';
+  const sheetStudent = FU.sheet ? staffStudentById(FU.sheet) : null;
+  if (sheetStudent) {
+    h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">' +
+      '<div style="font-weight:800;color:var(--green);">' + esc(sheetStudent.name || "—") + '</div>' +
+      '<button class="btn-mini" type="button" onclick="fuCloseSheet()">تغيير الطالب</button></div>';
+  }
   h += '<div class="card">' +
-    '<div class="field"><label for="fuStudent">الطالب</label><select id="fuStudent" class="input">' +
+    (sheetStudent ? '' : '<div class="field"><label for="fuStudent">الطالب</label><select id="fuStudent" class="input">' +
       staffStudents().map(function (st) { return '<option value="' + esc(st.id) + '">' + esc(st.name) + '</option>'; }).join("") +
+    '</select></div>') +
+    '<div class="field"><label for="fuCat">نتيجة التواصل</label><select id="fuCat" class="input">' +
+      FU_OUTCOMES.map(function (o) { return '<option value="' + esc(o.k) + '">' + esc(o.ar) + '</option>'; }).join("") +
     '</select></div>' +
-    '<div class="field"><label for="fuCat">التصنيف</label><select id="fuCat" class="input">' +
-      '<option value="general">عام</option><option value="attendance">انتظام الحضور</option><option value="level">مستوى تعليمي</option><option value="behavior">سلوك</option>' +
-    '</select></div>' +
-    '<div class="field"><label for="fuNote">الملاحظة</label><input id="fuNote" class="input" type="text" placeholder="اكتب ملاحظتك" /></div>' +
-    '<button class="btn" type="button" onclick="staffSaveNote()">حفظ الملاحظة</button>' +
+    '<div class="field"><label for="fuNote">الملاحظة</label><input id="fuNote" class="input" type="text" placeholder="اتصلت، قال إيه، واتفقنا على إيه" /></div>' +
+    '<button class="btn" type="button" onclick="staffSaveNote()">حفظ المتابعة</button>' +
   '</div>';
 
-  /* 3) الحلقات بشكل مختصر */
+  /* الحلقات مختصرة */
   h += '<div class="section-title"><h2>حلقاتي</h2></div>';
   if (!STAFF.circles.length) {
     h += '<div class="empty">لا توجد حلقات في نطاقك.</div>';
   } else {
     STAFF.circles.forEach(function (c) {
-      const list = staffStudentsOfCircle(c.id);
+      const l = staffStudentsOfCircle(c.id);
       h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
         '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(c.name) + '</div>' +
         '<div class="muted tiny">' + esc(c.teacherName || "") + '</div></div>' +
-        '<span class="pill">' + arCount(list.length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</span></div>';
+        '<span class="pill">' + arCount(l.length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</span></div>';
     });
   }
 
-  /* 4) آخر الملاحظات */
-  h += '<div class="section-title"><h2>آخر الملاحظات</h2></div>';
+  /* آخر المتابعات */
+  h += '<div class="section-title"><h2>آخر المتابعات</h2></div>';
   if (!STAFF.notes.length) {
     h += '<div class="empty">لا توجد ملاحظات متابعة بعد.</div>';
   } else {
@@ -9283,10 +9463,10 @@ function staffFollowup(box) {
       h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
           '<div style="font-weight:700;font-size:13.5px;">' + esc(n.studentName || "—") + '</div>' +
-          '<span class="pill ' + (n.status === "closed" ? "" : "warn") + '">' + (n.status === "closed" ? "مغلقة" : "مفتوحة") + '</span>' +
+          '<span class="pill ' + (n.status === "closed" ? "" : "gold") + '">' + esc(fuOutcomeAr(n.category) || noteCatAr(n.category)) + '</span>' +
         '</div>' +
         '<div class="muted tiny" style="margin-top:4px;">' + esc(n.note || "") + '</div>' +
-        '<div class="muted tiny">' + esc(n.circleName || circleName(n.circleId) || "") + ' · ' + esc(String(n.createdAt || "").slice(0, 10)) + '</div>' +
+        '<div class="muted tiny">' + esc(n.circleName || circleName(n.circleId) || "") + ' · ' + esc(String(n.createdAt || "").slice(0, 10)) + ' · ' + esc(n.authorName || "") + '</div>' +
       '</div>';
     });
   }
@@ -9295,19 +9475,8 @@ function staffFollowup(box) {
   box.innerHTML = h;
 }
 
-/* «سجل متابعة» من صف طالب: يفتح النموذج عليه على طول */
-function staffFollowupNote(studentId) {
-  const sel = el("fuStudent");
-  if (sel && studentId) sel.value = studentId;
-  const note = el("fuNote");
-  if (note) {
-    if (note.scrollIntoView) note.scrollIntoView({ block: "center", behavior: "smooth" });
-    setTimeout(function () { try { note.focus(); } catch (e) {} }, 250);
-  }
-}
-
 async function staffSaveNote() {
-  const studentId = (el("fuStudent") || {}).value || "";
+  const studentId = FU.sheet || (el("fuStudent") || {}).value || "";
   const category = (el("fuCat") || {}).value || "general";
   const note = String((el("fuNote") || {}).value || "").trim();
   if (!studentId || !note) { toast("اختر الطالب واكتب الملاحظة", "err"); return; }
@@ -9320,12 +9489,13 @@ async function staffSaveNote() {
   rows.push({ id: "FUN-" + Date.now().toString(36), student_id: studentId, student_name: st ? st.name : "",
     gender: (st && st.gender) || "male", circle_id: (st && (st.enrolledCircleIds || [])[0]) || "",
     circle_name: circleName((st && (st.enrolledCircleIds || [])[0]) || ""), author_id: u.id, author_name: u.name,
-    category: category, status: "open", note: note });
+    category: category, status: (category === "resolved" ? "closed" : "open"), note: note });
   try {
     const r = await api("syncFollowUp", { followUpNotes: rows });
     if (r && Array.isArray(r.followUpNotes)) STAFF.notes = r.followUpNotes;
+    FU.sheet = ""; FU.open = "";
     staffHome(el("view-staff"));
-    toast("تم حفظ الملاحظة");
+    toast("تم حفظ المتابعة");
   } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
 }
 
