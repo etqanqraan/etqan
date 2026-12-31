@@ -1038,6 +1038,33 @@ body.pub-view .app-main { padding-bottom: 24px; }
 .alx-go { color: #c2baa8; font-size: 15px; }
 .alx-tag { flex: none; font-size: 10px; font-weight: 800; color: #6b6353; background: #f1ece0; border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
 
+/* مودال مصحف الاختبار */
+.exam-modal { position: fixed; inset: 0; z-index: 95; background: rgba(6, 26, 19, .5); display: grid; place-items: center; padding: 10px; }
+.exam-modal.hidden { display: none; }
+.exam-modal-card { background: #fffdf8; border-radius: 18px; width: 100%; max-width: 760px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 50px rgba(0, 0, 0, .25); }
+.exam-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+.exam-modal-head b { font-size: 15px; color: var(--green); }
+.exam-modal-body { overflow-y: auto; padding: 12px 14px 22px; -webkit-overflow-scrolling: touch; }
+.exam-bar { position: sticky; top: 0; background: #fffdf8; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; z-index: 2; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.exam-page { font-size: 19px; line-height: 2.1; color: #22303a; }
+.exam-page + .exam-page { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+.exam-page-num { font-size: 11px; color: #a89f8b; text-align: center; margin: 6px 0 2px; }
+.exam-surah { text-align: center; font-weight: 800; color: var(--green); font-size: 15px; margin: 10px 0 6px; }
+.exam-ayah { cursor: pointer; }
+.exam-ayah.bad { background: #fbdcd6; border-radius: 4px; }
+.exam-ayah.warn { background: #fdf0d2; border-radius: 4px; }
+.ets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120; background: #fff; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; box-shadow: 0 -8px 30px rgba(0, 0, 0, .15); }
+.ets.hidden { display: none; }
+.ets-t { width: 100%; font-size: 13px; font-weight: 800; color: var(--green); margin-bottom: 4px; }
+.ets button { flex: 1; }
+.exam-num { font-size: 11px; color: #9a7b22; }
+.exam-score { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; margin: 4px 0 10px; flex-wrap: wrap; }
+.exam-score.ok { background: #eef7f0; border: 1px solid #bcd9c6; }
+.exam-score.bad { background: #fdeeeb; border: 1px solid #f0c3ba; }
+.es-num { font-size: 22px; font-weight: 800; color: var(--green); }
+.es-lbl { font-size: 12.5px; font-weight: 700; color: #4a4436; }
+.es-d { font-size: 11px; color: #8b8474; margin-inline-start: auto; }
+
 /* -------------------------------- القرارات ------------------------------- */
 .dc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dc-date { font-size: 11.5px; color: var(--muted); }
@@ -8563,6 +8590,9 @@ function staffTester(box) {
 }
 
 /* نموذج الاختبار: بيتغيّر بحسب مسار الطالب، فالمختبر ما يسجّلش حفظًا لطالب تجويد */
+const EX = { q: "", list: [], studentId: "", scope: "جزء", juz: 1, stage: 1, dir: "start",
+  mistakes: [], mistakesLoaded: false, page: 0, juzView: 0 };
+
 function examTrackKeyOf(st) { return st ? trackOf(st) : "memorization"; }
 
 function examScopes(track) {
@@ -8577,91 +8607,493 @@ function examLabels(track) {
   return { a: "الحفظ", b: "التجويد", c: "الأداء" };
 }
 
+function staffUserById(id) {
+  return (STAFF.users || []).filter(function (u) { return String(u.id) === String(id); })[0] || null;
+}
+function staffCircleById(id) {
+  return (STAFF.circles || []).filter(function (c) { return String(c.id) === String(id); })[0] || null;
+}
+function examStudentCircles(st) {
+  return ((st && st.enrolledCircleIds) || []).map(staffCircleById).filter(Boolean);
+}
+function examTeachersOf(st) {
+  const names = [];
+  examStudentCircles(st).forEach(function (c) {
+    let arr = (c.teacherNames && c.teacherNames.length) ? c.teacherNames.slice() : (c.teacherName ? [c.teacherName] : []);
+    if (!arr.length) {
+      const tids = (c.teacherIds || []).concat(c.teacherId ? [c.teacherId] : []);
+      tids.forEach(function (id) { const u = staffUserById(id); if (u && u.name) arr.push(u.name); });
+    }
+    arr.forEach(function (n) { if (n && names.indexOf(n) === -1) names.push(n); });
+  });
+  return names;
+}
+function examLastOf(st) {
+  return (STAFF.exams || []).filter(function (e) { return String(e.studentId) === String(st.id); })
+    .sort(function (a, b) { return String(b.examDate || "").localeCompare(String(a.examDate || "")); })[0] || null;
+}
+
+/* ───────── بحث الطالب بدل قايمة طويلة ───────── */
+function examSearchHits() {
+  const q = String(EX.q || "").trim().toLowerCase();
+  const list = EX.list || [];
+  if (!q) return list;
+  return list.filter(function (st) {
+    return String(st.name || "").toLowerCase().indexOf(q) !== -1 || String(st.studentCode || "").indexOf(q) !== -1;
+  });
+}
+function examStudentListHTML() {
+  const hit = examSearchHits();
+  if (!hit.length) return '<div class="empty" style="padding:12px;">مفيش طالب بالاسم أو الرقم ده.</div>';
+  const show = hit.slice(0, EX.q ? 8 : 4);
+  let h = show.map(function (st) {
+    const on = String(st.id) === String(EX.studentId);
+    const circ = examStudentCircles(st).map(function (c) { return c.name; }).join(" · ");
+    return '<button class="alx-row' + (on ? " new" : "") + '" type="button" onclick="examPickStudent(\'' + esc(st.id) + '\')">' +
+      '<span class="alx-dot' + (on ? "" : " seen") + '"></span>' +
+      '<span class="alx-body"><span class="alx-t">' + esc(st.name || "—") +
+        (st.studentCode ? ' <span class="alx-tag">' + esc(st.studentCode) + '</span>' : '') + '</span>' +
+      '<span class="alx-m">' + esc(circ || "مش مسجل في حلقة") + '</span></span></button>';
+  }).join("");
+  if (hit.length > show.length) {
+    h += '<div class="muted tiny" style="padding:6px 4px;">فيه ' + (hit.length - show.length) + ' كمان، كمّل كتابة الاسم أو اكتب الرقم.</div>';
+  }
+  return h;
+}
+function examStudentList() {
+  const box = el("exStudentList");
+  if (box) box.innerHTML = examStudentListHTML();
+}
+function examPickStudent(id) {
+  EX.studentId = id;
+  EX.q = "";
+  EX.mistakes = []; EX.mistakesLoaded = false;
+  const s = el("exSearch"); if (s) s.value = "";
+  examStudentList();
+  const box = el("exTrackBox");
+  if (box) box.innerHTML = examFieldsHTML(staffStudentById(id));
+}
+
+function examStudentCard(st) {
+  const circs = examStudentCircles(st);
+  const teachers = examTeachersOf(st);
+  const last = examLastOf(st);
+  let h = '<div class="card" style="padding:12px 14px;margin:0 0 10px;">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+      '<div style="font-weight:800;color:var(--green);font-size:15px;">' + esc(st.name || "—") + '</div>' +
+      (st.studentCode ? '<span class="pill gold">' + esc(st.studentCode) + '</span>' : '') + '</div>';
+  h += '<div class="muted tiny" style="margin-top:4px;">' +
+    (circs.length ? "الحلقة: " + esc(circs.map(function (c) { return c.name; }).join(" · ")) : "مش مسجل في حلقة") +
+    (teachers.length ? " · المعلم: " + esc(teachers.join(" · ")) : "") + '</div>';
+  if (last) {
+    h += '<div class="muted tiny" style="margin-top:4px;">آخر اختبار: ' + esc(last.scope || "") + " · " +
+      (last.passed ? "ناجح" : "لم يجتز") +
+      (last.score !== "" && last.score !== null && last.score !== undefined ? " · " + esc(String(last.score)) : "") +
+      " · اختبره " + esc(last.testerName || "—") + " · " + esc(String(last.examDate || "").slice(0, 10)) + '</div>';
+  } else {
+    h += '<div class="muted tiny" style="margin-top:4px;">مفيش اختبارات مسجلة له.</div>';
+  }
+  return h + '</div>';
+}
+
+/* ───────── الجزء والمرحلة ───────── */
+function examJuzOptions(sel) {
+  let h = "";
+  for (let j = 1; j <= 30; j++) h += '<option value="' + j + '"' + (Number(sel) === j ? " selected" : "") + '>الجزء ' + juzWord(j) + '</option>';
+  return h;
+}
+function examStageRange(stage, dir) {
+  const s = Math.min(6, Math.max(1, Number(stage) || 1));
+  return (dir === "end") ? [30 - s * 5 + 1, 30 - (s - 1) * 5] : [(s - 1) * 5 + 1, s * 5];
+}
+/* بدايات الأجزاء في مصحف المدينة — أول آية في كل جزء. آخر آية في الجزء = اللي قبل بداية اللي بعده. */
+const JUZ_START = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],
+  [12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],
+  [46,1],[51,31],[58,1],[67,1],[78,1]];
+
+function examAyahCount(s) {
+  const list = (window.QURAN && window.QURAN.surahsList) || [];
+  const hit = list.filter(function (x) { return Number(x.n) === Number(s); })[0];
+  return hit ? Number(hit.ayahs) : 0;
+}
+function examPrevAyah(s, a) {
+  if (Number(a) > 1) return { s: Number(s), a: Number(a) - 1 };
+  if (Number(s) <= 1) return { s: 1, a: 1 };
+  return { s: Number(s) - 1, a: examAyahCount(Number(s) - 1) };
+}
+function examJuzEdges(j) {
+  const idx = Math.min(30, Math.max(1, Number(j) || 1));
+  const first = { s: JUZ_START[idx - 1][0], a: JUZ_START[idx - 1][1] };
+  const last = (idx < 30) ? examPrevAyah(JUZ_START[idx][0], JUZ_START[idx][1]) : { s: 114, a: 6 };
+  return { first: first, last: last };
+}
+function examAyahText(x) {
+  const p = (window.QURAN && window.QURAN.ready) ? window.QURAN.page(x.s, x.a) : 0;
+  return surahLabel(x.s) + " · آية " + x.a + (p ? " · ص " + p : "");
+}
+function examRangeEdgesText(fromJuz, toJuz) {
+  if (!window.QURAN || !window.QURAN.ready) return "جاري تحميل بيانات المصحف…";
+  const a = examJuzEdges(fromJuz), b = examJuzEdges(toJuz);
+  return "من " + examAyahText(a.first) + " إلى " + examAyahText(b.last);
+}
+function examEdgesPaint() {
+  const box = el("exEdges");
+  if (!box) return;
+  if (EX.scope === "مرحلة") {
+    const r = examStageRange(EX.stage, EX.dir);
+    box.textContent = examRangeEdgesText(r[0], r[1]);
+  } else {
+    box.textContent = examRangeEdgesText(EX.juz, EX.juz);
+  }
+}
+
+function examStageLine() {
+  const r = examStageRange(EX.stage, EX.dir);
+  return "المرحلة " + juzWord(EX.stage) + " · الأجزاء " + r[0] + "–" + r[1] + (EX.dir === "end" ? " (من النهاية)" : " (من البداية)");
+}
+
 function examScopeBoxHTML(scope, track) {
   if (scope === "جزء") {
-    return '<div class="field"><label for="exJuz">الجزء</label><input id="exJuz" class="input" type="number" inputmode="numeric" min="1" max="30" placeholder="من 1 إلى 30" /></div>' +
-      (track === "memorization"
-        ? '<div class="muted tiny" style="margin:-4px 0 10px;">رصيد الأخطاء خمسة، والتنبيهان يُحسبان خطأً واحدًا.</div>'
-        : '<div class="muted tiny" style="margin:-4px 0 10px;">اختبار عملي، والتقويم النهائي للمختبر.</div>');
+    return '<div class="field"><label for="exJuz">الجزء</label>' +
+        '<select id="exJuz" class="input" onchange="EX.juz=Number(this.value);examEdgesPaint()">' + examJuzOptions(EX.juz) + '</select></div>' +
+      '<div class="muted tiny" id="exEdges" style="margin:-2px 0 10px;">' + examRangeEdgesText(EX.juz, EX.juz) + '</div>' +
+      '<button class="btn btn-gold" style="margin-bottom:8px;" type="button" onclick="examOpenJuz(EX.juz)">افتح الجزء في المصحف</button>' +
+      '<div class="muted tiny" style="margin:0 0 10px;">' + (track === "memorization"
+        ? "رصيد الأخطاء خمسة، وكل خطأ 5 وكل تنبيه 2، والنجاح من 75."
+        : "اختبار عملي، والتقويم النهائي للمختبر.") + '</div>';
   }
   if (scope === "مرحلة") {
-    return '<div class="field"><label for="exStage">المرحلة</label><select id="exStage" class="input">' +
-      '<option value="1">الأولى</option><option value="2">الثانية</option><option value="3">الثالثة</option>' +
-      '<option value="4">الرابعة</option><option value="5">الخامسة</option><option value="6">السادسة</option></select></div>' +
-      '<div class="muted tiny" style="margin:-4px 0 10px;">المرحلة خمسة أجزاء، والتقويم النهائي للمختبر.</div>';
+    let opts = "";
+    for (let i = 1; i <= 6; i++) opts += '<option value="' + i + '"' + (Number(EX.stage) === i ? " selected" : "") + '>المرحلة ' + juzWord(i) + '</option>';
+    return '<div class="field"><label for="exStage">المرحلة</label>' +
+        '<select id="exStage" class="input" onchange="EX.stage=Number(this.value);examStageSwap()">' + opts + '</select></div>' +
+      '<div class="field"><label>العدّ</label>' +
+        '<div class="chip-row" style="margin:0 0 10px;">' +
+          '<button class="chip' + (EX.dir === "start" ? " on" : "") + '" type="button" onclick="EX.dir=\'start\';examStageSwap()">من البداية</button>' +
+          '<button class="chip' + (EX.dir === "end" ? " on" : "") + '" type="button" onclick="EX.dir=\'end\';examStageSwap()">من النهاية</button>' +
+        '</div></div>' +
+      '<div class="muted tiny" id="exStageLine" style="margin:0 0 4px;">' + examStageLine() + '</div>' +
+      '<div class="muted tiny" id="exEdges" style="margin:0 0 10px;">' + (function () { const rr = examStageRange(EX.stage, EX.dir); return examRangeEdgesText(rr[0], rr[1]); })() + '</div>' +
+      '<button class="btn btn-gold" style="margin-bottom:8px;" type="button" onclick="examOpenStage()">افتح أجزاء المرحلة</button>';
   }
-  return '<div class="muted tiny" style="margin:-4px 0 10px;">التقويم النهائي للمختبر، ولا يُعلن عدد أخطاء ثابت للنجاح.</div>';
+  return '<button class="btn btn-gold" style="margin-bottom:8px;" type="button" onclick="examOpenJuz(1)">افتح المصحف من الأول</button>' +
+    '<div class="muted tiny" style="margin:0 0 10px;">التقويم النهائي للمختبر، ولا يُعلن عدد أخطاء ثابت للنجاح.</div>';
+}
+function examStageSwap() {
+  const box = el("exScopeBox");
+  if (box && (el("exScope") || {}).value === "مرحلة") box.innerHTML = examScopeBoxHTML("مرحلة", examTrackKeyOf(staffStudentById(EX.studentId)));
+  const line = el("exStageLine");
+  if (line) line.textContent = examStageLine();
+  examEdgesPaint();
+}
+
+/* ───────── الدرجة والنتيجة إلكتروني ───────── */
+function examNum(id) {
+  const raw = String(((el(id) || {}).value) || "").trim();
+  if (raw === "") return null;
+  const n = Number(raw);
+  return isFinite(n) ? n : null;
+}
+function examScoreNow() {
+  const mem = examNum("exMem"), taj = examNum("exTaj"), flu = examNum("exFlu");
+  const nums = [mem, taj, flu].filter(function (v) { return v !== null; });
+  const base = nums.length ? (nums.reduce(function (a, b) { return a + b; }, 0) / nums.length) : 100;
+  const m = Math.max(0, examNum("exMistakes") || 0);
+  const p = Math.max(0, examNum("exPrompts") || 0);
+  const total = Math.max(0, Math.round(base - 5 * m - 2 * p));
+  return { base: Math.round(base), mistakes: m, prompts: p, total: total, pass: total >= 75 };
+}
+/* زرار العدّ السريع: كل دوسة تزود واحد وتعيد حساب الدرجة في نفس اللحظة. */
+function examBump(id, d) {
+  const box = el(id);
+  if (!box) return;
+  const now = Math.max(0, Number(box.value || 0) + d);
+  box.value = String(now);
+  examPaintScore();
+}
+
+function examPaintScore() {
+  const box = el("exScoreBox");
+  if (!box) return;
+  const r = examScoreNow();
+  box.innerHTML = '<div class="exam-score' + (r.pass ? " ok" : " bad") + '">' +
+    '<span class="es-num">' + r.total + '</span>' +
+    '<span class="es-lbl">' + (r.pass ? "ناجح" : "لم يجتز") + ' · النجاح من 75</span>' +
+    '<span class="es-d">المتوسط ' + r.base + ' · −' + (r.mistakes * 5) + ' أخطاء · −' + (r.prompts * 2) + ' تنبيهات</span></div>';
 }
 
 function examFieldsHTML(st) {
   const track = examTrackKeyOf(st);
   const scopes = examScopes(track);
   const L = examLabels(track);
-  let h = '<div class="muted tiny" style="margin:0 0 10px;">المسار: ' + esc(trackName(track)) + '</div>';
-  h += '<div class="field"><label for="exScope">نوع الاختبار</label><select id="exScope" class="input" onchange="examScopeSwap()">' +
-    scopes.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join("") + '</select></div>';
-  h += '<div id="exScopeBox">' + examScopeBoxHTML(scopes[0][0], track) + '</div>';
+  if (EX.scope !== "جزء" && !scopes.some(function (x) { return x[0] === EX.scope; })) EX.scope = scopes[0][0];
+  let h = examStudentCard(st);
+  h += '<div class="muted tiny" style="margin:0 0 8px;">المسار: ' + esc(trackName(track)) + '</div>';
+  h += '<div class="field"><label for="exScope">نوع الاختبار</label><select id="exScope" class="input" onchange="EX.scope=this.value;examScopeSwap()">' +
+    scopes.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (EX.scope === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join("") + '</select></div>';
+  h += '<div id="exScopeBox">' + examScopeBoxHTML(EX.scope, track) + '</div>';
   h += '<div style="display:flex;gap:8px;">' +
-    '<div class="field" style="flex:1;"><label for="exMem">' + esc(L.a) + '</label><input id="exMem" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" /></div>' +
-    '<div class="field" style="flex:1;"><label for="exTaj">' + esc(L.b) + '</label><input id="exTaj" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" /></div>' +
-    '<div class="field" style="flex:1;"><label for="exFlu">' + esc(L.c) + '</label><input id="exFlu" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" /></div>' +
+    '<div class="field" style="flex:1;"><label for="exMem">' + esc(L.a) + '</label><input id="exMem" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" oninput="examPaintScore()" /></div>' +
+    '<div class="field" style="flex:1;"><label for="exTaj">' + esc(L.b) + '</label><input id="exTaj" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" oninput="examPaintScore()" /></div>' +
+    '<div class="field" style="flex:1;"><label for="exFlu">' + esc(L.c) + '</label><input id="exFlu" class="input" type="number" inputmode="numeric" min="0" max="100" placeholder="0" oninput="examPaintScore()" /></div>' +
   '</div>';
-  h += '<div class="muted tiny" style="margin:-4px 0 10px;">الدرجة النهائية متوسط ما تُدخله من البنود.</div>';
+  h += '<div class="muted tiny" style="margin:-4px 0 10px;">البنود اختيارية. لو سيبتها فاضية، الدرجة تبدأ من 100 وتنقص بالأخطاء والتنبيهات.</div>';
   h += '<div style="display:flex;gap:8px;">' +
-    '<div class="field" style="flex:1;"><label for="exMistakes">الأخطاء</label><input id="exMistakes" class="input" type="number" inputmode="numeric" min="0" placeholder="0" /></div>' +
-    '<div class="field" style="flex:1;"><label for="exPass">النتيجة</label><select id="exPass" class="input"><option value="1">ناجح</option><option value="0">لم يجتز</option></select></div>' +
+    '<div class="field" style="flex:1;"><label for="exMistakes">الأخطاء</label><input id="exMistakes" class="input" type="number" inputmode="numeric" min="0" placeholder="0" oninput="examPaintScore()" /></div>' +
+    '<div class="field" style="flex:1;"><label for="exPrompts">التنبيهات</label><input id="exPrompts" class="input" type="number" inputmode="numeric" min="0" placeholder="0" oninput="examPaintScore()" /></div>' +
   '</div>';
+  h += '<div style="display:flex;gap:8px;margin:0 0 10px;">' +
+    '<div style="flex:1;display:flex;gap:6px;">' +
+      '<button class="btn" style="flex:1;padding:11px 8px;" type="button" onclick="examBump(\'exMistakes\',1)">+ خطأ</button>' +
+      '<button class="btn btn-ghost" style="width:52px;padding:11px 0;" type="button" onclick="examBump(\'exMistakes\',-1)">−</button>' +
+    '</div>' +
+    '<div style="flex:1;display:flex;gap:6px;">' +
+      '<button class="btn" style="flex:1;padding:11px 8px;" type="button" onclick="examBump(\'exPrompts\',1)">+ تنبيه</button>' +
+      '<button class="btn btn-ghost" style="width:52px;padding:11px 0;" type="button" onclick="examBump(\'exPrompts\',-1)">−</button>' +
+    '</div>' +
+  '</div>';
+  h += '<div id="exScoreBox"></div>';
   h += '<div class="field"><label for="exNote">ملاحظة المختبر</label><input id="exNote" class="input" type="text" placeholder="اختياري" /></div>';
   h += '<button class="btn" type="button" onclick="staffSaveExam()">حفظ النتيجة</button>';
+  setTimeout(function () { examEnsureQuran().then(examEdgesPaint).catch(function () {}); }, 0);
   return h;
 }
 
 function examFormHTML(students, withMushaf) {
-  const first = students && students.length ? students[0] : null;
-  return '<div class="field"><label for="exStudent">الطالب</label><select id="exStudent" class="input" onchange="examFormTrack()">' +
-      (students || []).map(function (st) { return '<option value="' + esc(st.id) + '">' + esc(st.name) + ' — ' + esc(st.studentCode || "") + '</option>'; }).join("") +
-    '</select></div>' +
-    '<div id="exTrackBox">' + examFieldsHTML(first) + '</div>' +
-    (withMushaf ? '<button class="btn btn-gold" style="margin-top:8px;" type="button" onclick="openMushaf((el(\'exStudent\')||{}).value)">افتح مصحف الطالب وأخطاءه</button>' : "");
-}
-
-function examFormTrack() {
-  const box = el("exTrackBox");
-  if (!box) return;
-  box.innerHTML = examFieldsHTML(staffStudentById((el("exStudent") || {}).value));
+  EX.list = students || [];
+  if (!EX.studentId && EX.list.length === 1) EX.studentId = EX.list[0].id;
+  let h = '<div class="field"><label for="exSearch">الطالب</label>' +
+    '<input id="exSearch" class="input" type="text" placeholder="اكتب الاسم أو رقم الطالب" value="' + esc(EX.q) + '" oninput="EX.q=this.value;examStudentList()" />' +
+    '</div><div id="exStudentList" style="margin-bottom:10px;">' + examStudentListHTML() + '</div>';
+  h += '<div id="exTrackBox">' + (EX.studentId ? examFieldsHTML(staffStudentById(EX.studentId)) : '<div class="empty">اختار الطالب الأول.</div>') + '</div>';
+  return h;
 }
 
 function examScopeSwap() {
   const box = el("exScopeBox");
   if (!box) return;
-  const st = staffStudentById((el("exStudent") || {}).value);
-  box.innerHTML = examScopeBoxHTML((el("exScope") || {}).value || "جزء", examTrackKeyOf(st));
+  box.innerHTML = examScopeBoxHTML(EX.scope, examTrackKeyOf(staffStudentById(EX.studentId)));
+}
+
+/* ───────── مودال المصحف: الجزء والمرحلة وأخطاء الطالب ───────── */
+function examModalBody(html) {
+  const b = el("examModalBody");
+  if (b) b.innerHTML = html;
+}
+function examModalOpen(html, title) {
+  let m = el("examModal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "examModal";
+    m.className = "exam-modal";
+    m.onclick = function (e) { if (e.target === m) examModalClose(); };
+    document.body.appendChild(m);
+  }
+  m.innerHTML = '<div class="exam-modal-card"><div class="exam-modal-head"><b>' + esc(title || "") + '</b>' +
+    '<button class="nd-close" type="button" onclick="examModalClose()" aria-label="إغلاق">×</button></div>' +
+    '<div class="exam-modal-body" id="examModalBody">' + html + '</div></div>';
+  m.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function examModalClose() {
+  const m = el("examModal");
+  if (m) { m.classList.add("hidden"); m.innerHTML = ""; }
+  document.body.style.overflow = "";
+}
+function examJuzRange(j) {
+  if (!window.QURAN || !window.QURAN.ready) return { start: 0, end: 0 };
+  const start = window.QURAN.juzStartPage(j);
+  const end = (Number(j) >= 30) ? 604 : (window.QURAN.juzStartPage(Number(j) + 1) - 1);
+  return { start: start, end: end };
+}
+async function examEnsureQuran() {
+  if (!window.QURAN) throw new Error("المصحف مش محمّل");
+  if (!window.QURAN.ready) await window.QURAN.load();
+}
+async function examLoadMistakes() {
+  if (EX.mistakesLoaded) return;
+  EX.mistakes = [];
+  try {
+    const r = await api("getStudentMistakes", { studentId: EX.studentId });
+    EX.mistakes = (r && r.mistakes) || [];
+  } catch (e) { EX.mistakes = []; }
+  EX.mistakesLoaded = true;
+}
+function examMistakeAt(s, a) {
+  return (EX.mistakes || []).filter(function (m) { return Number(m.surah) === Number(s) && Number(m.ayah) === Number(a); })[0] || null;
+}
+function examPageHTML(page) {
+  const ayahs = window.QURAN.pageAyahs(page);
+  if (!ayahs.length) return '<div class="empty">مفيش نص للصفحة دي.</div>';
+  let h = '<div class="exam-page">';
+  let lastS = 0;
+  ayahs.forEach(function (a) {
+    if (Number(a.s) !== lastS) {
+      lastS = Number(a.s);
+      h += '<div class="exam-surah">سورة ' + esc(window.QURAN.surahName(lastS)) + '</div>';
+    }
+    const mk = examMistakeAt(a.s, a.a);
+    const cls = mk ? (String(mk.kind || "") === "تنبيه" ? " warn" : " bad") : "";
+    h += '<span class="exam-ayah' + cls + '" id="exa-' + Number(a.s) + '-' + Number(a.a) + '" onclick="examTagAyah(' + Number(a.s) + ',' + Number(a.a) + ')">' + esc(a.t) +
+      ' <span class="exam-num">' + esc(String(a.a)) + '</span></span> ';
+  });
+  return h + '</div>';
+}
+/* الجزء كله في تمريرة واحدة — الصفحات كتير على إنه يتنقل صفحة صفحة. */
+function examJuzPaint(scrollTo) {
+  const r = examJuzRange(EX.juzView);
+  if (!r.start) { examModalBody('<div class="empty">تعذر تحديد صفحات الجزء.</div>'); return; }
+  const mk = (EX.mistakes || []).length;
+  let h = '<div class="exam-bar">' +
+    '<span class="muted tiny">الجزء ' + juzWord(EX.juzView) + ' · من صفحة ' + r.start + ' لـ ' + r.end + '</span>' +
+    (mk ? '<button class="btn-mini" id="examMkBtn" type="button" onclick="examMistakesModal()">أخطاء الطالب ' + mk + '</button>' : '') +
+    '</div>';
+  let pages = "";
+  for (let pg = r.start; pg <= r.end; pg++) {
+    pages += '<div class="exam-page-num">صفحة ' + pg + '</div>' + examPageHTML(pg);
+  }
+  h += pages;
+  examModalBody(h);
+  if (scrollTo) {
+    const t = document.getElementById("exa-" + Number(scrollTo.s) + "-" + Number(scrollTo.a));
+    if (t && t.scrollIntoView) t.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
+async function examOpenJuz(juz) {
+  const st = staffStudentById(EX.studentId);
+  EX.juzView = Math.min(30, Math.max(1, Number(juz) || 1));
+  EX.page = 0;
+  examModalOpen('<div class="empty">جاري تحميل المصحف…</div>', "الجزء " + juzWord(EX.juzView) + (st ? " · " + st.name : ""));
+  try {
+    await examEnsureQuran();
+    await examLoadMistakes();
+    examJuzPaint();
+  } catch (e) {
+    examModalBody('<div class="empty">' + esc(e.message || "تعذر فتح المصحف") + '</div>');
+  }
+}
+async function examOpenStage() {
+  const r = examStageRange(EX.stage, EX.dir);
+  const st = staffStudentById(EX.studentId);
+  let list = [];
+  for (let j = r[0]; j <= r[1]; j++) list.push(j);
+  let h = '<div class="exam-bar"><span class="muted tiny">' + esc(examStageLine()) + '</span></div>';
+  h += list.map(function (j) {
+    return '<button class="alx-row" type="button" onclick="examOpenJuz(' + j + ')">' +
+      '<span class="alx-body"><span class="alx-t">الجزء ' + juzWord(j) + '</span>' +
+      '<span class="alx-m">صفحة ' + (examJuzRange(j).start || "—") + '</span></span><span class="alx-go">‹</span></button>';
+  }).join("");
+  examModalOpen(h, "مرحلة " + juzWord(EX.stage) + (st ? " · " + st.name : ""));
+}
+/* تسجيل خطأ أو تنبيه على آية بعينها من جوه المصحف */
+function examTagClose() {
+  const s = el("examTagSheet");
+  if (s) s.classList.add("hidden");
+}
+function examTagAyah(s, a) {
+  let sheet = el("examTagSheet");
+  if (!sheet) {
+    sheet = document.createElement("div");
+    sheet.id = "examTagSheet";
+    sheet.className = "ets hidden";
+    document.body.appendChild(sheet);
+  }
+  const had = examMistakeAt(s, a);
+  if (had) {
+    sheet.innerHTML = '<div class="ets-t">' + esc(surahLabel(s)) + " · آية " + a + " · متسجل عليها " +
+      esc(String(had.kind || "خطأ")) + '</div>' +
+      '<button class="btn btn-ghost" type="button" onclick="examTagClose()">تمام</button>';
+    sheet.classList.remove("hidden");
+    return;
+  }
+  sheet.innerHTML = '<div class="ets-t">' + esc(surahLabel(s)) + " · آية " + a + '</div>' +
+    '<button class="btn" type="button" onclick="examSaveMistake(' + s + ',' + a + ',\'خطأ\')">خطأ −5</button>' +
+    '<button class="btn btn-gold" type="button" onclick="examSaveMistake(' + s + ',' + a + ',\'تنبيه\')">تنبيه −2</button>' +
+    '<button class="btn btn-ghost" type="button" onclick="examTagClose()">إلغاء</button>';
+  sheet.classList.remove("hidden");
+}
+async function examSaveMistake(s, a, kind) {
+  examTagClose();
+  const page = (window.QURAN && window.QURAN.ready) ? window.QURAN.page(s, a) : 0;
+  let saved = true;
+  try {
+    await api("addMistake", { studentId: EX.studentId, surah: s, ayah: a, page: page, kind: kind });
+  } catch (e) {
+    saved = false;
+  }
+  EX.mistakes = (EX.mistakes || []).concat([{ surah: s, ayah: a, page: page, kind: kind, date: todayISO() }]);
+  EX.mistakesLoaded = true;
+  const inputId = (kind === "تنبيه") ? "exPrompts" : "exMistakes";
+  const box = el(inputId);
+  if (box) box.value = String(Math.max(0, Number(box.value || 0) + 1));
+  examPaintScore();
+  /* من غير ما نعيد رسم الجزء كله — الكلام ما يقفزش من تحت إيده */
+  const ayahEl = document.getElementById("exa-" + Number(s) + "-" + Number(a));
+  if (ayahEl) {
+    ayahEl.classList.remove("bad", "warn");
+    ayahEl.classList.add(kind === "تنبيه" ? "warn" : "bad");
+  } else {
+    examJuzPaint({ s: s, a: a });
+  }
+  const mkBtn = el("examMkBtn");
+  if (mkBtn) mkBtn.textContent = "أخطاء الطالب " + (EX.mistakes || []).length;
+  toast(saved ? (kind === "تنبيه" ? "اتسجل تنبيه على الآية" : "اتسجل خطأ على الآية")
+              : (kind === "تنبيه" ? "اتسجل تنبيه هنا، بس مش اتحفظ على السيرفر" : "اتسجل خطأ هنا، بس مش اتحفظ على السيرفر"), saved ? "" : "err");
+}
+
+function examMistakesModal() {
+  const list = (EX.mistakes || []).slice().sort(function (a, b) {
+    return (Number(a.surah) - Number(b.surah)) || (Number(a.ayah) - Number(b.ayah));
+  });
+  let h = '<div class="exam-bar"><button class="btn-mini" type="button" onclick="examJuzPaint()">رجوع للجزء</button>' +
+    '<span class="muted tiny">' + list.length + ' خطأ مسجل</span></div>';
+  if (!list.length) {
+    h += '<div class="empty">مفيش أخطاء مسجلة للطالب.</div>';
+  } else {
+    h += list.map(function (m, i) {
+      const p = (window.QURAN && window.QURAN.ready) ? window.QURAN.page(Number(m.surah), Number(m.ayah)) : 0;
+      return '<button class="alx-row" type="button" onclick="examGotoMistake(' + i + ')">' +
+        '<span class="alx-body"><span class="alx-t">' + esc(surahLabel(Number(m.surah))) + ' · آية ' + esc(String(m.ayah)) + '</span>' +
+        '<span class="alx-m">' + esc([m.kind || m.category || "", m.date ? String(m.date).slice(0, 10) : "", p ? "صفحة " + p : ""].filter(Boolean).join(" · ")) + '</span></span>' +
+        '<span class="alx-go">‹</span></button>';
+    }).join("");
+  }
+  examModalBody(h);
+}
+function examGotoMistake(i) {
+  const list = (EX.mistakes || []).slice().sort(function (a, b) {
+    return (Number(a.surah) - Number(b.surah)) || (Number(a.ayah) - Number(b.ayah));
+  });
+  const m = list[i];
+  if (!m) return;
+  const p = window.QURAN.page(Number(m.surah), Number(m.ayah));
+  if (!p) return;
+  const jz = window.QURAN.juzOfPage ? window.QURAN.juzOfPage(p) : EX.juzView;
+  if (Number(jz) !== Number(EX.juzView)) { EX.juzView = jz; examJuzPaint({ s: m.surah, a: m.ayah }); return; }
+  const t = document.getElementById("exa-" + Number(m.surah) + "-" + Number(m.ayah));
+  if (t && t.scrollIntoView) t.scrollIntoView({ block: "center", behavior: "smooth" });
+  else examJuzPaint({ s: m.surah, a: m.ayah });
 }
 
 async function staffSaveExam() {
-  const studentId = (el("exStudent") || {}).value || "";
-  const scope = (el("exScope") || {}).value || "جزء";
-  const mistakes = Number((el("exMistakes") || {}).value || 0);
-  const passed = String((el("exPass") || {}).value || "1") === "1";
+  const studentId = EX.studentId;
+  const scope = EX.scope || "جزء";
   const note = String((el("exNote") || {}).value || "").trim();
-  const juz = Number((el("exJuz") || {}).value || 0);
-  const stage = Number((el("exStage") || {}).value || 0);
   if (!studentId) { toast("اختر الطالب", "err"); return; }
-  const val = function (id) {
-    const raw = String(((el(id) || {}).value) || "").trim();
-    if (raw === "") return null;
-    const n = Number(raw);
-    return isFinite(n) ? n : null;
-  };
-  const mem = val("exMem"), taj = val("exTaj"), flu = val("exFlu");
+  const mem = examNum("exMem"), taj = examNum("exTaj"), flu = examNum("exFlu");
   const nums = [mem, taj, flu].filter(function (v) { return v !== null; });
   if (nums.some(function (v) { return v < 0 || v > 100; })) { toast("كل بند من 0 إلى 100", "err"); return; }
-  if (!nums.length) { toast("أدخل درجة بند واحد على الأقل", "err"); return; }
-  const score = Math.round(nums.reduce(function (a, b) { return a + b; }, 0) / nums.length);
-  if (scope === "جزء" && (!juz || juz < 1 || juz > 30)) { toast("حدد الجزء من 1 إلى 30", "err"); return; }
+  const r = examScoreNow();
+  const juz = Number(EX.juz) || 0;
+  const stage = Number(EX.stage) || 0;
+  if (scope === "جزء" && (!juz || juz < 1 || juz > 30)) { toast("حدد الجزء", "err"); return; }
   const st = staffStudentById(studentId);
   const u = state.user || {};
   const track = examTrackKeyOf(st);
+  const range = examStageRange(stage, EX.dir);
+  const subject = scope === "مرحلة" ? ("مرحلة " + juzWord(stage) + " · الأجزاء " + range[0] + "–" + range[1] + (EX.dir === "end" ? " من النهاية" : ""))
+    : (scope === "جزء" ? ("الجزء " + juz) : scope);
+  const notesLine = "أخطاء: " + r.mistakes + " · تنبيهات: " + r.prompts + (note ? " · " + note : "");
   const rows = STAFF.exams.map(function (e) {
     return { id: e.id, student_id: e.studentId, student_name: e.studentName, circle_id: e.circleId, tester_id: e.testerId,
       tester_name: e.testerName, exam_date: e.examDate, scope: e.scope, score: e.score, passed: e.passed ? "TRUE" : "FALSE", notes: e.notes,
@@ -8670,15 +9102,15 @@ async function staffSaveExam() {
   });
   rows.push({ id: "EXM-" + Date.now().toString(36), student_id: studentId, student_name: st ? st.name : "",
     circle_id: (st && (st.enrolledCircleIds || [])[0]) || "", tester_id: u.id, tester_name: u.name,
-    exam_date: todayISO(), scope: scope, score: score, passed: passed ? "TRUE" : "FALSE",
-    notes: note || (mistakes ? ("أخطاء: " + mistakes) : ""),
+    exam_date: todayISO(), scope: scope, score: r.total, passed: r.pass ? "TRUE" : "FALSE",
+    notes: notesLine,
     memorization_score: mem === null ? "" : mem, tajweed_score: taj === null ? "" : taj, fluency_score: flu === null ? "" : flu,
-    track: track, subject: scope, juz_number: scope === "جزء" ? juz : "", stage_number: scope === "مرحلة" ? stage : "" });
+    track: track, subject: subject, juz_number: scope === "جزء" ? juz : "", stage_number: scope === "مرحلة" ? stage : "" });
   try {
-    const r = await api("syncExams", { exams: rows });
-    if (r && Array.isArray(r.exams)) STAFF.exams = r.exams;
+    const res = await api("syncExams", { exams: rows });
+    if (res && Array.isArray(res.exams)) STAFF.exams = res.exams;
     staffHome(el("view-staff"));
-    toast("تم حفظ النتيجة");
+    toast("تم حفظ النتيجة: " + r.total + (r.pass ? " ناجح" : " لم يجتز"));
   } catch (e) { toast(e.message || "تعذر الحفظ", "err"); }
 }
 
