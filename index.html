@@ -685,7 +685,7 @@ body.pub-view .app-main { padding-bottom: 24px; }
 
 /* الرأس بيفضل فوق وبيتصغّر مع النزول */
 .app-header { position: sticky; top: 0; transition: padding .18s ease, border-radius .18s ease; }
-.app-header .greet { overflow: hidden; max-height: 130px; transition: max-height .2s ease, opacity .18s ease, margin .18s ease; }
+.app-header .greet { overflow: hidden; max-height: 130px; transition: max-height .12s linear, opacity .1s linear, margin .12s linear; }
 .app-header.hdr-min { padding-bottom: 8px; }
 .app-header.hdr-min .greet { max-height: 0; opacity: 0; margin: 0; }
 
@@ -3836,10 +3836,22 @@ window.addEventListener("instinct:data", function () {
   } catch (e) {}
 });
 
-window.addEventListener("scroll", function () {
+/* الرأس بيصغر مع النزول: بنستخدم حدّين مختلفين (يفتح تحت 40 ويقفل فوق 120)
+   عشان ما يفضلش يترعش بين الحالتين عند نفس النقطة */
+let hdrTick = false;
+function hdrOnScroll() {
+  hdrTick = false;
   const h = document.querySelector(".app-header");
   if (!h) return;
-  h.classList.toggle("hdr-min", window.scrollY > 48);
+  const y = window.scrollY || document.documentElement.scrollTop || 0;
+  const min = h.classList.contains("hdr-min");
+  if (!min && y > 120) h.classList.add("hdr-min");
+  else if (min && y < 40) h.classList.remove("hdr-min");
+}
+window.addEventListener("scroll", function () {
+  if (hdrTick) return;
+  hdrTick = true;
+  (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(hdrOnScroll);
 }, { passive: true });
 
 function go(view) {
