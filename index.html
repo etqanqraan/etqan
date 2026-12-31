@@ -6077,7 +6077,8 @@ function navItems() {
     items.push({ v: "circles", label: "حلقات قسمي", ico: NAV_ICONS.circles });
   }
   if (hasRole("teacher") || hasRole("tester") || hasRole("followup") || hasRole("data_manager")) {
-    if (!isAdminLike() && !hasRole("section_manager")) items.push({ v: "staff", label: "لوحتي", ico: NAV_ICONS.staff });
+    /* مدير القسم لو عنده وظيفة كمان (مختبر أو متابع) لازم يوصله شاشتها */
+    if (!isAdminLike()) items.push({ v: "staff", label: "لوحتي", ico: NAV_ICONS.staff });
   }
   if (hasRole("guardian")) {
     items.push({ v: "guardian", label: t("gn.nav"), ico: '<circle cx="8" cy="7.4" r="2.6"/><path d="M3.2 19c0-2.8 2.2-4.6 4.8-4.6s4.8 1.8 4.8 4.6"/><circle cx="17" cy="8.4" r="2.1"/><path d="M14.6 18.8c0-2.2 1.5-3.6 3.4-3.6 1.6 0 2.8.9 3.2 2.4"/>' });
@@ -7724,16 +7725,48 @@ function avatarChip(u, size) {
   return '<span style="' + st + 'display:inline-flex;align-items:center;justify-content:center;background:var(--green-soft);color:var(--green);font-weight:800;font-size:' + Math.round(px / 2.6) + 'px;">' + esc(initials((u && u.name) || "")) + '</span>';
 }
 
+/* لو الحساب له أكتر من وظيفة، بيقدر يتنقل بين شاشاتها من شرايط فوق */
+const STAFF_VIEW = { mode: "" };
+const STAFF_MODES = [
+  { k: "teacher", ar: "لوحة المعلم" },
+  { k: "tester", ar: "لجنة الاختبارات" },
+  { k: "followup", ar: "المتابعة" }
+];
+
+function staffModesForMe() {
+  return STAFF_MODES.map(function (m) { return m.k; }).filter(hasRole);
+}
+
+function staffSwitch(mode) {
+  STAFF_VIEW.mode = mode;
+  const box = el("view-staff");
+  if (box) staffHome(box);
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function staffSwitcherHTML(modes, current) {
+  return '<div class="chip-row" style="margin:2px 0 12px;">' + modes.map(function (k) {
+    const m = STAFF_MODES.filter(function (x) { return x.k === k; })[0];
+    return '<button class="chip' + (k === current ? " on" : "") + '" type="button" onclick="staffSwitch(\'' + k + '\')">' + esc(m ? m.ar : k) + '</button>';
+  }).join("") + '</div>';
+}
+
 function staffHome(box) {
   if (!STAFF.loaded && !STAFF.loading) {
     box.innerHTML = '<div class="ad-head"><h2>لوحتي</h2></div><div class="empty">جاري تحميل بياناتك…</div>';
     loadStaff(true).then(function () { staffHome(box); });
     return;
   }
-  if (hasRole("teacher")) return staffTeacher(box);
-  if (hasRole("tester")) return staffTester(box);
-  if (hasRole("followup")) return staffFollowup(box);
-  box.innerHTML = '<div class="ad-head"><h2>لوحتي</h2></div><div class="empty">لا يوجد دور له شاشة بعد.</div>';
+  const modes = staffModesForMe();
+  const mode = (STAFF_VIEW.mode && modes.indexOf(STAFF_VIEW.mode) !== -1) ? STAFF_VIEW.mode : (modes[0] || "");
+  if (mode === "teacher") staffTeacher(box);
+  else if (mode === "tester") staffTester(box);
+  else if (mode === "followup") staffFollowup(box);
+  else {
+    box.innerHTML = '<div class="ad-head"><h2>لوحتي</h2></div><div class="empty">لا يوجد دور له شاشة بعد.</div>';
+    return;
+  }
+  if (modes.length > 1) box.innerHTML = staffSwitcherHTML(modes, mode) + box.innerHTML;
 }
 
 /* ------------------------------ المعلم ------------------------------ */
