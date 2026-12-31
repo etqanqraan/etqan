@@ -9291,9 +9291,15 @@ function followupQueue() {
     let score = 0;
     if (abs >= 3) { reasons.push(abs + " غياب بدون عذر في 30 يوم"); score += 100 + abs * 10; }
     else if (abs > 0) { reasons.push(abs + " غياب بدون عذر"); score += abs * 5; }
-    if (sinceRec === null && sinceCreated !== null && sinceCreated >= 14) { reasons.push("مسجل من " + sinceCreated + " يوم ومفيش تسميع"); score += 60; }
-    else if (sinceRec !== null && sinceRec >= 14) { reasons.push("آخر تسميع من " + sinceRec + " يوم"); score += 40 + sinceRec; }
-    if (!att.length && sinceCreated !== null && sinceCreated >= 7) { reasons.push("مفيش حضور مسجل"); score += 30; }
+    /* طالب مالوش أي سجل ده أخطر من أي حاجة، لأنه مش تحت المتابعة أصلاً */
+    if (!rec) {
+      reasons.push(att.length ? "مفيش تسميع مسجل" : "مفيش تسميع ولا حضور مسجل");
+      score += 60;
+    } else if (sinceRec !== null && sinceRec >= 14) {
+      reasons.push("آخر تسميع من " + sinceRec + " يوم");
+      score += 40 + sinceRec;
+    }
+    if (!att.length && rec) { reasons.push("مفيش حضور مسجل"); score += 30; }
     if (!reasons.length) return;
     const last = fuLastOf(st);
     const lastDays = last ? staffDaysSince(last.createdAt) : null;
@@ -9415,7 +9421,10 @@ function staffFollowup(box) {
 
   h += '<div class="section-title"><h2>محتاجين متابعة</h2><span class="al-count">' + list.length + '</span></div>';
   if (!list.length) {
-    h += '<div class="empty">مفيش حد محتاج متابعة دلوقتي. كله تمام.</div>';
+    const noData = !(STAFF.attendance || []).length && !(STAFF.recitations || []).length;
+    h += '<div class="empty">' + (noData
+      ? "لسه مفيش حضور ولا تسميع مسجل في نطاقك، فأي طالب هيظهر هنا أول ما تبدأ الحلقات."
+      : "كل الطلاب عندهم حضور وتسميع. مفيش حد متأخر.") + '</div>';
   } else {
     h += list.slice(0, 20).map(fuRowHTML).join("");
     if (list.length > 20) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وفيه ' + (list.length - 20) + ' كمان بعد دول.</div>';
