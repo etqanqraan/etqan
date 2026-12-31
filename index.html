@@ -633,6 +633,30 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   padding: 0;
 }
 .bell-btn svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bell-dot.alerts { background: #d94a3d; color: #fff; border-color: #fff; }
+
+/* لوحة التنقّل: كل أقسام الشخص في شبكة بدل القايمة الجانبية */
+.start-hi { font-size: 19px; font-weight: 800; color: var(--green); margin: 8px 2px 2px; }
+.start-sub { font-size: 12.5px; color: #7b7468; margin: 0 2px 14px; }
+.start-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.start-tile {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 9px;
+  font: inherit; font-weight: 700; font-size: 13.5px; color: var(--green);
+  cursor: pointer; text-align: center; line-height: 1.25;
+}
+.start-tile svg { width: 25px; height: 25px; fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.start-tile:active { transform: scale(.98); }
+.start-tile.gold { border-color: var(--gold-line); background: #fffdf6; }
+.start-tile.gold svg { stroke: #9a7b22; }
+@media (max-width: 380px) { .start-grid { grid-template-columns: repeat(2, 1fr); } }
+.al-all {
+  display: block; width: 100%; text-align: center;
+  padding: 10px 14px; margin: 0; background: none;
+  border: 0; border-top: 1px solid var(--line, #e9e9e9);
+  color: var(--green); font: inherit; font-weight: 700; cursor: pointer;
+}
+.al-all:hover { background: rgba(0, 0, 0, .03); }
 .bell-dot {
   position: absolute;
   top: 2px;
@@ -2418,6 +2442,7 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
     <nav class="app-nav" id="bottomNav" aria-label="أقسام التطبيق"></nav>
 
     <main class="app-main">
+      <section id="view-start" class="view hidden"></section>
       <section id="view-home" class="view"></section>
       <section id="view-prayers" class="view hidden"></section>
       <section id="view-adhkar" class="view hidden"></section>
@@ -3804,7 +3829,7 @@ async function boot() {
 
 /* ------------------------------ التنقل ------------------------------ */
 
-const VIEWS = ["home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
+const VIEWS = ["start", "home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
 
 /* الصلاحية الفعلية = صلاحيات الأدوار + الممنوح شخصيًا − المسحوب. السيرفر هو اللي بيحكم،
    والدالة دي بتخفي بس اللي مالوش لازمة في الشاشة. */
@@ -3878,6 +3903,7 @@ function render(view) {
     return;
   }
   if (view === "admin" || view === "apps" || view === "students" || view === "users" || view === "circles" || view === "staff" || view === "manage") { adminRender(view); return; }
+  if (view === "start") renderStart();
   if (view === "home") renderHome();
   if (view === "prayers") renderPrayers();
   if (view === "adhkar") renderAdhkar();
@@ -3890,6 +3916,26 @@ function render(view) {
     if (!MUSHAF.studentId) { MUSHAF.studentId = (state.user || {}).id || ""; loadMushaf(); return; }
     renderMushaf();
   }
+}
+
+/* ══════════════════ الرئيسية ══════════════════ */
+
+/* لوحة تنقّل: كل اللي الشخص بيوصله، في شبكة بدل القايمة الجانبية. */
+function renderStart() {
+  const box = el("view-start");
+  if (!box) return;
+  const u = state.user || {};
+  const first = String(u.name || "").trim().split(/\s+/)[0] || "";
+  const roleLine = myRoles().filter(function (r) { return r !== "student"; }).map(roleAr).join(" · ");
+  const items = navItems().filter(function (it) { return it.v !== "start" && it.v !== "account"; });
+  let h = '<div class="start-hi">' + (first ? "أهلاً يا " + esc(first) : "أهلاً") + '</div>';
+  if (roleLine) h += '<div class="start-sub">' + esc(roleLine) + '</div>';
+  h += '<div class="start-grid">' + items.map(function (it) {
+    const gold = (it.v === "decisions") ? " gold" : "";
+    return '<button class="start-tile' + gold + '" type="button" onclick="go(\'' + it.v + '\')">' +
+      '<svg viewBox="0 0 24 24">' + it.ico + '</svg><span>' + esc(it.label) + '</span></button>';
+  }).join("") + '</div>';
+  box.innerHTML = h;
 }
 
 /* ══════════════════ القرارات ══════════════════ */
@@ -4008,12 +4054,16 @@ function paintBell() {
   const dot = el("bellDot");
   const btn = el("bellBtn");
   if (!dot || !btn) return;
-  if (NOTIF.unread > 0) {
-    dot.textContent = NOTIF.unread > 9 ? "٩+" : String(NOTIF.unread);
+  const alerts = (NOTIF.alerts || []).length;
+  const total = alerts + (NOTIF.unread || 0);
+  if (total > 0) {
+    dot.textContent = total > 9 ? "٩+" : String(total);
     dot.classList.remove("hidden");
-    btn.setAttribute("aria-label", t("nt.aria") + " (" + NOTIF.unread + ")");
+    dot.classList.toggle("alerts", alerts > 0);
+    btn.setAttribute("aria-label", t("nt.aria") + " (" + total + ")");
   } else {
     dot.classList.add("hidden");
+    dot.classList.remove("alerts");
   }
 }
 
@@ -4052,7 +4102,7 @@ function paintNotifPanel() {
         '</span></button>';
     }).join("");
     if (alerts.length > 4) {
-      h += '<div class="al-m" style="padding:8px 14px 10px;">' + t("nt.alertsAll") + '</div>';
+      h += '<button class="al-all" type="button" onclick="closeNotif();go(\'admin\')">' + t("nt.alertsAll") + ' ‹</button>';
     }
   }
   h += '<div class="notif-head"><b>' + t("nt.title") + '</b>' +
@@ -6111,17 +6161,24 @@ function navItems() {
     items.push({ v: "adhkar", label: "الأذكار", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
     items.push({ v: "community", label: "المجتمع", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
   }
-  /* الإدارة: خمسة أقسام بس في الشريط السفلي — القرارات جوه مركز الإدارة،
-     والحساب من صورة الحساب فوق، عشان الكلمات ما تتداخلش في الموبايل. */
-  const staffNav = isAdminLike() || hasRole("section_manager");
-  if (!staffNav) {
-    items.push({ v: "decisions", label: t("dc.nav"), ico: '<path d="M6 3.6h9.4L19 7.2v13.2H6z"/><path d="M9 9.4h6"/><path d="M9 12.6h6"/><path d="M9 15.8h4"/>' });
-  }
+  /* القرارات لكل الأدوار: هي اللي الإدارة بتبعت بيها للشخص أو لدوره،
+     فمش مكانها جوه مركز الإدارة. الشريط السفلي بياخد أول تلاتة والباقي في «المزيد». */
+  items.push({ v: "decisions", label: t("dc.nav"), ico: '<path d="M6 3.6h9.4L19 7.2v13.2H6z"/><path d="M9 9.4h6"/><path d="M9 12.6h6"/><path d="M9 15.8h4"/>' });
   /* المجتمع لكل الأدوار: مساحة المؤسسة العامة */
   if (!items.some(function (it) { return it.v === "community"; })) {
     items.push({ v: "community", label: "المجتمع", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
   }
+  /* المصحف والأذكار متاحين للعوام، فمش منطقي نمنعهم عن أي وظيفة جوه المؤسسة. */
+  if (!hasRole("student")) {
+    items.push({ v: "mushaf", label: "المصحف", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
+    items.push({ v: "adhkar", label: "الأذكار", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
+  }
   items.push({ v: "account", label: "حسابي", ico: NAV_ICONS.account });
+  /* الرئيسية لكل وظيفة: لوحة تنقّل بكل أقسامها، بدل ما تدوّر في القايمة الجانبية.
+     الطالب عنده رئيسيته اللي فيها ملخصه، فمش بنضيف له واحدة تانية. */
+  if (!hasRole("student")) {
+    items.unshift({ v: "start", label: "الرئيسية", ico: '<path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M10 20v-5h4v5"/>' });
+  }
   return items;
 }
 
@@ -6907,6 +6964,12 @@ function mgFreshThen(sel) {
   adminRender(state.view);
 }
 function mgNewCircle() { mgFreshThen("new"); }
+/* قفل فورم الحلقة من غير حفظ */
+function mgCloseCircle() {
+  MG.sel.circle = "";
+  adminRender(state.view);
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
 function mgEditCircle(id) { mgFreshThen(id); }
 
 
@@ -9817,7 +9880,8 @@ function mgCircleForm(c) {
   const picked = (c && c.days) || days;
   const tids = ((c && c.teacherIds) || []).concat(c && c.teacherId ? [c.teacherId] : []);
   const nStudents = (admin.users || []).filter(function (u) { return (u.roles || []).indexOf("student") !== -1; }).length;
-  let h = '<div class="card"><div class="q-title">' + (isNew ? "حلقة جديدة" : "تعديل الحلقة") + '</div>' +
+  let h = admBar(isNew ? "حلقة جديدة" : "تعديل الحلقة", "mgCloseCircle()");
+  h += '<div class="card"><div class="q-title">' + (isNew ? "حلقة جديدة" : "تعديل الحلقة") + '</div>' +
     '<div class="hint" style="margin-bottom:10px;">الحسابات المحمّلة: ' + (admin.users || []).length + ' — فيهم ' + teachers.length + ' معلم و' + nStudents + ' طالب.</div>' +
     '<div class="field"><label for="ciName">اسم الحلقة</label><input id="ciName" class="input" value="' + esc(c ? c.name : "") + '" placeholder="مثال: حلقة الحفظ — المستوى الأول" /></div>' +
     '<div class="form-row">' +
@@ -9853,7 +9917,10 @@ function mgCircleForm(c) {
         return '<button type="button" class="chip' + (picked.indexOf(d) !== -1 ? " on" : "") + '" data-day="' + d + '" onclick="this.classList.toggle(\'on\')">' + AR_DAYS[d] + '</button>';
       }).join("") + '</div>' +
     mgCircleStudentsBlock(c) +
-    '<button class="btn" type="button" onclick="mgSaveCircle(' + (c ? "'" + esc(c.id) + "'" : "null") + ')">' + (isNew ? "إنشاء الحلقة" : "حفظ التعديل") + '</button>' +
+    '<div style="display:flex;gap:8px;">' +
+      '<button class="btn" style="flex:1;" type="button" onclick="mgSaveCircle(' + (c ? "'" + esc(c.id) + "'" : "null") + ')">' + (isNew ? "إنشاء الحلقة" : "حفظ التعديل") + '</button>' +
+      '<button class="btn btn-ghost" style="flex:0 0 auto;min-width:96px;" type="button" onclick="mgCloseCircle()">إلغاء</button>' +
+    '</div>' +
   '</div>';
   return h;
 }
