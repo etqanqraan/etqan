@@ -1021,6 +1021,23 @@ body.pub-view .app-main { padding-bottom: 24px; }
 .al-count { font-size: 12px; color: var(--muted); }
 .al-d { display: block; font-size: 12px; color: var(--green); margin-top: 3px; opacity: .8; }
 
+/* التنبيهات: صف مضغوط بدل الصناديق الواسعة */
+.alx-group { margin: 0 0 12px; }
+.alx-gh { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; }
+.alx-gt { font-size: 12.5px; font-weight: 800; color: #4a4436; }
+.alx-cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #efeade; color: #5d5647; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
+.alx-cnt.hot { background: #fbdcd6; color: #a3342a; }
+.alx-row { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; margin-bottom: 5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; font: inherit; text-align: start; cursor: pointer; }
+.alx-row.new { border-color: #bcd9c6; background: #f4faf6; }
+.alx-dot { width: 7px; height: 7px; border-radius: 50%; background: #d9a441; flex: 0 0 7px; }
+.alx-dot.high { background: #d94a3d; }
+.alx-dot.seen { background: #e2ddcf; }
+.alx-body { flex: 1; min-width: 0; }
+.alx-t { display: block; font-size: 13px; font-weight: 700; color: var(--green); }
+.alx-m { display: block; font-size: 11.5px; color: #8b8474; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alx-go { color: #c2baa8; font-size: 15px; }
+.alx-tag { flex: none; font-size: 10px; font-weight: 800; color: #6b6353; background: #f1ece0; border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
+
 /* -------------------------------- القرارات ------------------------------- */
 .dc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dc-date { font-size: 11.5px; color: var(--muted); }
@@ -2443,6 +2460,7 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 
     <main class="app-main">
       <section id="view-start" class="view hidden"></section>
+      <section id="view-alerts" class="view hidden"></section>
       <section id="view-home" class="view"></section>
       <section id="view-prayers" class="view hidden"></section>
       <section id="view-adhkar" class="view hidden"></section>
@@ -2613,7 +2631,7 @@ const STR = {
     "dc.forYou": "خاص بك",
     "dc.forRole": "لدور",
     "nt.alerts": "تنبيهات تحتاج نظرتك",
-    "nt.alertsAll": "كل التنبيهات في لوحة الإدارة",
+    "nt.alertsAll": "عرض كل التنبيهات",
     "nt.title": "الإشعارات",
     "nt.readAll": "تعليم الكل مقروء",
     "nt.empty": "لا إشعارات جديدة.",
@@ -2780,7 +2798,7 @@ const STR = {
     "dc.forYou": "For you",
     "dc.forRole": "For role",
     "nt.alerts": "Needs your attention",
-    "nt.alertsAll": "All alerts in the admin console",
+    "nt.alertsAll": "See all alerts",
     "nt.title": "Notifications",
     "nt.readAll": "Mark all read",
     "nt.empty": "No new notifications.",
@@ -3829,7 +3847,7 @@ async function boot() {
 
 /* ------------------------------ التنقل ------------------------------ */
 
-const VIEWS = ["start", "home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
+const VIEWS = ["start", "alerts", "home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
 
 /* الصلاحية الفعلية = صلاحيات الأدوار + الممنوح شخصيًا − المسحوب. السيرفر هو اللي بيحكم،
    والدالة دي بتخفي بس اللي مالوش لازمة في الشاشة. */
@@ -3883,6 +3901,7 @@ function go(view) {
   try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
   closeNotif();
   state.view = view;
+  if (view === "alerts") ALX.marked = false;
   const baseView = (view.indexOf("staff:") === 0) ? "staff" : view;
   VIEWS.forEach(function (v) {
     const sec = el("view-" + v);
@@ -3904,6 +3923,7 @@ function render(view) {
   }
   if (view === "admin" || view === "apps" || view === "students" || view === "users" || view === "circles" || view === "staff" || view === "manage") { adminRender(view); return; }
   if (view === "start") renderStart();
+  if (view === "alerts") renderAlerts();
   if (view === "home") renderHome();
   if (view === "prayers") renderPrayers();
   if (view === "adhkar") renderAdhkar();
@@ -3918,6 +3938,99 @@ function render(view) {
   }
 }
 
+/* ══════════════════ التنبيهات ══════════════════ */
+
+/* كل تنبيه بيتصرف فيه دور معيّن، فبيتكتب عليه اسم الدور عشان يعرف يروح لمين. */
+const ALERT_KINDS = {
+  absence: { ar: "غياب متكرر بدون عذر", own: "المتابعة", go: "students" },
+  quiet: { ar: "من غير تسميع من مدة", own: "المتابعة", go: "students" },
+  no_circle: { ar: "طلاب من غير حلقة", own: "الإدارة", go: "students" },
+  circle_full: { ar: "حلقات وصلت السعة", own: "الحلقات", go: "circles" },
+  application: { ar: "طلبات مستنية مراجعة", own: "الطلبات", go: "apps" },
+  excuse: { ar: "أعذار مستنية قرار", own: "المتابعة", go: "manage" },
+  teacher_idle: { ar: "معلمين من غير تسجيل", own: "الحلقات", go: "staff" },
+  exam_inconsistent: { ar: "اختبارات مش متسقة", own: "لجنة الاختبارات", go: "students" },
+  followup_idle: { ar: "متابعة مش بيدخلوا", own: "الإدارة", go: "manage" },
+  my_absence: { ar: "غيابك", own: "", go: "prayers" }
+};
+function alertKind(k) { return ALERT_KINDS[k] || { ar: "تنبيه", own: "", go: "home" }; }
+
+/* المقروء بيتحفظ على الجهاز لكل حساب، عشان يعرف الجديد من اللي شافه. */
+const ALX = { seen: {}, marked: false, filter: "all" };
+
+function alxKey() { return "itqan_alerts_seen_" + String((state.user || {}).id || "anon"); }
+function alxLoad() { try { ALX.seen = JSON.parse(localStorage.getItem(alxKey()) || "{}") || {}; } catch (e) { ALX.seen = {}; } }
+function alxSave() { try { localStorage.setItem(alxKey(), JSON.stringify(ALX.seen)); } catch (e) {} }
+function alxUnseen() { return (NOTIF.alerts || []).filter(function (a) { return !ALX.seen[a.id]; }); }
+
+function alxGroups(list, filter) {
+  const map = {};
+  (list || []).forEach(function (a) {
+    if (filter && filter !== "all" && a.kind !== filter) return;
+    (map[a.kind] = map[a.kind] || []).push(a);
+  });
+  return Object.keys(map).map(function (k) {
+    const items = map[k];
+    items.sort(function (x, y) { return (y.level === "high" ? 1 : 0) - (x.level === "high" ? 1 : 0); });
+    return { kind: k, ar: alertKind(k).ar, own: alertKind(k).own || "", items: items, high: items.some(function (a) { return a.level === "high"; }) };
+  }).sort(function (x, y) { return (y.high ? 1 : 0) - (x.high ? 1 : 0) || y.items.length - x.items.length; });
+}
+
+function alxTitle(a) { return a.personName || a.title || alertKind(a.kind).ar; }
+function alxSub(a) {
+  let d = String(a.detail || "");
+  const n = String(a.personName || "");
+  if (n && d.indexOf(n) === 0) d = d.slice(n.length).replace(/^[·\s\-–]+/, "");
+  return d || alertKind(a.kind).ar;
+}
+function alxOpen(id) {
+  ALX.seen[id] = 1; alxSave(); paintBell();
+  openAlert(id);
+}
+
+function renderAlerts() {
+  const box = el("view-alerts");
+  if (!box) return;
+  if (!NOTIF.alertsLoaded) {
+    box.innerHTML = '<div class="empty">جاري تحميل التنبيهات…</div>';
+    loadNotifications();
+    return;
+  }
+  const all = NOTIF.alerts || [];
+  const fresh = {};
+  if (!ALX.marked) {
+    alxUnseen().forEach(function (a) { fresh[a.id] = 1; });
+    all.forEach(function (a) { ALX.seen[a.id] = 1; });
+    alxSave(); ALX.marked = true; paintBell();
+  }
+  const freshCount = Object.keys(fresh).length;
+  let h = '<div class="section-title"><h2>التنبيهات</h2><span class="al-count">' + all.length +
+    (freshCount ? ' · ' + freshCount + ' جديد' : '') + '</span></div>';
+  if (!all.length) { box.innerHTML = h + '<div class="empty">مفيش تنبيهات. كله تمام.</div>'; return; }
+  const kinds = alxGroups(all, "all");
+  h += '<div class="chip-row" style="margin:0 0 12px;">' +
+    '<button class="chip' + (ALX.filter === "all" ? " on" : "") + '" type="button" onclick="ALX.filter=\'all\';renderAlerts()">الكل ' + all.length + '</button>' +
+    kinds.map(function (g) {
+      return '<button class="chip' + (ALX.filter === g.kind ? " on" : "") + '" type="button" onclick="ALX.filter=\'' + g.kind + '\';renderAlerts()">' +
+        esc(g.ar) + ' ' + g.items.length + '</button>';
+    }).join("") + '</div>';
+  h += alxGroups(all, ALX.filter).map(function (g) {
+    let out = '<div class="alx-group"><div class="alx-gh"><span class="alx-gt">' + esc(g.ar) + '</span>' +
+      '<span class="alx-cnt' + (g.high ? " hot" : "") + '">' + g.items.length + '</span>' +
+      (g.own ? '<span class="alx-tag">' + esc(g.own) + '</span>' : '') + '</div>';
+    out += g.items.map(function (a) {
+      const isNew = !!fresh[a.id];
+      return '<button class="alx-row' + (isNew ? " new" : "") + '" type="button" onclick="alxOpen(\'' + esc(a.id) + '\')">' +
+        '<span class="alx-dot' + (a.level === "high" ? " high" : (isNew ? "" : " seen")) + '"></span>' +
+        '<span class="alx-body"><span class="alx-t">' + esc(alxTitle(a)) + '</span>' +
+        '<span class="alx-m">' + esc(alxSub(a)) + '</span></span>' +
+        '<span class="alx-go">‹</span></button>';
+    }).join("");
+    return out + '</div>';
+  }).join("");
+  box.innerHTML = h;
+}
+
 /* ══════════════════ الرئيسية ══════════════════ */
 
 /* لوحة تنقّل: كل اللي الشخص بيوصله، في شبكة بدل القايمة الجانبية. */
@@ -3927,7 +4040,12 @@ function renderStart() {
   const u = state.user || {};
   const first = String(u.name || "").trim().split(/\s+/)[0] || "";
   const roleLine = myRoles().filter(function (r) { return r !== "student"; }).map(roleAr).join(" · ");
-  const items = navItems().filter(function (it) { return it.v !== "start" && it.v !== "account"; });
+  let items = navItems().filter(function (it) { return it.v !== "start" && it.v !== "account"; });
+  if (isStaff()) {
+    const unseen = alxUnseen().length;
+    items = [{ v: "alerts", label: "التنبيهات" + (unseen ? " · " + unseen + " جديد" : ""),
+      ico: '<path d="M12 4.2a5.4 5.4 0 0 0-5.4 5.4v3.6L5 16.6h14l-1.6-3.4V9.6A5.4 5.4 0 0 0 12 4.2z"/><path d="M10 19.4a2 2 0 0 0 4 0"/>' }].concat(items);
+  }
   let h = '<div class="start-hi">' + (first ? "أهلاً يا " + esc(first) : "أهلاً") + '</div>';
   if (roleLine) h += '<div class="start-sub">' + esc(roleLine) + '</div>';
   h += '<div class="start-grid">' + items.map(function (it) {
@@ -4003,7 +4121,7 @@ function renderDecisions() {
 
 /* ══════════════════ الإشعارات ══════════════════ */
 
-const NOTIF = { list: [], alerts: [], unread: 0, open: false, busy: false };
+const NOTIF = { list: [], alerts: [], alertsLoaded: false, unread: 0, open: false, busy: false };
 
 /* «منذ ساعة» و«منذ ساعتين» و«منذ ٣ ساعات» — العربي بيتغيّر مع العدد. */
 function notifAgo(n, one, two, few, many) {
@@ -4042,9 +4160,11 @@ async function loadNotifications() {
   try {
     const a = await api("getAlerts", {});
     NOTIF.alerts = (a && a.alerts) || [];
+    NOTIF.alertsLoaded = true;
   } catch (e) {
     NOTIF.alerts = NOTIF.alerts || [];
   }
+  alxLoad();
   NOTIF.busy = false;
   paintBell();
   if (NOTIF.open) paintNotifPanel();
@@ -4054,7 +4174,7 @@ function paintBell() {
   const dot = el("bellDot");
   const btn = el("bellBtn");
   if (!dot || !btn) return;
-  const alerts = (NOTIF.alerts || []).length;
+  const alerts = alxUnseen().length;
   const total = alerts + (NOTIF.unread || 0);
   if (total > 0) {
     dot.textContent = total > 9 ? "٩+" : String(total);
@@ -4093,17 +4213,17 @@ function paintNotifPanel() {
   const alerts = NOTIF.alerts || [];
   let h = '';
   if (alerts.length) {
-    h += '<div class="notif-head"><b>' + t("nt.alerts") + '</b><span class="al-count">' + alerts.length + '</span></div>';
-    h += alerts.slice(0, 4).map(function (a) {
-      return '<button class="al-item' + (a.level === 'high' ? ' high' : '') + '" type="button" onclick="openAlert(\'' + esc(a.id) + '\')">' +
-        '<span class="al-bar"></span><span><span class="al-t">' + esc(a.title) + '</span>' +
-        '<span class="al-m">' + esc(a.detail) + '</span>' +
-        (a.days && a.days.length ? '<span class="al-d">' + a.days.map(alDate).join(' · ') + '</span>' : '') +
-        '</span></button>';
+    const unseen = alxUnseen().length;
+    h += '<div class="notif-head"><b>' + t("nt.alerts") + '</b><span class="al-count">' +
+      (unseen ? unseen + ' جديد من ' + alerts.length : alerts.length + '') + '</span></div>';
+    h += alxGroups(alerts, "all").slice(0, 3).map(function (g) {
+      return '<button class="alx-row" type="button" onclick="closeNotif();go(\'alerts\')">' +
+        '<span class="alx-dot' + (g.high ? ' high' : ' seen') + '"></span>' +
+        '<span class="alx-body"><span class="alx-t">' + esc(g.ar) + '</span></span>' +
+        (g.own ? '<span class="alx-tag">' + esc(g.own) + '</span>' : '') +
+        '<span class="alx-cnt' + (g.high ? ' hot' : '') + '">' + g.items.length + '</span></button>';
     }).join("");
-    if (alerts.length > 4) {
-      h += '<button class="al-all" type="button" onclick="closeNotif();go(\'admin\')">' + t("nt.alertsAll") + ' ‹</button>';
-    }
+    h += '<button class="al-all" type="button" onclick="closeNotif();go(\'alerts\')">' + t("nt.alertsAll") + ' ‹</button>';
   }
   h += '<div class="notif-head"><b>' + t("nt.title") + '</b>' +
     (NOTIF.unread ? '<button class="notif-all" type="button" onclick="readAllNotif()">' + t("nt.readAll") + '</button>' : '') +
@@ -7157,6 +7277,17 @@ async function mushafLoadStudent() {
     if (hit) MUSHAF.student = hit;
   } catch (e) { /* الشاشة بتكمل باللي عندها */ }
 }
+/* الأخطاء بيسجلها المعلم للطالب، فعدّاد الأخطاء مالوش معنى في مصحف
+   مدير أو معلم أو أي وظيفة مش طالب. */
+function userIsStudent(u) {
+  const raw = (u && u.roles) || [];
+  const list = Array.isArray(raw) ? raw : String(raw).split(/[,،]/);
+  return list.some(function (r) {
+    const k = String(r || "").trim();
+    return k === "student" || k === "طالب";
+  });
+}
+
 function mistakesAt(s, a) {
   return (MUSHAF.mistakes || []).filter(function (m) { return Number(m.surah) === Number(s) && Number(m.ayah) === Number(a); });
 }
@@ -7414,10 +7545,11 @@ function renderMushaf() {
   }
 
   const total = (MUSHAF.mistakes || []).length;
+  const showMistakes = !isOwn || userIsStudent(state.user);
   h += '<div class="chip-row" style="margin:10px 0;">' +
     '<button class="chip' + (MUSHAF.tab === "index" ? " on" : "") + '" type="button" onclick="MUSHAF.tab=\'index\';renderMushaf()">الفهرس</button>' +
     '<button class="chip' + (MUSHAF.tab === "page" ? " on" : "") + '" type="button" onclick="MUSHAF.tab=\'page\';renderMushaf()">الصفحة</button>' +
-    (pub ? '' : '<span class="pill" style="background:#FBDCD6;color:' + BAD_RED + ';border:1px solid #DE948B;">' + arCount(total, { one: "خطأ واحد", two: "خطآن", few: "أخطاء", many: "خطأ" }) + '</span>') +
+    ((pub || !showMistakes) ? '' : '<span class="pill" style="background:#FBDCD6;color:' + BAD_RED + ';border:1px solid #DE948B;">' + arCount(total, { one: "خطأ واحد", two: "خطآن", few: "أخطاء", many: "خطأ" }) + '</span>') +
     '</div>';
 
   if (MUSHAF.busy) { box.innerHTML = h + '<div class="empty">جاري تحميل المصحف…</div>'; return; }
