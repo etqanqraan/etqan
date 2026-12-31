@@ -9821,11 +9821,20 @@ function mgSaveCircle(id) {
       return api("setCircleStudents", { circleId: cid, studentIds: picked });
     }
     return null;
-  }).then(function () {
+  }).then(function (r2) {
     admin.loaded = false;
     MG.sel.circle = "";
-    return loadAdminData(true);
-  }).then(function () { adminRender(state.view); mgOk(id ? "تم حفظ الحلقة" : "تم إنشاء الحلقة"); }).catch(mgFail);
+    return loadAdminData(true).then(function () { return r2; });
+  }).then(function (r2) {
+    adminRender(state.view);
+    let msg = id ? "تم حفظ الحلقة" : "تم إنشاء الحلقة";
+    if (r2 && typeof r2.added === "number") {
+      msg += " — طلاب: +" + r2.added + " / -" + r2.removed + " · إجمالي " + r2.total;
+    } else if (r2 === null || r2 === undefined) {
+      msg += " — بس الطلاب ماتحفظوش";
+    }
+    mgOk(msg);
+  }).catch(mgFail);
 }
 
 boot();
