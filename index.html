@@ -3867,7 +3867,10 @@ function render(view) {
   if (view === "guardian") renderGuardian();
   if (view === "decisions") renderDecisions();
   if (view === "report") renderReport();
-  if (view === "mushaf") renderMushaf();
+  if (view === "mushaf") {
+    if (!MUSHAF.studentId) { MUSHAF.studentId = (state.user || {}).id || ""; loadMushaf(); return; }
+    renderMushaf();
+  }
 }
 
 /* ══════════════════ القرارات ══════════════════ */
@@ -4370,6 +4373,8 @@ function renderHome() {
     '<button class="btn btn-gold" style="margin-top:14px;padding:11px;font-size:14px;" onclick="go(\'prayers\')">' +
       (done ? "تعديل سجل اليوم" : "سجّل صلوات اليوم") + '</button>' +
   '</div>';
+
+  if (hasRole("student")) html += myCircleCardHTML();
 
   html += '<div class="section-title"><h2>أرقامك</h2><span class="link" onclick="go(\'community\')">لوحة الشرف</span></div>';
   html += '<div class="stat-grid">' +
@@ -5137,6 +5142,44 @@ function myRecordsHTML() {
           '<span class="pill ' + (e.passed ? "ok" : "bad") + '">' + (e.passed ? "ناجح" : "لم يجتز") + '</span>' +
         '</div></div>';
     });
+  }
+  return h;
+}
+
+/* حلقات الطالب نفسه: بنقراها مرة من bootstrap وبنرسمها في الرئيسية */
+function loadMyCircles() {
+  if (state.myCirclesLoading || state.myCirclesLoaded) return;
+  state.myCirclesLoading = true;
+  api("bootstrap").then(function (b) {
+    state.myCircles = (b && b.circles) || [];
+    state.myCirclesLoaded = true;
+  }).catch(function () {
+    state.myCirclesLoaded = true;
+  }).then(function () {
+    state.myCirclesLoading = false;
+    if (state.view === "home") renderHome();
+  });
+}
+
+function myCircleCardHTML() {
+  if (!state.myCirclesLoaded) loadMyCircles();
+  const ids = ((state.user || {}).enrolledCircleIds || []).map(String);
+  const mine = (state.myCircles || []).filter(function (c) { return ids.indexOf(String(c.id)) !== -1; });
+  let h = '<div class="section-title"><h2>حلقتي</h2></div>';
+  if (mine.length) {
+    h += mine.map(function (c) {
+      const days = (c.days || []).map(function (d) { return AR_DAYS[Number(d)] || ""; }).filter(Boolean).join("، ");
+      const teachers = (c.teacherNames && c.teacherNames.length) ? c.teacherNames.join(" • ") : (c.teacherName || "");
+      return '<div class="card" style="margin-bottom:10px;">' +
+        '<div style="font-weight:800;color:var(--green);font-size:15px;">' + esc(c.name || "حلقة") + '</div>' +
+        (teachers ? '<div class="muted tiny" style="margin-top:4px;">المعلم: ' + esc(teachers) + '</div>' : "") +
+        (days ? '<div class="muted tiny">' + esc(days) + (c.meetingTime ? " · " + esc(c.meetingTime) : "") + '</div>' : "") +
+        '</div>';
+    }).join("");
+  } else {
+    h += '<div class="card"><div class="muted tiny">' +
+      (state.myCirclesLoaded ? "لسه مش متسجل في حلقة. كلّم الإدارة عشان يضيفوك." : "جاري التحميل…") +
+      '</div></div>';
   }
   return h;
 }
@@ -6029,6 +6072,7 @@ function navItems() {
   }
   if (hasRole("student")) {
     items.push({ v: "home", label: "الرئيسية", ico: '<path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M10 20v-5h4v5"/>' });
+    items.push({ v: "mushaf", label: "المصحف", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
     items.push({ v: "prayers", label: "الصلوات", ico: '<path d="M3.5 20.5v-8.4L12 5.2l8.5 6.9v8.4"/><path d="M9.6 20.5v-3.6a2.4 2.4 0 0 1 4.8 0v3.6"/>' });
     items.push({ v: "adhkar", label: "الأذكار", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
     items.push({ v: "community", label: "المجتمع", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
