@@ -6796,6 +6796,8 @@ function adminCircles(box) {
     });
   });
   let h = admHero("الحلقات", "أضف حلقة جديدة أو عدّل بيانات حلقة.");
+  h += '<div class="hint" style="margin-bottom:10px;">من الخادم: ' + (admin.circles || []).length + ' حلقة · ' + (admin.users || []).length + ' مستخدم' +
+    (admin.error ? ' · خطأ: ' + esc(admin.error) : '') + '</div>';
   if (MG.sel.circle === "new") {
     h += mgCircleForm(null);
   } else if (MG.sel.circle) {
