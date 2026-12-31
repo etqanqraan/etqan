@@ -2201,16 +2201,16 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
         <div class="gdband-copy">
           <span class="eyebrow">لأولياء الأمور</span>
           <h2>مساعد إتقان لأولياء الأمور</h2>
-          <p>اسأل عن ابنك في ثانية: الحلقة، الحضور والغياب، آخر تسميع، والنقاط. وتقدر تطلب تقرير تفصيلي، وتشوف الفرق بين آخر زيارة والنهاردة.</p>
+          <p>اسأل عن ابنك في ثانية: الحلقة، والحضور والغياب، وآخر تسميع، والنقاط. ويمكنك طلب تقرير تفصيلي، ومعرفة الفرق بين آخر زيارة واليوم.</p>
           <ul class="gdband-list">
-            <li>مش محتاج حساب ولا رقم مؤسسي</li>
-            <li>رقم تليفون ابنك ورقمك اللي مسجل عندنا، وبس</li>
-            <li>بيفتكر آخر زيارة ويقولك فيه تحسّن ولا تراجع</li>
+            <li>لا تحتاج إلى حساب أو رقم مؤسسي</li>
+            <li>رقم هاتف ابنك ورقمك المسجل عندنا، ولا شيء غير ذلك</li>
+            <li>يتذكر آخر زيارة ويخبرك: هل هناك تحسّن أم تراجع</li>
           </ul>
           <a class="btn-gold lg gdband-btn" href="guardian.html">افتح المساعد</a>
         </div>
         <div class="gdband-mock" aria-hidden="true">
-          <div class="gdm-b">أهلاً بيك. اكتب رقم تليفون ابنك المسجل عندنا.</div>
+          <div class="gdm-b">أهلاً بك. اكتب رقم هاتف ابنك المسجل عندنا.</div>
           <div class="gdm-b me">01098765432</div>
           <div class="gdm-card">
             <div class="h">محمد أحمد السيد · حلقة النور</div>
@@ -3513,7 +3513,7 @@ async function api(action, payload, opts) {
   } catch (e) {
     apiEnd();
     const timedOut = e && (e.name === "AbortError" || e.name === "TimeoutError");
-    throw { code: "NETWORK", message: timedOut ? "الخادم اتأخر في الرد. جرّب تاني." : "تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى." };
+    throw { code: "NETWORK", message: timedOut ? "تأخر الخادم في الرد. حاول مرة أخرى." : "تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى." };
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -3622,7 +3622,7 @@ function paintHeader() {
 function greetingWord() {
   const h = new Date().getHours();
   if (h < 12) return "صباح الخير";
-  if (h < 17) return "نهارك سعيد";
+  if (h < 17) return "طاب نهارك";
   return "مساء الخير";
 }
 
@@ -3743,7 +3743,7 @@ function openProfileModal(st) {
   ov.innerHTML =
     '<div class="pf-card">' +
       '<div class="pf-h"><div class="pf-t">بياناتك غير مكتملة</div></div>' +
-      '<div class="pf-s">ناقص: <b>' + missing.join("، ") + '</b>.<br>كمّلها عشان ملفك يبقى كامل في المؤسسة.</div>' +
+      '<div class="pf-s">المفقود: <b>' + missing.join("، ") + '</b>.<br>أكملها ليكتمل ملفك في المؤسسة.</div>' +
       '<div class="pf-ph">' +
         '<div class="pf-av" id="pfAv">' + (v.avatar ? '<img src="' + v.avatar + '" alt="" />' : '<span>' + (v.name || "؟").slice(0, 1) + '</span>') + '</div>' +
         '<div><button type="button" class="pf-btn pf-ghost" id="pfPick" style="padding:9px 14px">اختر صورة</button>' +
@@ -3817,11 +3817,11 @@ function openProfileModal(st) {
         if (typeof paintHeader === "function") paintHeader();
       } else {
         const left = ((after && after.missing) || []).map(function (k) { return PROF_MISSING_TEXT[k] || k; });
-        profErr(errBox, "باقي: " + left.join("، "));
+        profErr(errBox, "المتبقي: " + left.join("، "));
         btn.disabled = false; btn.textContent = "حفظ البيانات";
       }
     } catch (e) {
-      profErr(errBox, (e && e.message) || "تعذر الحفظ. حاول تاني.");
+      profErr(errBox, (e && e.message) || "تعذر الحفظ. حاول مرة أخرى.");
       btn.disabled = false; btn.textContent = "حفظ البيانات";
     }
   };
@@ -3976,14 +3976,14 @@ function render(view) {
 /* كل تنبيه بيتصرف فيه دور معيّن، فبيتكتب عليه اسم الدور عشان يعرف يروح لمين. */
 const ALERT_KINDS = {
   absence: { ar: "غياب متكرر بدون عذر", own: "المتابعة", go: "students" },
-  quiet: { ar: "من غير تسميع من مدة", own: "المتابعة", go: "students" },
-  no_circle: { ar: "طلاب من غير حلقة", own: "الإدارة", go: "students" },
+  quiet: { ar: "بلا تسميع منذ مدة", own: "المتابعة", go: "students" },
+  no_circle: { ar: "طلاب بلا حلقة", own: "الإدارة", go: "students" },
   circle_full: { ar: "حلقات وصلت السعة", own: "الحلقات", go: "circles" },
-  application: { ar: "طلبات مستنية مراجعة", own: "الطلبات", go: "apps" },
-  excuse: { ar: "أعذار مستنية قرار", own: "المتابعة", go: "manage" },
-  teacher_idle: { ar: "معلمين من غير تسجيل", own: "الحلقات", go: "staff" },
-  exam_inconsistent: { ar: "اختبارات مش متسقة", own: "لجنة الاختبارات", go: "students" },
-  followup_idle: { ar: "متابعة مش بيدخلوا", own: "الإدارة", go: "manage" },
+  application: { ar: "طلبات بانتظار المراجعة", own: "الطلبات", go: "apps" },
+  excuse: { ar: "أعذار بانتظار قرار", own: "المتابعة", go: "manage" },
+  teacher_idle: { ar: "معلمون بلا تسجيل", own: "الحلقات", go: "staff" },
+  exam_inconsistent: { ar: "اختبارات غير متسقة", own: "لجنة الاختبارات", go: "students" },
+  followup_idle: { ar: "متابعة: لا يدخلون", own: "الإدارة", go: "manage" },
   my_absence: { ar: "غيابك", own: "", go: "prayers" }
 };
 function alertKind(k) { return ALERT_KINDS[k] || { ar: "تنبيه", own: "", go: "home" }; }
@@ -4039,7 +4039,7 @@ function renderAlerts() {
   const freshCount = Object.keys(fresh).length;
   let h = '<div class="section-title"><h2>التنبيهات</h2><span class="al-count">' + all.length +
     (freshCount ? ' · ' + freshCount + ' جديد' : '') + '</span></div>';
-  if (!all.length) { box.innerHTML = h + '<div class="empty">مفيش تنبيهات. كله تمام.</div>'; return; }
+  if (!all.length) { box.innerHTML = h + '<div class="empty">لا توجد تنبيهات. كل شيء على ما يرام.</div>'; return; }
   const kinds = alxGroups(all, "all");
   h += '<div class="chip-row" style="margin:0 0 12px;">' +
     '<button class="chip' + (ALX.filter === "all" ? " on" : "") + '" type="button" onclick="ALX.filter=\'all\';renderAlerts()">الكل ' + all.length + '</button>' +
@@ -4589,7 +4589,7 @@ function renderHome() {
       '<div style="font-weight:800;color:#14503c;font-size:15px;">ملخص اليوم</div>' +
       '<div class="muted tiny" style="margin:3px 0 0;">' + esc(prettyDate(todayISO())) + '</div>' +
       '<div class="tiny" style="margin-top:6px;color:var(--green);font-weight:700;">' +
-        (done === 5 ? "أتممت صلوات اليوم ✓" : "باقي " + (5 - done) + " صلوات") + '</div>' +
+        (done === 5 ? "أتممت صلوات اليوم ✓" : "المتبقي " + (5 - done) + " صلوات") + '</div>' +
     '</div>' +
     '</div>' +
     '<button class="btn btn-gold" style="margin-top:14px;padding:11px;font-size:14px;" onclick="go(\'prayers\')">' +
@@ -4738,7 +4738,7 @@ function renderPrayers() {
   const pending = myQueue().length;
   if (pending) {
     html += '<div class="card" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;">' +
-      '<div><div style="font-weight:700;font-size:13.5px;">في ' + pending + ' تقرير مستني المزامنة</div>' +
+      '<div><div style="font-weight:700;font-size:13.5px;">في ' + pending + ' تقرير بانتظار المزامنة</div>' +
       '<div class="muted tiny">سيُرسل تلقائيًا عند عودة الاتصال</div></div>' +
       '<button class="btn btn-ghost" style="width:auto;padding:9px 14px;font-size:13px;" onclick="flushQueue(false)">مزامنة</button>' +
     '</div>';
@@ -4810,7 +4810,7 @@ async function saveDay() {
   } catch (err) {
     if (err.code === "UNAUTHORIZED") { state.busy = false; return; }
     enqueue(payload);
-    toast("تعذر الإرسال — اتضاف لطابور المزامنة", "err");
+    toast("تعذر الإرسال — أُضيف إلى طابور المزامنة", "err");
   } finally {
     state.busy = false;
     render(state.view);
@@ -4839,7 +4839,7 @@ function updateSyncBadge() {
     b.textContent = mine + " في انتظار المزامنة";
     b.classList.remove("hidden");
   } else if (!navigator.onLine) {
-    b.textContent = "أوفلاين";
+    b.textContent = "دون اتصال";
     b.classList.remove("hidden");
   } else {
     b.textContent = "";
@@ -4921,10 +4921,10 @@ function bumpDhikr(id, delta) {
 async function logCategory(cat) {
   const items = categoryItems(cat);
   const done = items.filter(isDone);
-  if (!done.length) { toast("اقرأ ذكر واحد على الأقل الأول", "err"); return; }
+  if (!done.length) { toast("اقرأ ذكرًا واحدًا على الأقل أولًا", "err"); return; }
 
   const label = "أذكار " + cat;
-  if (state.adhkarLogged.indexOf(label) !== -1) { toast("فئة «" + cat + "» مسجّلة النهاردة", "err"); return; }
+  if (state.adhkarLogged.indexOf(label) !== -1) { toast("فئة «" + cat + "» مسجّلة اليوم", "err"); return; }
 
   const points = done.reduce(function (s, d) { return s + Number(d.points || 0); }, 0);
   /* بنعلّمها مسجّلة ونرسم على طول، وبعدين نكلّم الخادم في الخلفية.
@@ -4958,7 +4958,7 @@ function renderAdhkar() {
     el("view-adhkar").innerHTML =
       (state.pubView === "adhkar" ? '<button class="back" type="button" onclick="closePublicView()">‹ رجوع</button>' : "") +
       '<div class="section-title"><h2>الأذكار</h2></div>' +
-      '<div class="empty">' + (state.busy ? "جاري التحميل..." : (state.pubView === "adhkar" ? "تعذر تحميل الأذكار دلوقتي، جرّب تحديث الصفحة." : "لا توجد أذكار متاحة حاليًا. اسحب للتحديث.")) + '</div>';
+      '<div class="empty">' + (state.busy ? "جاري التحميل..." : (state.pubView === "adhkar" ? "تعذر تحميل الأذكار الآن، جرّب تحديث الصفحة." : "لا توجد أذكار متاحة حاليًا. اسحب للتحديث.")) + '</div>';
     return;
   }
   if (!state.adhkarCat || cats.indexOf(state.adhkarCat) === -1) state.adhkarCat = cats[0];
@@ -5322,7 +5322,7 @@ function renderAccount() {
 
   html += '<div class="section-title"><h2>صوتك</h2></div>';
   html += '<div class="card">' +
-    '<div class="muted tiny" style="margin:-2px 0 10px;">ملاحظتك أو شكوتك توصل للإدارة وحدها. لو اخترت «بدون اسم» ما يُحفظ اسمك معها في السجل.</div>' +
+    '<div class="muted tiny" style="margin:-2px 0 10px;">ملاحظتك أو شكوتك تصل إلى الإدارة وحدها. إذا اخترت «بدون اسم» لا يُحفظ اسمك معها في السجل.</div>' +
     '<div class="field"><label for="vcCat">النوع</label>' +
       '<select id="vcCat" class="input">' +
         '<option value="note">ملاحظة</option><option value="complaint">شكوى</option>' +
@@ -5337,7 +5337,7 @@ function renderAccount() {
 
   html += '<div class="section-title"><h2>تعديل بياناتي</h2></div>';
   html += '<div class="card">' +
-    '<div class="muted tiny" style="margin:-2px 0 10px;">كل بياناتك تقدر تعدّلها بنفسك ما عدا الرقم المؤسسي، فهو ثابت لكل أحد.</div>' +
+    '<div class="muted tiny" style="margin:-2px 0 10px;">يمكنك تعديل كل بياناتك بنفسك ما عدا الرقم المؤسسي، فهو ثابت لكل أحد.</div>' +
     '<div class="field"><label for="myName">الاسم</label>' +
       '<input id="myName" class="input" type="text" value="' + esc(u.name || "") + '" /></div>' +
     '<div class="field"><label for="myEmail">البريد الإلكتروني</label>' +
@@ -5449,7 +5449,7 @@ function myCircleCardHTML() {
     }).join("");
   } else {
     h += '<div class="card"><div class="muted tiny">' +
-      (state.myCirclesLoaded ? "لسه مش متسجل في حلقة. كلّم الإدارة عشان يضيفوك." : "جاري التحميل…") +
+      (state.myCirclesLoaded ? "لم تُسجَّل في حلقة بعد. كلّم الإدارة لإضافتك." : "جاري التحميل…") +
       '</div></div>';
   }
   return h;
@@ -5502,7 +5502,7 @@ async function saveMyContact() {
     guardianName: val("myGuardian"), guardianPhone: val("myGuardianPhone"),
     gender: String((document.querySelector('#view-account [data-pg].on') || {}).getAttribute ? document.querySelector('#view-account [data-pg].on').getAttribute("data-pg") : (state.user.gender || ""))
   };
-  if (!payload.name || payload.name.length < 3) { toast("الاسم لازم 3 حروف على الأقل", "err"); return; }
+  if (!payload.name || payload.name.length < 3) { toast("يجب أن يكون الاسم 3 أحرف على الأقل", "err"); return; }
   const btn = el("contactBtn");
   if (btn) { btn.disabled = true; btn.textContent = "جاري الحفظ…"; }
   try {
@@ -5522,7 +5522,7 @@ async function uploadMyAvatar(input, targetId) {
   const forUser = String(targetId || "");
   const file = input && input.files && input.files[0];
   if (!file) return;
-  if (String(file.type || "").indexOf("image/") !== 0) { toast("الملف لازم يكون صورة", "err"); input.value = ""; return; }
+  if (String(file.type || "").indexOf("image/") !== 0) { toast("يجب أن يكون الملف صورة", "err"); input.value = ""; return; }
   if (file.size > 8 * 1024 * 1024) { toast("الصورة كبيرة جدًا، اختر صورة أصغر من 8 ميجابايت", "err"); input.value = ""; return; }
   let dataUrl = "";
   try {
@@ -5574,7 +5574,7 @@ async function changePassword() {
   const next = (el("newPass").value || "").trim();
   const next2 = (el("newPass2").value || "").trim();
 
-  if (!cur || !next) { toast("اكمل الحقول الأول", "err"); return; }
+  if (!cur || !next) { toast("أكمل الحقول أولًا", "err"); return; }
   if (next.length < 4) { toast("كلمة المرور الجديدة 4 خانات على الأقل", "err"); return; }
   if (next !== next2) { toast("كلمتا المرور غير متطابقتين", "err"); return; }
 
@@ -5610,7 +5610,7 @@ const AP_T = {
   ar: {
     name: "الاسم كامل (ثلاثي)", namePh: "مثال: محمد أحمد علي",
     nameEn: "الاسم بالإنجليزي (اختياري)", nameEnPh: "e.g. Mohamed Ahmed Ali",
-    nameEnHint: "بيظهر لأولياء الأمور الأجانب في النسخة الإنجليزية. لو سيبته فاضي هيظهر الاسم العربي.",
+    nameEnHint: "يظهر لأولياء الأمور الأجانب في النسخة الإنجليزية. إذا تركته فارغًا سيظهر الاسم العربي.",
     birth: "تاريخ الميلاد", gender: "النوع (اختياري)",
     male: "ذكر", female: "أنثى",
     email: "البريد الإلكتروني", country: "الدولة",
@@ -5636,14 +5636,14 @@ const AP_T = {
     eName: "اكتب الاسم كامل (ثلاثي).", eBirth: "تاريخ الميلاد مطلوب.",
     eBirthBad: "تاريخ الميلاد غير صحيح.", eEmail: "البريد الإلكتروني غير صحيح.",
     eGuardian: "رقم ولي الأمر مطلوب لمن هم دون 15 عامًا.",
-    eConsent: "لازم موافقة ولي الأمر للمتابعة.",
+    eConsent: "موافقة ولي الأمر مطلوبة للمتابعة.",
     ePhone: "أدخل رقم تليجرام أو واتساب على الأقل.",
     eDays: "اختر يومًا واحدًا على الأقل.", eTimes: "اختر وقتًا واحدًا على الأقل.",
     eWork: "اختر نظام العمل (متطوع أو براتب).", eMin: "اكتب الحد الأدنى للراتب.",
     eSalary: "الحد الأدنى للراتب لا يجب أن يكون أكبر من الحد الأقصى.",
     eMem: "اكتب مقدار ما تحفظه من القرآن.", eTajweed: "اختر مستوى إتقانك لأحكام التجويد.",
     eAdmin: "اختر مجالًا واحدًا على الأقل.",
-    okTitle: "تم استلام طلبك", okSub: "احتفظ برقم المتابعة، هتحتاجه في أي استفسار.",
+    okTitle: "تم استلام طلبك", okSub: "احتفظ برقم المتابعة، ستحتاجه في أي استفسار.",
     okLabel: "رقم المتابعة", copy: "نسخ الرقم", copied: "تم نسخ الرقم", again: "تقديم طلب آخر",
     okFoot: "سيتواصل معك فريق إتقان بعد مراجعة الطلب",
     workVol: "متطوع", workPaid: "براتب"
@@ -5713,7 +5713,7 @@ function apWord(key) {
   const f = apFemale();
   const t = function (ar, en) { return apL(ar, en); };
   if (key === "mem") {
-    if (kid) return t(f ? "كم تحفظين من القرآن الكريم يا شطورة؟" : "كم تحفظ من القرآن الكريم يا شطور؟", at("mem"));
+    if (kid) return t(f ? "كم تحفظين من القرآن الكريم؟" : "كم تحفظ من القرآن الكريم؟", at("mem"));
     return at("mem");
   }
   if (key === "tajweed") return t(f ? "ما مستوى إتقانكِ لأحكام التجويد؟ (من 10)" : "ما مستوى إتقانك لأحكام التجويد؟ (من 10)", at("tajweed"));
@@ -6560,7 +6560,7 @@ function adminRender(view) {
     /* لو التحميل فشل ما نفضلش بنقول «جاري التحميل» للأبد */
     if (admin.error) {
       box.innerHTML = '<div class="empty">تعذر تحميل البيانات: ' + esc(admin.error) + '</div>' +
-        '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول تاني</button></div>';
+        '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول مرة أخرى</button></div>';
       return;
     }
     box.innerHTML = '<div class="empty">جاري تحميل البيانات…</div>';
@@ -6569,7 +6569,7 @@ function adminRender(view) {
       const b2 = el("view-" + view);
       if (b2) {
         b2.innerHTML = '<div class="empty">تعذر تحميل البيانات' + (admin.error ? ': ' + esc(admin.error) : '') + '</div>' +
-          '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول تاني</button></div>';
+          '<div style="text-align:center;margin-top:12px;"><button class="btn btn-gold" type="button" onclick="adminReload()">حاول مرة أخرى</button></div>';
       }
     });
     return;
@@ -6620,7 +6620,7 @@ function adminHome(box) {
   h += adminPendingBlock();
   h += '<button class="manage-card" style="margin:4px 0 12px;" type="button" onclick="go(\'community\')">' +
     '<span class="mc-ico"><svg viewBox="0 0 24 24">' + '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' + '</svg></span>' +
-    '<span><span class="mc-t">المنشورات</span><span class="mc-s">اكتب منشور للمجتمع، وشوف منشورات الأعضاء وتعليقاتهم</span></span>' +
+    '<span><span class="mc-t">المنشورات</span><span class="mc-s">اكتب منشورًا للمجتمع، وانظر منشورات الأعضاء وتعليقاتهم</span></span>' +
     '<span class="mc-n">›</span></button>';
   h += '<button class="manage-card" style="margin:4px 0 12px;" type="button" onclick="mgOpen(\'\')">' +
     '<span class="mc-ico"><svg viewBox="0 0 24 24"><path d="M4 13h7V4H4zM13 20h7v-9h-7zM13 9h7V4h-7zM4 20h7v-5H4z"/></svg></span>' +
@@ -6882,7 +6882,7 @@ function adminStudents(box) {
     return (String(u.name || "") + " " + String(u.email || "") + " " + String(u.studentCode || "")).toLowerCase().indexOf(q) !== -1;
   });
   let h = admHero("الطلاب", "ابحث في الطلاب وافتح ملف أي طالب.");
-  h += '<input class="input" style="margin-bottom:14px;" placeholder="ابحث بالاسم أو الإيميل أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
+  h += '<input class="input" style="margin-bottom:14px;" placeholder="ابحث بالاسم أو البريد أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
   h += adminPendingBlock();
   if (!list.length) {
     h += '<div class="empty">' + (admin.users.length ? "لا يوجد طالب بهذا البحث." : "لا يوجد طلاب في تبويب Users بعد.") + "</div>";
@@ -6928,7 +6928,7 @@ function adminUserDetail(box) {
       const on = (u.roles || []).indexOf(r.k) !== -1;
       return '<button type="button" class="opt' + (on ? " on" : "") + '" data-role="' + r.k + '" onclick="this.classList.toggle(\'on\')">' + r.ar + "</button>";
     }).join("") + "</div>" +
-    '<div class="hint">ممكن يكون لنفس الشخص أكتر من دور.</div></div>';
+    '<div class="hint">يمكن أن يكون لنفس الشخص أكثر من دور.</div></div>';
   h += '<div class="card" style="margin-top:14px;"><div class="q-title">الحلقات</div>';
   if (!admin.circles.length) {
     h += '<div class="hint">لا توجد حلقات في تبويب Circles.</div>';
@@ -6943,7 +6943,7 @@ function adminUserDetail(box) {
   h += mgLevelsBlock(u);
   h += '<button class="btn" style="margin-top:14px;" onclick="adminSaveUser()">حفظ التغييرات</button>';
   h += '<button class="btn btn-ghost" style="margin-top:10px;" onclick="adminResetPassword()">إعادة تعيين كلمة المرور</button>';
-  h += '<div class="muted tiny" style="margin-top:6px;">الإدارة تعيد التعيين بكلمة مؤقتة تظهر مرة واحدة. الشخص نفسه هو اللي يغيّر كلمته، وبالتحقق من كلمته الحالية.</div>';
+  h += '<div class="muted tiny" style="margin-top:6px;">الإدارة تعيد التعيين بكلمة مؤقتة تظهر مرة واحدة. والشخص نفسه هو الذي يغيّر كلمته، بعد التحقق من كلمته الحالية.</div>';
   h += '<button class="btn ' + (u.is_blocked ? "btn-ghost" : "btn-danger") + '" style="margin-top:10px;" onclick="adminToggleBlock()">' +
     (u.is_blocked ? "إلغاء الحجب" : "حجب الحساب") + "</button>";
   box.innerHTML = h;
@@ -6952,7 +6952,7 @@ function adminUserDetail(box) {
 async function adminSaveUser() {
   const ids = Array.prototype.slice.call(document.querySelectorAll("[data-cid].on")).map(function (b) { return b.getAttribute("data-cid"); });
   const roles = Array.prototype.slice.call(document.querySelectorAll("[data-role].on")).map(function (b) { return b.getAttribute("data-role"); });
-  if (!roles.length) { toast("لازم دور واحد على الأقل", "err"); return; }
+  if (!roles.length) { toast("يجب تحديد دور واحد على الأقل", "err"); return; }
   try {
     await api("updateUser", {
       id: admin.selUser,
@@ -7072,13 +7072,13 @@ function adminUserCard(box) {
       const on = roles.indexOf(r.k) !== -1;
       return '<button type="button" class="opt' + (on ? " on" : "") + '" data-role="' + r.k + '" onclick="this.classList.toggle(\'on\')">' + esc(r.ar) + "</button>";
     }).join("") + "</div>" +
-    '<div class="hint">ممكن يكون لنفس الشخص أكتر من دور.</div></div>';
+    '<div class="hint">يمكن أن يكون لنفس الشخص أكثر من دور.</div></div>';
   h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">' +
     '<button class="btn btn-gold" type="button" onclick="mgSaveUser(' + (isNew ? "null" : "'" + esc(u.id) + "'") + ')">' + (isNew ? "إنشاء الحساب" : "حفظ التعديلات") + "</button>" +
     '<button class="btn btn-ghost" type="button" onclick="mgCloseUser()">إلغاء</button>' +
     (isNew ? "" : '<button class="btn btn-ghost" type="button" style="color:#a01b1b;" onclick="mgDeleteUser(\'' + esc(u.id) + '\')">حذف الحساب</button>') +
     "</div>";
-  if (isNew) h += '<div class="hint" style="margin-top:10px;">كلمة المرور بتتولّد تلقائيًا وتظهر مرة واحدة بعد الإنشاء، ابعتها للمستخدم.</div>';
+  if (isNew) h += '<div class="hint" style="margin-top:10px;">تُولَّد كلمة المرور تلقائيًا وتظهر مرة واحدة بعد الإنشاء، أرسلها للمستخدم.</div>';
   box.innerHTML = h;
 }
 
@@ -7088,7 +7088,7 @@ function mgUserRoles() {
 
 async function mgSaveUser(id) {
   const roles = mgUserRoles();
-  if (!roles.length) { toast("اختار دور واحد على الأقل", "err"); return; }
+  if (!roles.length) { toast("اختر دورًا واحدًا على الأقل", "err"); return; }
   const body = {
     name: mgVal("nuName"), nameEn: mgVal("nuNameEn"), email: mgVal("nuEmail"), phone: mgVal("nuPhone"),
     gender: mgVal("nuGender"), city: mgVal("nuCity"),
@@ -7120,7 +7120,7 @@ async function mgSaveUser(id) {
 
 async function mgDeleteUser(id) {
   const u = admin.users.filter(function (x) { return String(x.id) === String(id); })[0] || {};
-  if (!confirm("حذف حساب «" + (u.name || "") + "» نهائيًا؟ البيانات المرتبطة بيه (حضور وتسميع) هتفضل في الشيت.")) return;
+  if (!confirm("حذف حساب «" + (u.name || "") + "» نهائيًا؟ البيانات المرتبطة به (حضور وتسميع) ستبقى في الشيت.")) return;
   try {
     await api("deleteUser", { id: id });
     admin.loaded = false;
@@ -7623,7 +7623,7 @@ function renderMushaf() {
   const isOwn = String(MUSHAF.studentId) === String((state.user || {}).id);
   h += '<h1>المصحف</h1>';
   if (pub) {
-    h += '<div class="muted tiny" style="margin:-4px 0 8px;">اقرأ واستمع من غير حساب.</div>';
+    h += '<div class="muted tiny" style="margin:-4px 0 8px;">اقرأ واستمع دون حساب.</div>';
   } else {
   h += '<div class="card" style="padding:12px 14px;margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center;">' +
     '<div><div class="muted tiny">' + (isOwn ? "مصحفك" : "مصحف الطالب") + '</div>' +
@@ -8089,7 +8089,7 @@ function staffTeacher(box) {
     ' · ' + arCount(staffStudents().length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</div></div>';
 
   if (!STAFF.circles.length) {
-    h += '<div class="empty">ما فيش حلقات مسندة لك لحد الآن.</div>';
+    h += '<div class="empty">لا توجد حلقات مسندة إليك حتى الآن.</div>';
     box.innerHTML = h;
     return;
   }
@@ -8705,7 +8705,7 @@ function examSearchHits() {
 }
 function examStudentListHTML() {
   const hit = examSearchHits();
-  if (!hit.length) return '<div class="empty" style="padding:12px;">مفيش طالب بالاسم أو الرقم ده.</div>';
+  if (!hit.length) return '<div class="empty" style="padding:12px;">لا يوجد طالب بهذا الاسم أو الرقم.</div>';
   const show = hit.slice(0, EX.q ? 8 : 4);
   let h = show.map(function (st) {
     const on = String(st.id) === String(EX.studentId);
@@ -8714,10 +8714,10 @@ function examStudentListHTML() {
       '<span class="alx-dot' + (on ? "" : " seen") + '"></span>' +
       '<span class="alx-body"><span class="alx-t">' + esc(st.name || "—") +
         (st.studentCode ? ' <span class="alx-tag">' + esc(st.studentCode) + '</span>' : '') + '</span>' +
-      '<span class="alx-m">' + esc(circ || "مش مسجل في حلقة") + '</span></span></button>';
+      '<span class="alx-m">' + esc(circ || "غير مسجل في حلقة") + '</span></span></button>';
   }).join("");
   if (hit.length > show.length) {
-    h += '<div class="muted tiny" style="padding:6px 4px;">فيه ' + (hit.length - show.length) + ' كمان، كمّل كتابة الاسم أو اكتب الرقم.</div>';
+    h += '<div class="muted tiny" style="padding:6px 4px;">وهناك ' + (hit.length - show.length) + ' أيضًا، أكمل كتابة الاسم أو اكتب الرقم.</div>';
   }
   return h;
 }
@@ -8744,7 +8744,7 @@ function examStudentCard(st) {
       '<div style="font-weight:800;color:var(--green);font-size:15px;">' + esc(st.name || "—") + '</div>' +
       (st.studentCode ? '<span class="pill gold">' + esc(st.studentCode) + '</span>' : '') + '</div>';
   h += '<div class="muted tiny" style="margin-top:4px;">' +
-    (circs.length ? "الحلقة: " + esc(circs.map(function (c) { return c.name; }).join(" · ")) : "مش مسجل في حلقة") +
+    (circs.length ? "الحلقة: " + esc(circs.map(function (c) { return c.name; }).join(" · ")) : "غير مسجل في حلقة") +
     (teachers.length ? " · المعلم: " + esc(teachers.join(" · ")) : "") + '</div>';
   if (last) {
     h += '<div class="muted tiny" style="margin-top:4px;">آخر اختبار: ' + esc(last.scope || "") + " · " +
@@ -8752,7 +8752,7 @@ function examStudentCard(st) {
       (last.score !== "" && last.score !== null && last.score !== undefined ? " · " + esc(String(last.score)) : "") +
       " · اختبره " + esc(last.testerName || "—") + " · " + esc(String(last.examDate || "").slice(0, 10)) + '</div>';
   } else {
-    h += '<div class="muted tiny" style="margin-top:4px;">مفيش اختبارات مسجلة له.</div>';
+    h += '<div class="muted tiny" style="margin-top:4px;">لا توجد اختبارات مسجلة له.</div>';
   }
   return h + '</div>';
 }
@@ -8926,7 +8926,7 @@ function examFormHTML(students, withMushaf) {
   let h = '<div class="field"><label for="exSearch">الطالب</label>' +
     '<input id="exSearch" class="input" type="text" placeholder="اكتب الاسم أو رقم الطالب" value="' + esc(EX.q) + '" oninput="EX.q=this.value;examStudentList()" />' +
     '</div><div id="exStudentList" style="margin-bottom:10px;">' + examStudentListHTML() + '</div>';
-  h += '<div id="exTrackBox">' + (EX.studentId ? examFieldsHTML(staffStudentById(EX.studentId)) : '<div class="empty">اختار الطالب الأول.</div>') + '</div>';
+  h += '<div id="exTrackBox">' + (EX.studentId ? examFieldsHTML(staffStudentById(EX.studentId)) : '<div class="empty">اختر الطالب أولًا.</div>') + '</div>';
   return h;
 }
 
@@ -8968,7 +8968,7 @@ function examJuzRange(j) {
   return { start: start, end: end };
 }
 async function examEnsureQuran() {
-  if (!window.QURAN) throw new Error("المصحف مش محمّل");
+  if (!window.QURAN) throw new Error("المصحف غير محمّل");
   if (!window.QURAN.ready) await window.QURAN.load();
 }
 async function examLoadMistakes() {
@@ -8985,7 +8985,7 @@ function examMistakeAt(s, a) {
 }
 function examPageHTML(page) {
   const ayahs = window.QURAN.pageAyahs(page);
-  if (!ayahs.length) return '<div class="empty">مفيش نص للصفحة دي.</div>';
+  if (!ayahs.length) return '<div class="empty">لا يوجد نص لهذه الصفحة.</div>';
   let h = '<div class="exam-page">';
   let lastS = 0;
   ayahs.forEach(function (a) {
@@ -9063,7 +9063,7 @@ function examTagAyah(s, a) {
   if (had) {
     sheet.innerHTML = '<div class="ets-t">' + esc(surahLabel(s)) + " · آية " + a + " · متسجل عليها " +
       esc(String(had.kind || "خطأ")) + '</div>' +
-      '<button class="btn btn-ghost" type="button" onclick="examTagClose()">تمام</button>';
+      '<button class="btn btn-ghost" type="button" onclick="examTagClose()">حسنًا</button>';
     sheet.classList.remove("hidden");
     return;
   }
@@ -9098,8 +9098,8 @@ async function examSaveMistake(s, a, kind) {
   }
   const mkBtn = el("examMkBtn");
   if (mkBtn) mkBtn.textContent = "أخطاء الطالب " + (EX.mistakes || []).length;
-  toast(saved ? (kind === "تنبيه" ? "اتسجل تنبيه على الآية" : "اتسجل خطأ على الآية")
-              : (kind === "تنبيه" ? "اتسجل تنبيه هنا، بس مش اتحفظ على السيرفر" : "اتسجل خطأ هنا، بس مش اتحفظ على السيرفر"), saved ? "" : "err");
+  toast(saved ? (kind === "تنبيه" ? "سُجِّل تنبيه على الآية" : "سُجِّل خطأ على الآية")
+              : (kind === "تنبيه" ? "سُجِّل تنبيه هنا، لكن لم يُحفظ على الخادم" : "سُجِّل خطأ هنا، لكن لم يُحفظ على الخادم"), saved ? "" : "err");
 }
 
 function examMistakesModal() {
@@ -9109,7 +9109,7 @@ function examMistakesModal() {
   let h = '<div class="exam-bar"><button class="btn-mini" type="button" onclick="examJuzPaint()">رجوع للجزء</button>' +
     '<span class="muted tiny">' + list.length + ' خطأ مسجل</span></div>';
   if (!list.length) {
-    h += '<div class="empty">مفيش أخطاء مسجلة للطالب.</div>';
+    h += '<div class="empty">لا توجد أخطاء مسجلة للطالب.</div>';
   } else {
     h += list.map(function (m, i) {
       const p = (window.QURAN && window.QURAN.ready) ? window.QURAN.page(Number(m.surah), Number(m.ayah)) : 0;
@@ -9203,9 +9203,9 @@ function followupQueue() {
     let score = 0;
     if (abs >= 3) { reasons.push(abs + " غياب بدون عذر في 30 يوم"); score += 100 + abs * 10; }
     else if (abs > 0) { reasons.push(abs + " غياب بدون عذر"); score += abs * 5; }
-    if (sinceRec === null && sinceCreated !== null && sinceCreated >= 14) { reasons.push("مسجل من " + sinceCreated + " يوم ومفيش تسميع"); score += 60; }
+    if (sinceRec === null && sinceCreated !== null && sinceCreated >= 14) { reasons.push("مسجل منذ " + sinceCreated + " أيام بلا تسميع"); score += 60; }
     else if (sinceRec !== null && sinceRec >= 14) { reasons.push("آخر تسميع من " + sinceRec + " يوم"); score += 40 + sinceRec; }
-    if (!att.length && sinceCreated !== null && sinceCreated >= 7) { reasons.push("مفيش حضور مسجل"); score += 30; }
+    if (!att.length && sinceCreated !== null && sinceCreated >= 7) { reasons.push("لا يوجد حضور مسجل"); score += 30; }
     if (!reasons.length) return;
     const note = (STAFF.notes || []).filter(function (n) { return String(n.studentId) === String(st.id); })
       .sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); })[0];
@@ -9225,7 +9225,7 @@ function staffFollowup(box) {
   /* 1) اللي محتاجين متابعة النهاردة */
   h += '<div class="section-title"><h2>محتاجين متابعة</h2><span class="al-count">' + queue.length + '</span></div>';
   if (!queue.length) {
-    h += '<div class="empty">مفيش حد محتاج متابعة دلوقتي. كله تمام.</div>';
+    h += '<div class="empty">لا يوجد من يحتاج متابعة الآن. كل شيء على ما يرام.</div>';
   } else {
     queue.slice(0, 15).forEach(function (row) {
       const st = row.st;
@@ -9234,7 +9234,7 @@ function staffFollowup(box) {
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
           '<div><div style="font-weight:800;font-size:14px;color:var(--green);">' + esc(st.name || "—") + '</div>' +
           '<div class="muted tiny">' + esc(circ || "بلا حلقة") + (st.studentCode ? " · " + esc(st.studentCode) : "") +
-          (row.lastNote ? " · آخر متابعة " + esc(row.lastNote) : " · مفيش متابعة قبل كده") + '</div></div>' +
+          (row.lastNote ? " · آخر متابعة " + esc(row.lastNote) : " · لا متابعة سابقة") + '</div></div>' +
         '</div>';
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
         row.reasons.map(function (r) { return '<span class="pill warn" style="font-size:11px;">' + esc(r) + '</span>'; }).join("") + '</div>';
@@ -9244,7 +9244,7 @@ function staffFollowup(box) {
         '</div>';
       h += '</div>';
     });
-    if (queue.length > 15) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وفيه ' + (queue.length - 15) + ' كمان بعد دول.</div>';
+    if (queue.length > 15) h += '<div class="muted tiny" style="margin:-2px 2px 10px;">وهناك ' + (queue.length - 15) + ' أخرى بعد هؤلاء.</div>';
   }
 
   /* 2) ملاحظة متابعة */
@@ -9347,8 +9347,8 @@ const MG_TABS = [
   { k: "posts", t: "منشورات المجتمع", s: "حذف منشور أو تعليق مخالف", ico: "M5 5h14v10H9l-4 3.5V5zM9 9h6", cap: "getPosts" },
   { k: "roles", t: "الأعضاء والصلاحيات", s: "صلاحيات كل دور من تبويب Roles", ico: "M12 3.4 20 7v5.2c0 4.3-3.2 7.4-8 8.4-4.8-1-8-4.1-8-8.4V7z", cap: "getRoles" },
   { k: "certificates", t: "الشهادات", s: "إصدار شهادة لطالب من سجلّه", ico: "M6 4h12v9H6zM9 17h6M12 13v4M9 8h6", cap: "syncCertificates" },
-  { k: "numbers", t: "أرقام المؤسسة", s: "الأرقام المستخدمة والضايعة والرقم الجاي", ico: "M6 4v16M14 4v16M4 9h16M4 15h16", cap: "getNumbers" },
-  { k: "audit", t: "سجل التغييرات", s: "مين عمل إيه وامتى", ico: "M12 7v5l3 2M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0", cap: "getAuditLog" },
+  { k: "numbers", t: "أرقام المؤسسة", s: "الأرقام المستخدمة والمفقودة والرقم التالي", ico: "M6 4v16M14 4v16M4 9h16M4 15h16", cap: "getNumbers" },
+  { k: "audit", t: "سجل التغييرات", s: "من فعل ماذا ومتى", ico: "M12 7v5l3 2M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0", cap: "getAuditLog" },
   { k: "newuser", t: "حساب جديد", s: "تسجيل حساب واعتماده بدور محدد", ico: "M12 5v14M5 12h14", cap: "register" },
   { k: "backup", t: "نسخة احتياطية", s: "تنزيل كل بيانات الشيت كملف JSON", ico: "M12 4v11M8 11l4 4 4-4M5 20h14", cap: "exportBackup" }
 ];
@@ -9453,7 +9453,7 @@ function mgHubHtml() {
     numbers: (MG.data.numbers && (MG.data.numbers.count || 0)) || 0,
     audit: (MG.data.audit && (MG.data.audit.count || 0)) || 0
   };
-  let h = admHero("مركز الإدارة", "كل حاجة في النظام من مكان واحد: الأعضاء والحلقات من التبويبات فوق، وده باقي الأقسام.", "", "mgRefresh()");
+  let h = admHero("مركز الإدارة", "كل شيء في النظام من مكان واحد: الأعضاء والحلقات من التبويبات أعلاه، وهذه بقية الأقسام.", "", "mgRefresh()");
   h += '<div class="manage-grid">';
   MG_TABS.forEach(function (t) {
     if (!mgCan(t.k)) return;
@@ -9541,10 +9541,10 @@ function mgAnnHtml() {
       '<div class="field"><label for="anBody">نص مختصر (اختياري)</label><input id="anBody" class="input" placeholder="سطر توضيحي" /></div>' +
     '</div>' +
     '<button class="btn" type="button" onclick="mgAddAnnouncement()">إضافة الإعلان للقائمة</button>' +
-    '<div class="mini-note" style="margin-top:8px;">الإعلان ما يظهرش على الموقع غير بعد الحفظ، ولما تكون خانة «ظاهر» مفتوحة.</div>' +
+    '<div class="mini-note" style="margin-top:8px;">لا يظهر الإعلان على الموقع إلا بعد الحفظ، وعندما تكون خانة «ظاهر» مفتوحة.</div>' +
   '</div>';
   if (!list.length) {
-    h += '<div class="empty">لا توجد إعلانات. أضف أول إعلان من الفورم فوق.</div>';
+    h += '<div class="empty">لا توجد إعلانات. أضف أول إعلان من النموذج أعلاه.</div>';
     return h;
   }
   h += '<div class="section-title"><h2>الإعلانات (' + list.length + ')</h2></div>';
@@ -9570,13 +9570,13 @@ function mgAddAnnouncement() {
   const t = mgVal("anTitle");
   if (!t) { toast("اكتب عنوان الإعلان", "err"); return; }
   mgAdd("announcements", { id: "", titleAr: t, titleEn: "", bodyAr: mgVal("anBody"), bodyEn: "", date: mgVal("anDate") || todayISO(), active: true, sortOrder: 0 });
-  toast("الإعلان اتضاف للقائمة — اضغط حفظ");
+  toast("أُضيف الإعلان إلى القائمة — اضغط حفظ");
 }
 
 function mgSaveAnnouncements() {
   const list = mgWork("announcements");
   const bad = list.filter(function (a) { return !String(a.titleAr || a.titleEn || "").trim(); });
-  if (bad.length) { toast("كل إعلان لازم يكون له عنوان", "err"); return; }
+  if (bad.length) { toast("يجب أن يكون لكل إعلان عنوان", "err"); return; }
   mgSaving(true);
   api("syncAnnouncements", {
     announcements: list.map(function (a, i) {
@@ -9600,7 +9600,7 @@ function mgDecHtml() {
     '<div class="form-row">' +
       '<div class="field"><label for="dcAud">الجمهور</label><select id="dcAud" class="input" onchange="mgAudToggle()">' +
         '<option value="all">كل الأعضاء</option><option value="role">دور معيّن</option><option value="user">شخص معيّن</option></select></div>' +
-      '<div class="field" id="dcAudValWrap" style="display:none;"><label for="dcAudVal">اختار</label><span id="dcAudValBox"></span></div>' +
+      '<div class="field" id="dcAudValWrap" style="display:none;"><label for="dcAudVal">اختر</label><span id="dcAudValBox"></span></div>' +
     '</div>' +
     '<div class="form-row">' +
       '<div class="field"><label for="dcCat">التصنيف</label><input id="dcCat" class="input" value="قرار إداري" /></div>' +
@@ -9639,16 +9639,16 @@ function mgAddDecision() {
   if (!t) { toast("اكتب عنوان القرار", "err"); return; }
   const aud = mgVal("dcAud") || "all";
   const audVal = aud === "all" ? "" : mgVal("dcAudVal");
-  if (aud !== "all" && !audVal) { toast("اختار الدور أو الشخص", "err"); return; }
+  if (aud !== "all" && !audVal) { toast("اختر الدور أو الشخص", "err"); return; }
   mgAdd("decisions", { id: "", title: t, body: mgVal("dcBody"), audienceType: aud, audienceValue: audVal,
     category: mgVal("dcCat") || "قرار إداري", date: mgVal("dcDate") || todayISO(), active: true });
-  toast("القرار اتضاف للقائمة — اضغط حفظ");
+  toast("أُضيف القرار إلى القائمة — اضغط حفظ");
 }
 
 function mgSaveDecisions() {
   const list = mgWork("decisions");
   const bad = list.filter(function (d) { return !String(d.title || "").trim(); });
-  if (bad.length) { toast("كل قرار لازم يكون له عنوان", "err"); return; }
+  if (bad.length) { toast("يجب أن يكون لكل قرار عنوان", "err"); return; }
   mgSaving(true);
   api("syncDecisions", {
     decisions: list.map(function (d) {
@@ -9677,7 +9677,7 @@ function mgLevelsHtml() {
     '<div class="field"><label for="lvName">اسم المستوى</label><input id="lvName" class="input" placeholder="مثال: المبتدئ" /></div>' +
     '<div class="field"><label for="lvReq">شرط الانتقال (اختياري)</label><input id="lvReq" class="input" placeholder="مثال: إتمام جزء عم" /></div>' +
     '<button class="btn" type="button" onclick="mgAddLevel()">إضافة المستوى</button>' +
-    '<div class="mini-note" style="margin-top:8px;">ترتيب المستوى لازم يكون فريد داخل نفس المسار.</div>' +
+    '<div class="mini-note" style="margin-top:8px;">يجب أن يكون ترتيب المستوى فريدًا داخل المسار نفسه.</div>' +
   '</div>';
   if (!list.length) return h + '<div class="empty">لا توجد مستويات بعد.</div>';
   const byTrack = {};
@@ -9711,13 +9711,13 @@ function mgAddLevel() {
   if (!name) { toast("اكتب اسم المستوى", "err"); return; }
   mgAdd("levels", { id: "", track: mgVal("lvTrack") || "memorization", sortOrder: mgNum(mgVal("lvOrder"), 1),
     nameAr: name, requirement: mgVal("lvReq"), active: true, students: 0 });
-  toast("المستوى اتضاف — اضغط حفظ");
+  toast("أُضيف المستوى — اضغط حفظ");
 }
 
 function mgSaveLevels() {
   const list = mgWork("levels");
   const bad = list.filter(function (l) { return !String(l.nameAr || "").trim(); });
-  if (bad.length) { toast("كل مستوى لازم يكون له اسم", "err"); return; }
+  if (bad.length) { toast("يجب أن يكون لكل مستوى اسم", "err"); return; }
   mgSaving(true);
   api("syncLevels", {
     levels: list.map(function (l) {
@@ -9745,7 +9745,7 @@ function mgTracksHtml() {
       '<div class="field"><label for="tkMode">شكل الدرجة اليومية</label><select id="tkMode" class="input"><option value="matn">تسميع متن</option><option value="ward">ورد</option></select></div>' +
     '</div>' +
     '<button class="btn" type="button" onclick="mgAddTrack()">إضافة المسار</button>' +
-    '<div class="mini-note" style="margin-top:8px;">مفتاح المسار بيتبني تلقائيًا من الاسم الإنجليزي لو سيبته فاضي. ممنوع تشيل مسار عليه طلاب أو مستويات.</div>' +
+    '<div class="mini-note" style="margin-top:8px;">يُبنى مفتاح المسار تلقائيًا من الاسم الإنجليزي إذا تركته فارغًا. ولا يمكن حذف مسار عليه طلاب أو مستويات.</div>' +
   '</div>';
   if (!list.length) return h + '<div class="empty">لا توجد مسارات في تبويب Tracks.</div>';
   h += '<div class="section-title"><h2>المسارات (' + list.length + ')</h2></div>';
@@ -9775,13 +9775,13 @@ function mgAddTrack() {
   if (!name) { toast("اكتب اسم المسار", "err"); return; }
   mgAdd("tracks", { id: "", key: mgVal("tkKey") || "", nameAr: name, sortOrder: mgNum(mgVal("tkOrder"), 1),
     contentMode: mgVal("tkMode") || "matn", active: true });
-  toast("المسار اتضاف — اضغط حفظ");
+  toast("أُضيف المسار — اضغط حفظ");
 }
 
 function mgSaveTracks() {
   const list = mgWork("tracks");
   const bad = list.filter(function (t) { return !String(t.nameAr || "").trim(); });
-  if (bad.length) { toast("كل مسار لازم يكون له اسم عربي", "err"); return; }
+  if (bad.length) { toast("يجب أن يكون لكل مسار اسم عربي", "err"); return; }
   mgSaving(true);
   api("syncTracks", {
     tracks: list.map(function (t, i) {
@@ -9811,7 +9811,7 @@ function mgGuardiansHtml() {
     '</div>' +
     '<div class="field"><label for="gdStudent">الطالب (اختياري)</label><select id="gdStudent" class="input"><option value="">بدون ربط الآن</option>' + mgStudentOptions("") + '</select></div>' +
     '<button class="btn" type="button" onclick="mgCreateGuardian()">إنشاء الحساب</button>' +
-    '<div class="mini-note" style="margin-top:8px;">لو فيه حساب بنفس الهاتف أو البريد، النظام بيضيف له دور «ولي أمر» بدل ما يعمل حساب جديد.</div>' +
+    '<div class="mini-note" style="margin-top:8px;">إذا وُجد حساب بنفس الهاتف أو البريد، يضيف النظام له دور «ولي أمر» بدل إنشاء حساب جديد.</div>' +
   '</div>';
 
   h += '<div class="card">' +
@@ -9843,11 +9843,11 @@ function mgCreateGuardian() {
   const phone = mgVal("gdPhone");
   const email = mgVal("gdEmail");
   if (!name) { toast("اكتب اسم ولي الأمر", "err"); return; }
-  if (!phone && !email) { toast("لازم رقم هاتف أو بريد", "err"); return; }
+  if (!phone && !email) { toast("رقم الهاتف أو البريد مطلوب", "err"); return; }
   api("createGuardian", { name: name, phone: phone, email: email, relation: mgVal("gdRel") || "ولي أمر", studentId: mgVal("gdStudent") })
     .then(function (r) {
       if (r && r.tempPassword) {
-        alert("تم إنشاء حساب ولي الأمر.\n\nالرقم المؤسسي: " + (r.studentCode || "") + "\nكلمة المرور المؤقتة: " + r.tempPassword + "\n\nتظهر مرة واحدة — ابعتها لولي الأمر.");
+        alert("تم إنشاء حساب ولي الأمر.\n\nالرقم المؤسسي: " + (r.studentCode || "") + "\nكلمة المرور المؤقتة: " + r.tempPassword + "\n\nتظهر مرة واحدة — أرسلها لولي الأمر.");
       }
       MG.data.guardians = null;
       mgLoad("guardians", true);
@@ -9859,7 +9859,7 @@ function mgLinkGuardian() {
   const key = mgVal("lkGuardian");
   const studentId = mgVal("lkStudent");
   if (!key) { toast("اكتب بريد أو رقم ولي الأمر", "err"); return; }
-  if (!studentId) { toast("اختار الطالب", "err"); return; }
+  if (!studentId) { toast("اختر الطالب", "err"); return; }
   const payload = { studentId: studentId, relation: "ولي أمر" };
   if (key.indexOf("@") !== -1) payload.guardianEmail = key; else payload.guardianCode = key;
   api("linkGuardian", payload).then(function () {
@@ -9999,10 +9999,10 @@ function mgPostsHtml() {
     '<div class="field"><textarea id="mgPostText" class="input" rows="3" placeholder="اكتب منشورك للمجتمع…"></textarea></div>' +
     '<div class="field"><label for="mgPostFile">صورة (اختياري)</label>' +
       '<input id="mgPostFile" class="input" type="file" accept="image/*" onchange="mgPostPick(this)" />' +
-      '<div class="mini-note" id="mgPostFileName">أقصى حجم ٢ ميجا.</div></div>' +
+      '<div class="mini-note" id="mgPostFileName">أقصى حجم ٢ ميجابايت.</div></div>' +
     '<button class="btn" type="button" onclick="mgAddPost()">نشر</button></div>';
   if (!list.length) return h + '<div class="empty">لا توجد منشورات بعد.</div>';
-  h += '<div class="mini-note" style="margin:0 2px 10px;">حذف المنشور بيمسح تعليقاته معاه. حذف تعليق واحد من تحت المنشور.</div>';
+  h += '<div class="mini-note" style="margin:0 2px 10px;">حذف المنشور يمسح تعليقاته معه. وحذف تعليق واحد من تحت المنشور.</div>';
   list.forEach(function (p) {
     const open = MG.sel.post === p.id;
     h += '<div class="card">' +
@@ -10024,9 +10024,9 @@ function mgPostPick(inp) {
   const f = inp.files && inp.files[0];
   MG.postFile = null;
   const lbl = el("mgPostFileName");
-  if (!f) { if (lbl) lbl.textContent = "أقصى حجم ٢ ميجا."; return; }
-  if (!/^image\//.test(f.type)) { toast("الملف لازم يكون صورة", "err"); inp.value = ""; return; }
-  if (f.size > 2 * 1024 * 1024) { toast("الصورة أكبر من ٢ ميجا", "err"); inp.value = ""; return; }
+  if (!f) { if (lbl) lbl.textContent = "أقصى حجم ٢ ميجابايت."; return; }
+  if (!/^image\//.test(f.type)) { toast("يجب أن يكون الملف صورة", "err"); inp.value = ""; return; }
+  if (f.size > 2 * 1024 * 1024) { toast("الصورة أكبر من ٢ ميجابايت", "err"); inp.value = ""; return; }
   const rd = new FileReader();
   rd.onload = function () {
     MG.postFile = { name: f.name, dataUrl: String(rd.result || ""), mime: f.type };
@@ -10192,7 +10192,7 @@ function mgRolesHtml() {
   const caps = d.capabilities || [];
   const list = mgRolesWork();
   if (!d.canManage) return '<div class="empty">تعديل الصلاحيات للمدير العام فقط.</div>';
-  let h = '<div class="mini-note" style="margin:0 2px 10px;">كل دور بياخد الإجراءات اللي تحتها. «*» معناها كل الصلاحيات. لازم يفضل دور نشط فيه «*» وإلا محدش هيعرف يدير النظام.</div>';
+  let h = '<div class="mini-note" style="margin:0 2px 10px;">يأخذ كل دور الإجراءات المدرجة تحته. و«*» تعني كل الصلاحيات. ويجب أن يبقى دور نشط فيه «*» وإلا لن يستطيع أحد إدارة النظام.</div>';
   list.forEach(function (r, i) {
     const star = r.actions.indexOf("*") !== -1;
     h += '<div class="card">' +
@@ -10206,7 +10206,7 @@ function mgRolesHtml() {
       '</div>' +
       '<div class="mini-note">المفتاح: ' + esc(r.key) + ' · ' + r.actions.length + ' إجراء</div>' +
       '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--green);">تعديل الصلاحيات</summary>' +
-      '<div class="mini-note" style="margin:8px 0;">' + (star ? "هذا الدور فيه كل الصلاحيات (*)." : "اضغط على الصلاحية عشان تدّيها للدور أو تشيلها. المظللة يعني الدور واخدها.") + '</div>' +
+      '<div class="mini-note" style="margin:8px 0;">' + (star ? "هذا الدور يملك كل الصلاحيات (*)." : "اضغط على الصلاحية لتمنحها للدور أو تسحبها. والمظللة تعني أن الدور يملكها.") + '</div>' +
       caps.map(function (c) {
         const all = [].concat(c.view || [], c.add || [], c.edit || [], c.del || []);
         const uniq = all.filter(function (x, k) { return all.indexOf(x) === k; });
@@ -10281,10 +10281,10 @@ function mgCertHtml() {
     '<div class="field"><label for="cfIssuer">جهة الإصدار</label><input id="cfIssuer" class="input" value="مؤسسة إتقان" /></div>' +
     '<div class="field"><label for="cfFile">ملف الشهادة (صورة أو PDF، اختياري)</label>' +
       '<input id="cfFile" class="input" type="file" accept="image/*,application/pdf" onchange="mgCertPick(this)" />' +
-      '<div class="mini-note" id="cfFileName">بيترفع على مجلد الشهادات في درايف، وأقصى حجم ٥ ميجا.</div></div>' +
+      '<div class="mini-note" id="cfFileName">يُرفع على مجلد الشهادات في درايف، وأقصى حجم ٥ ميجابايت.</div></div>' +
     '<div class="field"><label for="cfUrl">أو رابط جاهز (اختياري)</label><input id="cfUrl" class="input" dir="ltr" placeholder="https://…" /></div>' +
     '<button class="btn" type="button" onclick="mgIssueCert()">إصدار الشهادة</button>' +
-    '<div class="mini-note" style="margin-top:8px;">الطالب بيوصله إشعار بالشهادة الجديدة، وبتظهر في «حسابي» عنده.</div>' +
+    '<div class="mini-note" style="margin-top:8px;">يصل الطالب إشعار بالشهادة الجديدة، وتظهر في «حسابي» لديه.</div>' +
   '</div>';
   if (!list.length) return h + '<div class="empty">لا توجد شهادات صادرة بعد.</div>';
   h += '<div class="section-title"><h2>الشهادات (' + list.length + ')</h2></div><div class="ad-list">';
@@ -10304,12 +10304,12 @@ function mgCertPick(inp) {
   const lbl = el("cfFileName");
   if (!f) { if (lbl) lbl.textContent = ""; return; }
   const okType = /^image\//.test(f.type) || f.type === "application/pdf";
-  if (!okType) { toast("الملف لازم يكون صورة أو PDF", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
-  if (f.size > 5 * 1024 * 1024) { toast("الملف أكبر من ٥ ميجا", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
+  if (!okType) { toast("يجب أن يكون الملف صورة أو PDF", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
+  if (f.size > 5 * 1024 * 1024) { toast("الملف أكبر من ٥ ميجابايت", "err"); inp.value = ""; if (lbl) lbl.textContent = ""; return; }
   const rd = new FileReader();
   rd.onload = function () {
     MG.certFile = { name: f.name, dataUrl: String(rd.result || ""), mime: f.type || "application/octet-stream" };
-    if (lbl) lbl.textContent = "تم اختيار: " + f.name + " — هيترفع مع الإصدار.";
+    if (lbl) lbl.textContent = "تم اختيار: " + f.name + " — سيُرفع مع الإصدار.";
   };
   rd.readAsDataURL(f);
 }
@@ -10317,7 +10317,7 @@ function mgCertPick(inp) {
 function mgIssueCert() {
   const studentId = mgVal("cfStudent");
   const title = mgVal("cfTitle");
-  if (!studentId) { toast("اختار الطالب", "err"); return; }
+  if (!studentId) { toast("اختر الطالب", "err"); return; }
   if (!title) { toast("اكتب عنوان الشهادة", "err"); return; }
   const st = (MG.data.certificates.users || []).filter(function (u) { return String(u.id) === String(studentId); })[0] || {};
   const existing = (MG.data.certificates.certificates || []).map(function (c) {
@@ -10352,12 +10352,12 @@ function mgNumbersHtml() {
   const holders = d.holders || [];
   let h = '<div class="stats">' +
     '<div class="stat"><b>' + Number(d.count || 0) + '</b><span>أرقام مستخدمة</span></div>' +
-    '<div class="stat"><b>' + Number((d.rule || {}).next || 0) + '</b><span>الرقم الجاي</span></div>' +
+    '<div class="stat"><b>' + Number((d.rule || {}).next || 0) + '</b><span>الرقم التالي</span></div>' +
     '<div class="stat"><b>' + Number((d.rule || {}).highest || 0) + '</b><span>أعلى رقم</span></div>' +
     '<div class="stat"><b>' + Number((d.duplicated || []).length) + '</b><span>أرقام مكررة</span></div>' +
   '</div>';
   if ((d.duplicated || []).length) {
-    h += '<div class="alert">فيه أرقام مكررة: ' + esc(d.duplicated.join(" · ")) + '</div>';
+    h += '<div class="alert">توجد أرقام مكررة: ' + esc(d.duplicated.join(" · ")) + '</div>';
   }
   if (!fam.length) return h + '<div class="empty">لا توجد أرقام مؤسسية بعد.</div>';
   h += '<div class="section-title"><h2>العائلات</h2></div>';
@@ -10365,9 +10365,9 @@ function mgNumbersHtml() {
     h += '<div class="card"><div class="ad-head" style="margin:0 0 6px;"><h2 style="font-size:15px;">' + esc(String(f.base)) + '…</h2>' +
       '<span class="pill">' + Number(f.count) + '</span></div>' +
       '<div class="kv"><span>المدى</span><b>' + Number(f.min) + ' — ' + Number(f.max) + '</b></div>' +
-      '<div class="kv"><span>الرقم الجاي</span><b>' + Number(f.next) + '</b></div>' +
+      '<div class="kv"><span>الرقم التالي</span><b>' + Number(f.next) + '</b></div>' +
       (f.roles || []).map(function (r) { return '<div class="kv"><span>' + esc(r.role) + '</span><b>' + Number(r.count) + '</b></div>'; }).join("") +
-      ((f.gaps || []).length ? '<div class="kv"><span>أرقام ضايعة</span><b>' + esc((f.gaps || []).map(function (g) { return g.from === g.to ? String(g.from) : g.from + "-" + g.to; }).join(" · ")) + '</b></div>' : '') +
+      ((f.gaps || []).length ? '<div class="kv"><span>أرقام مفقودة</span><b>' + esc((f.gaps || []).map(function (g) { return g.from === g.to ? String(g.from) : g.from + "-" + g.to; }).join(" · ")) + '</b></div>' : '') +
     '</div>';
   });
   h += '<div class="section-title"><h2>كل الأرقام (' + holders.length + ')</h2></div>';
@@ -10415,7 +10415,7 @@ function mgLoadAudit() {
 function mgNewUserHtml() {
   return '<div class="card">' +
     '<div class="q-title">تسجيل حساب جديد</div>' +
-    '<div class="mini-note" style="margin-bottom:10px;">الحساب بيتعمل «بانتظار الاعتماد»، وبعد ما تسجّله هنا بتعتمده على طول بالدور اللي تختاره.</div>' +
+    '<div class="mini-note" style="margin-bottom:10px;">يُنشأ الحساب «بانتظار الاعتماد»، وبعد تسجيله هنا تعتمده مباشرة بالدور الذي تختاره.</div>' +
     '<div class="field"><label for="nuName">الاسم</label><input id="nuName" class="input" placeholder="الاسم الثلاثي" /></div>' +
     '<div class="form-row">' +
       '<div class="field"><label for="nuEmail">البريد</label><input id="nuEmail" class="input" dir="ltr" inputmode="email" placeholder="name@mail.com" /></div>' +
@@ -10431,12 +10431,12 @@ function mgNewUserHtml() {
 }
 function mgCreateUser() {
   const name = mgVal("nuName"), email = mgVal("nuEmail"), pass = mgVal("nuPass"), role = mgVal("nuRole") || "student";
-  if (!name || !email) { toast("الاسم والبريد مطلوبين", "err"); return; }
+  if (!name || !email) { toast("الاسم والبريد مطلوبان", "err"); return; }
   if (pass.length < 4) { toast("كلمة المرور 4 خانات على الأقل", "err"); return; }
   api("register", { name: name, email: email, phone: mgVal("nuPhone"), password: pass, gender: mgVal("nuGender"), requestedRoles: [role] })
     .then(function (r) {
       const id = r && r.user ? r.user.id : "";
-      if (!id) throw { message: "تم التسجيل لكن مش واضح رقم الحساب" };
+      if (!id) throw { message: "تم التسجيل لكن رقم الحساب غير واضح" };
       return api("approveUser", { id: id, roles: [role] }).then(function () { return r; });
     })
     .then(function (r) {
@@ -10452,7 +10452,7 @@ function mgCreateUser() {
 function mgBackupHtml() {
   return '<div class="card">' +
     '<div class="q-title">تنزيل نسخة من كل البيانات</div>' +
-    '<div class="mini-note" style="margin:10px 0;">بتنزّل كل تبويبات الشيت كملف JSON واحد على جهازك. مفيدة قبل أي تعديل كبير.</div>' +
+    '<div class="mini-note" style="margin:10px 0;">تنزّل كل تبويبات الشيت كملف JSON واحد على جهازك. مفيدة قبل أي تعديل كبير.</div>' +
     '<button class="btn" type="button" onclick="mgExportBackup()">تنزيل النسخة</button>' +
   '</div>';
 }
@@ -10504,7 +10504,7 @@ function mgFreezeBlock(u) {
     h += '<div class="field"><label for="fzReason">سبب التجميد</label><input id="fzReason" class="input" placeholder="ظروف مؤقتة، سفر، مرض…" /></div>' +
       '<button class="btn btn-ghost" type="button" onclick="mgFreeze(\'' + esc(u.id) + '\')">تجميد الملف</button>';
   }
-  h += '<div class="mini-note" style="margin-top:8px;">المجمّد ما بيتحسبش غايب، وملفه وسجله وخططه بتتحفظ زي ما هي.</div></div>';
+  h += '<div class="mini-note" style="margin-top:8px;">المجمّد لا يُحسب غائبًا، وملفه وسجله وخططه تُحفظ كما هي.</div></div>';
   return h;
 }
 
@@ -10532,7 +10532,7 @@ function mgLevelsBlock(u) {
   const cur = u.trackLevels || {};
   const curTracks = (u.tracks || []);
   let h = '<div class="card" style="margin-top:14px;"><div class="q-title">المسار والمستوى</div>';
-  h += '<div class="mini-note" style="margin:6px 0 8px;">المستوى بيتحدد يدويًا، ومفيش ترقية تلقائية.</div>';
+  h += '<div class="mini-note" style="margin:6px 0 8px;">يُحدَّد المستوى يدويًا، ولا توجد ترقية تلقائية.</div>';
   tracks.forEach(function (t) {
     const on = curTracks.indexOf(t.key) !== -1;
     const opts = lv.filter(function (l) { return String(l.track) === String(t.key); });
@@ -10601,8 +10601,8 @@ function mgCircleForm(c) {
                 '<span style="flex:1;">' + esc(t.name || "—") + "</span>" +
                 '<span class="hint">' + esc(t.studentCode ? "#" + t.studentCode : "") + "</span></label>";
             }).join("") + "</div>" +
-          '<div class="hint" style="margin-bottom:12px;">علّم على معلمي الحلقة (ممكن أكتر من واحد).</div>'
-        : '<div class="hint" style="color:#a01b1b;margin-bottom:12px;">مفيش حساب دوره «معلم» في تبويب Users. ضيف المعلم من «المستخدمون» واختار له دور معلم، وبعدها اضغط «تحديث البيانات» فوق.</div>') +
+          '<div class="hint" style="margin-bottom:12px;">علّم على معلمي الحلقة (يمكن أكثر من واحد).</div>'
+        : '<div class="hint" style="color:#a01b1b;margin-bottom:12px;">لا يوجد حساب بدور «معلم» في تبويب Users. أضف المعلم من «المستخدمون» واختر له دور معلم، ثم اضغط «تحديث البيانات» أعلاه.</div>') +
     '<div class="q-title">الأيام</div><div class="tag-list" style="margin:6px 0 12px;">' +
       days.map(function (d) {
         return '<button type="button" class="chip' + (picked.indexOf(d) !== -1 ? " on" : "") + '" data-day="' + d + '" onclick="this.classList.toggle(\'on\')">' + AR_DAYS[d] + '</button>';
@@ -10635,8 +10635,8 @@ function mgCircleStudentsBlock(c) {
     (students.length
       ? '<input class="input" id="ciStuQ" placeholder="ابحث بالاسم أو الرقم المؤسسي" oninput="mgFilterStudents(this.value)" style="margin:8px 0 8px;" />' +
         '<div id="ciStudents" style="max-height:280px;overflow:auto;margin:0 0 10px;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:0 10px;">' + rows + "</div>" +
-        '<div class="hint" style="margin-bottom:12px;">علّم على طلاب الحلقة. الحفظ بيضيف اللي علمت عليه ويشيل اللي شلت علامته.</div>'
-      : '<div class="hint" style="margin-bottom:12px;">مفيش طلاب في تبويب Users لسه.</div>');
+        '<div class="hint" style="margin-bottom:12px;">علّم على طلاب الحلقة. والحفظ يضيف من علّمت عليه ويحذف من أزلت علامته.</div>'
+      : '<div class="hint" style="margin-bottom:12px;">لا يوجد طلاب في تبويب Users بعد.</div>');
 }
 
 function mgFilterStudents(v) {
@@ -10678,7 +10678,7 @@ function mgSaveCircle(id) {
   if (!name) { toast("اكتب اسم الحلقة", "err"); return; }
   const teacherIds = Array.prototype.slice.call(document.querySelectorAll("#ciTeachers input[data-teach]:checked")).map(function (o) { return o.getAttribute("data-teach"); });
   const days = Array.prototype.slice.call(document.querySelectorAll("[data-day].on")).map(function (b) { return Number(b.getAttribute("data-day")); });
-  if (!days.length) { toast("اختار يوم واحد على الأقل", "err"); return; }
+  if (!days.length) { toast("اختر يومًا واحدًا على الأقل", "err"); return; }
   const payload = { name: name, type: mgVal("ciTrack"), track: mgVal("ciTrack"), gender: mgVal("ciGender"),
     meetingTime: mgVal("ciTime"), maxStudents: mgNum(mgVal("ciMax"), 15), targetJuz: mgVal("ciJuz"), days: days, teacherIds: teacherIds };
   /* لو القايمة رجعت فاضية (مفيش معلمين في Users) ما نمسحش المعلمين المحفوظين */
@@ -10707,7 +10707,7 @@ function mgSaveCircle(id) {
     if (r2 && typeof r2.added === "number") {
       msg += " — طلاب: +" + r2.added + " / -" + r2.removed + " · إجمالي " + r2.total;
     } else if (r2 === null || r2 === undefined) {
-      msg += " — بس الطلاب ماتحفظوش";
+      msg += " — لكن الطلاب لم يُحفظوا";
     }
     mgOk(msg);
   }).catch(mgFail);
@@ -10767,7 +10767,7 @@ async function approvePendingUser(id) {
 async function rejectPendingUser(id) {
   const u = (admin.pending || []).filter(function (x) { return x.id === id; })[0];
   if (!u) return;
-  if (!confirm("رفض حساب «" + (u.name || "") + "»؟ الحساب هيتقفل ومش هيقدر يدخل.")) return;
+  if (!confirm("رفض حساب «" + (u.name || "") + "»؟ سيُقفل الحساب ولن يستطيع الدخول.")) return;
   try {
     await api("rejectUser", { id: id, reason: "" });
     toast("تم رفض الحساب");
