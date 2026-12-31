@@ -3858,18 +3858,25 @@ function go(view) {
   try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
   closeNotif();
   state.view = view;
+  const baseView = (view.indexOf("staff:") === 0) ? "staff" : view;
   VIEWS.forEach(function (v) {
     const sec = el("view-" + v);
-    if (sec) sec.classList.toggle("hidden", v !== view);
+    if (sec) sec.classList.toggle("hidden", v !== baseView);
   });
   paintNavActive();
   render(view);
-  const sec0 = el("view-" + view);
+  const sec0 = el("view-" + baseView);
   if (sec0) { sec0.classList.remove("view-in"); void sec0.offsetWidth; sec0.classList.add("view-in"); }
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function render(view) {
+  if (view.indexOf("staff:") === 0) {
+    STAFF_VIEW.mode = view.split(":")[1] || "";
+    const b = el("view-staff");
+    if (b) staffHome(b);
+    return;
+  }
   if (view === "admin" || view === "apps" || view === "students" || view === "users" || view === "circles" || view === "staff" || view === "manage") { adminRender(view); return; }
   if (view === "home") renderHome();
   if (view === "prayers") renderPrayers();
@@ -6077,8 +6084,22 @@ function navItems() {
     items.push({ v: "circles", label: "حلقات قسمي", ico: NAV_ICONS.circles });
   }
   if (hasRole("teacher") || hasRole("tester") || hasRole("followup") || hasRole("data_manager")) {
-    /* مدير القسم لو عنده وظيفة كمان (مختبر أو متابع) لازم يوصله شاشتها */
-    if (!isAdminLike()) items.push({ v: "staff", label: "لوحتي", ico: NAV_ICONS.staff });
+    /* مدير القسم لو عنده وظيفة كمان (مختبر أو متابع) لازم يوصله شاشتها.
+       ولو الحساب له أكتر من وظيفة، كل وظيفة بتاخد سطرها في القايمة. */
+    if (!isAdminLike()) {
+      const modes = staffModesForMe();
+      const staffItems = [];
+      if (modes.length > 1) {
+        modes.forEach(function (k) {
+          staffItems.push({ v: "staff:" + k, label: staffModeAr(k), ico: NAV_ICONS.staff });
+        });
+      } else {
+        staffItems.push({ v: "staff", label: "لوحتي", ico: NAV_ICONS.staff });
+      }
+      /* اللوحات فوق، وأقسام القسم تحتها */
+      if (hasRole("section_manager")) Array.prototype.unshift.apply(items, staffItems);
+      else Array.prototype.push.apply(items, staffItems);
+    }
   }
   if (hasRole("guardian")) {
     items.push({ v: "guardian", label: t("gn.nav"), ico: '<circle cx="8" cy="7.4" r="2.6"/><path d="M3.2 19c0-2.8 2.2-4.6 4.8-4.6s4.8 1.8 4.8 4.6"/><circle cx="17" cy="8.4" r="2.1"/><path d="M14.6 18.8c0-2.2 1.5-3.6 3.4-3.6 1.6 0 2.8.9 3.2 2.4"/>' });
@@ -7733,6 +7754,11 @@ const STAFF_MODES = [
   { k: "followup", ar: "المتابعة" }
 ];
 
+function staffModeAr(k) {
+  const m = STAFF_MODES.filter(function (x) { return x.k === k; })[0];
+  return m ? m.ar : k;
+}
+
 function staffModesForMe() {
   return STAFF_MODES.map(function (m) { return m.k; }).filter(hasRole);
 }
@@ -7766,7 +7792,8 @@ function staffHome(box) {
     box.innerHTML = '<div class="ad-head"><h2>لوحتي</h2></div><div class="empty">لا يوجد دور له شاشة بعد.</div>';
     return;
   }
-  if (modes.length > 1) box.innerHTML = staffSwitcherHTML(modes, mode) + box.innerHTML;
+  /* القايمة بقت فيها سطر لكل وظيفة، فمش محتاجين شرايط جوه الصفحة */
+  if (modes.length > 1 && !STAFF_VIEW.mode) box.innerHTML = staffSwitcherHTML(modes, mode) + box.innerHTML;
 }
 
 /* ------------------------------ المعلم ------------------------------ */
