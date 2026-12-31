@@ -673,8 +673,37 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   max-width: var(--maxw-narrow);
   margin: 0 auto;
 }
-.view { animation: fade .22s ease; }
+html { overflow-x: hidden; }  /* على html بس: على body بيكسر sticky */
+body { max-width: 100%; }
+.view.view-in { animation: fade .2s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* المصحف العام: من غير هيدر ولا شريط سفلي */
+body.pub-view .app-header, body.pub-view .app-nav, body.pub-view .fab, body.pub-view .fab-gd { display: none !important; }
+body.pub-view #appView { padding-inline-start: 0; }
+body.pub-view .app-main { padding-bottom: 24px; }
+
+/* الرأس بيفضل فوق وبيتصغّر مع النزول */
+.app-header { position: sticky; top: 0; transition: padding .18s ease, border-radius .18s ease; }
+.app-header .greet { overflow: hidden; max-height: 130px; transition: max-height .2s ease, opacity .18s ease, margin .18s ease; }
+.app-header.hdr-min { padding-bottom: 8px; }
+.app-header.hdr-min .greet { max-height: 0; opacity: 0; margin: 0; }
+
+/* قائمة «المزيد» على الموبايل */
+.nav-drawer { position: fixed; inset: 0; z-index: 70; background: rgba(6, 26, 19, .45); display: flex; }
+.nav-drawer.hidden { display: none; }
+.nav-drawer .nd-panel {
+  margin-inline-start: auto; width: 78%; max-width: 330px; height: 100%; background: #fff;
+  padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); overflow: auto;
+  display: flex; flex-direction: column; gap: 4px; animation: ndIn .18s ease;
+}
+@keyframes ndIn { from { transform: translateX(-18px); opacity: .6; } to { transform: none; opacity: 1; } }
+.nd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.nd-head b { font-size: 15px; color: var(--green); }
+.nd-close { width: 34px; height: 34px; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 17px; }
+.nd-item { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #24463a; text-align: start; }
+.nd-item.on { background: var(--green-soft); color: var(--green); }
+.nd-item svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* التنقّل: شريط تحت على الموبايل، عمود جانبي على الشاشة الكبيرة */
 .app-nav {
@@ -1099,6 +1128,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .article ul { margin: 0 0 var(--sp-3); padding-inline-start: 20px; }
 .article li { font-size: 14px; line-height: 1.9; margin-bottom: 7px; }
 .article h4 { font-size: 15px; color: var(--green); margin: var(--sp-4) 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* الأزرار العائمة للزوار بس: جوه التطبيق بتغطي المحتوى */
+body.app-open .fab, body.app-open .fab-gd { display: none; }
 
 /* زر واتساب العائم */
 .fab {
@@ -2046,6 +2078,7 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
         <a href="#about" data-i18n="nav.about">عن المؤسسة</a>
         <a href="#" onclick="openGuide();return false;" data-i18n="nav.guide">الدليل</a>
         <a href="#" onclick="openMushafOrLogin();return false;" data-i18n="nav.mushaf">المصحف</a>
+        <a href="#" onclick="openPublicAdhkar();return false;">الأذكار</a>
       </nav>
       <div class="site-actions">
         <div class="lang-switch" role="group" aria-label="اللغة">
@@ -3041,8 +3074,7 @@ function openMushafOrLogin() {
     openMushaf(state.user.id);
     return;
   }
-  openLogin();
-  if (typeof toast === "function") toast("سجّل الدخول الأول، وبعدها المصحف من حسابك");
+  openPublicMushaf();
 }
 
 applyI18n();
@@ -3281,10 +3313,115 @@ function clearSession() {
 
 /* ------------------------------- الـ API ------------------------------ */
 
-async function api(action, payload) {
+/* ---------- إحساس السرعة: شريط تحميل فوري + الزرار بيتقفل وهو شغال ---------- */
+let API_BUSY = 0;
+let API_BAR = null;
+function apiBar() {
+  if (API_BAR && document.body.contains(API_BAR)) return API_BAR;
+  API_BAR = document.createElement("div");
+  API_BAR.id = "apiBar";
+  API_BAR.style.cssText = "position:fixed;top:0;left:0;right:0;height:3px;z-index:99999;background:transparent;pointer-events:none;";
+  API_BAR.innerHTML = '<div id="apiBarFill" style="height:100%;width:30%;background:linear-gradient(90deg,#0f5132,#c9a227);border-radius:0 3px 3px 0;transition:width .25s ease;animation:apiSlide 1.1s linear infinite;"></div>';
+  if (!document.getElementById("apiBarCSS")) {
+    const st = document.createElement("style");
+    st.id = "apiBarCSS";
+    st.textContent = "@keyframes apiSlide{0%{margin-left:-30%}100%{margin-left:100%}}" +
+      "@keyframes apiSpin{to{transform:rotate(360deg)}}" +
+      ".apiSpin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;animation:apiSpin .7s linear infinite}";
+    document.head.appendChild(st);
+  }
+  document.body.appendChild(API_BAR);
+  return API_BAR;
+}
+function apiStart() {
+  API_BUSY++;
+  try { apiBar().style.display = "block"; } catch (e) {}
+  const b = LAST_CLICK_BTN;
+  if (b && b.tagName === "BUTTON" && !b.dataset.apiBusy) {
+    b.dataset.apiBusy = "1";
+    b.dataset.apiText = b.innerHTML;
+    b.disabled = true;
+    b.style.opacity = "0.65";
+    b.innerHTML = '<span class="apiSpin"></span>' + b.dataset.apiText;
+  }
+}
+function apiEnd() {
+  API_BUSY = Math.max(0, API_BUSY - 1);
+  if (API_BUSY === 0) { try { apiBar().style.display = "none"; } catch (e) {} }
+  const b = LAST_CLICK_BTN;
+  if (b && b.dataset && b.dataset.apiBusy) {
+    b.dataset.apiBusy = "";
+    b.disabled = false;
+    b.style.opacity = "";
+    b.innerHTML = b.dataset.apiText || b.innerHTML;
+  }
+}
+let LAST_CLICK_BTN = null;
+document.addEventListener("click", function (e) {
+  const t = e.target && e.target.closest ? e.target.closest("button") : null;
+  if (t) LAST_CLICK_BTN = t;
+}, true);
+
+/* ══════════════ كاش البيانات: كل حاجة بتتفتح فورًا من الجهاز ══════════════
+   القراءة بترجع المحفوظ على طول، وبتحدّث في الخلفية، ولو البيانات اتغيرت
+   الشاشة بتترسم تاني لوحدها. أي كتابة بتمسح الكاش عشان القراءة اللي بعدها تبقى جديدة. */
+const CACHE_READ = { bootstrap: 1, me: 1, getAdhkar: 1, getPosts: 1, getLeaderboard: 1, getDecisions: 1,
+  getAnnouncements: 1, getRaqaeq: 1, getNotifications: 1, getUsers: 1, getPendingUsers: 1, getLevels: 1,
+  getTracks: 1, getRoles: 1, getBlacklist: 1, getAuditLog: 1, getNumbers: 1, getAlerts: 1,
+  listApplications: 1, listExcuses: 1, listGuardians: 1, guardianOverview: 1, getStudentReport: 1,
+  getStudentMistakes: 1, getStudentNotes: 1, getRecitationData: 1, getFollowUpData: 1, getChangesSince: 1,
+  overview: 1, profileStatus: 1 };
+const CACHE_PREFIX = "itqan_c_";
+
+function cacheKeyOf(action, payload) {
+  const uid = (state.user && state.user.id) || "guest";
+  let p = "";
+  try { p = JSON.stringify(payload || {}); } catch (e) { p = ""; }
+  return CACHE_PREFIX + uid + "_" + action + "_" + p;
+}
+function cacheClear() {
+  try {
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(CACHE_PREFIX) === 0) drop.push(k);
+    }
+    drop.forEach(function (k) { localStorage.removeItem(k); });
+  } catch (e) {}
+}
+function cacheSave(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), data: data })); } catch (e) {}
+}
+
+async function api(action, payload, opts) {
+  const isRead = CACHE_READ[action] === 1;
+  const fresh = Boolean(opts && opts.fresh);
+  const key = isRead ? cacheKeyOf(action, payload) : "";
+
+  /* المحفوظ بيرجع فورًا، والتحديث بيمشي في الخلفية */
+  if (isRead && key && !fresh) {
+    const hit = load(key, null);
+    if (hit && hit.data !== undefined) {
+      if (!hit.refreshing && (Date.now() - Number(hit.t || 0)) > 20000) {
+        hit.refreshing = true;
+        cacheSave(key, hit);
+        api(action, payload, { fresh: true }).then(function (data) {
+          const old = load(key, null);
+          const same = old && JSON.stringify(old.data) === JSON.stringify(data);
+          cacheSave(key, data);
+          if (!same) {
+            try { window.dispatchEvent(new CustomEvent("instinct:data", { detail: { action: action } })); } catch (e) {}
+          }
+        }).catch(function () { const o = load(key, null); if (o) { o.refreshing = false; cacheSave(key, o.data); } });
+      }
+      return hit.data;
+    }
+  }
+
   const body = Object.assign({}, payload || {});
   body.action = action;
   if (state.token) body.token = state.token;
+  apiStart();
 
   let res = null;
   let ctl = null, timer = null;
@@ -3298,6 +3435,7 @@ async function api(action, payload) {
       signal: ctl ? ctl.signal : undefined
     });
   } catch (e) {
+    apiEnd();
     const timedOut = e && (e.name === "AbortError" || e.name === "TimeoutError");
     throw { code: "NETWORK", message: timedOut ? "الخادم اتأخر في الرد. جرّب تاني." : "تعذر الاتصال بالخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى." };
   } finally {
@@ -3306,10 +3444,17 @@ async function api(action, payload) {
 
   let json = null;
   try { json = await res.json(); } catch (e) {
+    apiEnd();
     throw { code: "BAD_RESPONSE", message: "تعذر قراءة رد الخادم. حاول مرة أخرى." };
   }
+  apiEnd();
 
-  if (json && json.ok === true) return json.data === undefined ? null : json.data;
+  if (json && json.ok === true) {
+    const out = json.data === undefined ? null : json.data;
+    if (isRead && key) cacheSave(key, out);
+    else if (!isRead) cacheClear();
+    return out;
+  }
 
   const err = (json && json.error) || {};
   const code = err.code || "ERROR";
@@ -3339,6 +3484,7 @@ function closeLogin() {
 
 function showLogin() {
   closeLogin();
+  document.body.classList.remove("app-open");
   el("appView").classList.add("hidden");
   el("loginView").classList.remove("hidden");
   el("loginError").classList.add("hidden");
@@ -3356,6 +3502,7 @@ function closeAllOverlays() {
 
 function enterApp() {
   closeAllOverlays();
+  document.body.classList.add("app-open");
   el("loginView").classList.add("hidden");
   el("appView").classList.remove("hidden");
   paintHeader();
@@ -3405,6 +3552,7 @@ function greetingWord() {
 
 function hardLogout(message) {
   clearSession();
+  try { cacheClear(); } catch (e) {}
   state.posts = [];
   state.adhkar = [];
   state.leaderboard = [];
@@ -3680,6 +3828,20 @@ try {
   if (localStorage.getItem("itqan_nav_hidden") === "1") document.body.classList.add("nav-hidden");
 } catch (e) {}
 
+window.addEventListener("instinct:data", function () {
+  try {
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable)) return;
+    if (state.user) render(state.view);
+  } catch (e) {}
+});
+
+window.addEventListener("scroll", function () {
+  const h = document.querySelector(".app-header");
+  if (!h) return;
+  h.classList.toggle("hdr-min", window.scrollY > 48);
+}, { passive: true });
+
 function go(view) {
   try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
   closeNotif();
@@ -3688,11 +3850,11 @@ function go(view) {
     const sec = el("view-" + v);
     if (sec) sec.classList.toggle("hidden", v !== view);
   });
-  document.querySelectorAll(".nav-btn").forEach(function (b) {
-    b.classList.toggle("on", b.getAttribute("data-nav") === view);
-  });
+  paintNavActive();
   render(view);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const sec0 = el("view-" + view);
+  if (sec0) { sec0.classList.remove("view-in"); void sec0.offsetWidth; sec0.classList.add("view-in"); }
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function render(view) {
@@ -4538,22 +4700,27 @@ async function logCategory(cat) {
   if (state.adhkarLogged.indexOf(label) !== -1) { toast("فئة «" + cat + "» مسجّلة النهاردة", "err"); return; }
 
   const points = done.reduce(function (s, d) { return s + Number(d.points || 0); }, 0);
+  /* بنعلّمها مسجّلة ونرسم على طول، وبعدين نكلّم الخادم في الخلفية.
+     لو الخادم رفض، بنرجّع الحالة زي ما كانت. */
+  state.adhkarLogged.push(label);
+  persistAdhkar();
+  renderAdhkar();
+  toast("تم تسجيل +" + points + " نقطة");
   try {
     const data = await api("logAdhkarPoints", { date: todayISO(), label: label, points: points });
     if (data && data.alreadyLogged) {
-      state.adhkarLogged.push(label);
-      persistAdhkar();
       toast("فئة «" + cat + "» مسجّلة بالفعل");
     } else {
-      state.adhkarLogged.push(label);
-      persistAdhkar();
       if (data && data.initialPoints !== undefined && state.record) state.record.initialPoints = data.initialPoints;
       if (data && data.sunnahPoints !== undefined && state.record) state.record.sunnahPoints = data.sunnahPoints;
       persistSession();
-      toast("تم تسجيل +" + points + " نقطة");
     }
     renderAdhkar();
   } catch (err) {
+    const i = state.adhkarLogged.indexOf(label);
+    if (i !== -1) state.adhkarLogged.splice(i, 1);
+    persistAdhkar();
+    renderAdhkar();
     if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تسجيل النقاط", "err");
   }
 }
@@ -4562,13 +4729,16 @@ function renderAdhkar() {
   const cats = adhkarCategories();
   if (!cats.length) {
     el("view-adhkar").innerHTML =
+      (state.pubView === "adhkar" ? '<button class="back" type="button" onclick="closePublicView()">‹ رجوع</button>' : "") +
       '<div class="section-title"><h2>الأذكار</h2></div>' +
-      '<div class="empty">' + (state.busy ? "جاري التحميل..." : "لا توجد أذكار متاحة حاليًا. اسحب للتحديث.") + '</div>';
+      '<div class="empty">' + (state.busy ? "جاري التحميل..." : (state.pubView === "adhkar" ? "تعذر تحميل الأذكار دلوقتي، جرّب تحديث الصفحة." : "لا توجد أذكار متاحة حاليًا. اسحب للتحديث.")) + '</div>';
     return;
   }
   if (!state.adhkarCat || cats.indexOf(state.adhkarCat) === -1) state.adhkarCat = cats[0];
 
-  let html = '<div class="section-title"><h2>الأذكار</h2><span class="link" onclick="loadAdhkar(true)">تحديث</span></div>';
+  const pub = state.pubView === "adhkar";
+  let html = pub ? '<button class="back" type="button" onclick="closePublicView()">‹ رجوع</button>' : "";
+  html += '<div class="section-title"><h2>الأذكار</h2>' + (pub ? "" : '<span class="link" onclick="loadAdhkar(true)">تحديث</span>') + '</div>';
   html += '<div class="tabs">' + cats.map(function (c) {
     return '<button type="button" class="tab' + (c === state.adhkarCat ? " on" : "") + '" onclick="setAdhkarCat(\'' + esc(c) + '\')">' + esc(c) + '</button>';
   }).join("") + '</div>';
@@ -4580,9 +4750,9 @@ function renderAdhkar() {
   html += '<div class="card" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">' +
     '<div><div style="font-weight:700;font-size:13.5px;">' + esc(state.adhkarCat) + '</div>' +
     '<div class="muted tiny">' + doneCount + ' من ' + items.length + ' مكتمل' + (logged ? " • تم تسجيل النقاط" : "") + '</div></div>' +
-    '<button class="btn ' + (logged ? "btn-ghost" : "btn-gold") + '" style="width:auto;padding:9px 14px;font-size:13px;" ' +
+    (pub ? '' : '<button class="btn ' + (logged ? "btn-ghost" : "btn-gold") + '" style="width:auto;padding:9px 14px;font-size:13px;" ' +
       (logged ? "disabled" : "") + ' onclick="logCategory(\'' + esc(state.adhkarCat) + '\')">' +
-      (logged ? "مسجّل ✓" : "تسجيل النقاط") + '</button>' +
+      (logged ? "مسجّل ✓" : "تسجيل النقاط") + '</button>') +
   '</div>';
 
   items.forEach(function (d) {
@@ -4597,7 +4767,7 @@ function renderAdhkar() {
           '<span class="c" dir="ltr">' + n + ' / ' + target + '</span>' +
           '<button type="button" onclick="bumpDhikr(\'' + esc(d.id) + '\',-1)">−</button>' +
         '</div>' +
-        '<span class="pill ' + (done ? "gold" : "off") + '">' + (done ? "تم ✓" : "+" + Number(d.points || 0) + " نقطة") + '</span>' +
+        (pub ? '' : '<span class="pill ' + (done ? "gold" : "off") + '">' + (done ? "تم ✓" : "+" + Number(d.points || 0) + " نقطة") + '</span>') +
       '</div>' +
     '</div>';
   });
@@ -4605,13 +4775,24 @@ function renderAdhkar() {
   el("view-adhkar").innerHTML = html;
 }
 
+function adhkarItemsKey() { return STORE.adhkar + "items"; }
+
 async function loadAdhkar(force) {
   if (state.adhkar.length && !force) return;
+  /* المحفوظ على الجهاز يظهر فورًا، والخادم بيحدّثه في الخلفية */
+  if (!state.adhkar.length) {
+    const cached = load(adhkarItemsKey(), null);
+    if (cached && Array.isArray(cached.items) && cached.items.length) {
+      state.adhkar = cached.items;
+      if (state.view === "adhkar") renderAdhkar();
+    }
+  }
   state.busy = true;
-  if (state.view === "adhkar") renderAdhkar();
+  if (state.view === "adhkar" && !state.adhkar.length) renderAdhkar();
   try {
     const data = await api("getAdhkar");
     state.adhkar = Array.isArray(data.items) ? data.items : [];
+    save(adhkarItemsKey(), { items: state.adhkar, t: Date.now() });
   } catch (err) {
     if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تحميل الأذكار", "err");
   } finally {
@@ -5878,13 +6059,65 @@ function currentView() {
   return (state.view && allowed.indexOf(state.view) !== -1) ? state.view : defaultView();
 }
 
+const MORE_ICON = '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';
+
 function buildNav() {
   const box = el("bottomNav");
   if (!box) return;
-  box.innerHTML = navItems().map(function (it) {
+  const items = navItems();
+  const desktop = (typeof window.matchMedia === "function") && window.matchMedia("(min-width: 900px)").matches;
+  const btn = function (it) {
     return '<button class="nav-btn" data-nav="' + it.v + '" type="button" onclick="go(\'' + it.v + '\')">' +
       '<span class="nav-ico"><svg viewBox="0 0 24 24">' + it.ico + "</svg></span>" + it.label + "</button>";
-  }).join("");
+  };
+  if (desktop || items.length <= 4) {
+    box.innerHTML = items.map(btn).join("");
+  } else {
+    box.innerHTML = items.slice(0, 3).map(btn).join("") +
+      '<button class="nav-btn" id="navMore" type="button" onclick="toggleDrawer()">' +
+      '<span class="nav-ico"><svg viewBox="0 0 24 24">' + MORE_ICON + "</svg></span>المزيد</button>";
+  }
+  paintNavActive();
+}
+
+/* المزيد: القايمة كاملة في لوحة بتطلع من الجنب */
+function toggleDrawer(force) {
+  let d = el("navDrawer");
+  if (!d) {
+    d = document.createElement("div");
+    d.id = "navDrawer";
+    d.className = "nav-drawer hidden";
+    d.onclick = function (e) { if (e.target === d) toggleDrawer(false); };
+    document.body.appendChild(d);
+  }
+  const open = (force === undefined) ? d.classList.contains("hidden") : force;
+  if (open) {
+    d.innerHTML = '<div class="nd-panel">' +
+      '<div class="nd-head"><b>الأقسام</b><button class="nd-close" type="button" onclick="toggleDrawer(false)" aria-label="إغلاق">×</button></div>' +
+      navItems().map(function (it) {
+        const on = it.v === state.view ? " on" : "";
+        return '<button class="nd-item' + on + '" type="button" onclick="toggleDrawer(false);go(\'' + it.v + '\')">' +
+          '<svg viewBox="0 0 24 24">' + it.ico + "</svg>" + it.label + "</button>";
+      }).join("") + "</div>";
+    d.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  } else {
+    d.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+}
+
+/* الشاشة اللي مالهاش زرار في الشريط السفلي بيلوّن عليها «المزيد» */
+function paintNavActive() {
+  const btns = document.querySelectorAll("#bottomNav .nav-btn");
+  let matched = false;
+  btns.forEach(function (b) {
+    const on = b.getAttribute("data-nav") === state.view;
+    b.classList.toggle("on", on);
+    if (on) matched = true;
+  });
+  const more = el("navMore");
+  if (more) more.classList.toggle("on", !matched);
 }
 
 /* ------------------------------ البيانات ------------------------------ */
@@ -6688,6 +6921,44 @@ function basmalaLineHtml(surah) {
   return '<div style="text-align:center;font-size:19px;line-height:2.1;margin:0 0 8px;">' + esc(t) + '</div>';
 }
 
+/* صفحات مفتوحة للناس كلها من غير حساب: المصحف والأذكار */
+function openPublicView(view) {
+  state.pubView = view;
+  try { closeAllOverlays(); } catch (e) {}
+  el("loginView").classList.add("hidden");
+  el("appView").classList.remove("hidden");
+  document.body.classList.add("pub-view");
+  go(view);
+  if (view === "mushaf") loadMushaf();
+  if (view === "adhkar") loadAdhkar();
+}
+
+function closePublicView() {
+  state.pubView = "";
+  try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
+  document.body.classList.remove("pub-view");
+  el("appView").classList.add("hidden");
+  el("loginView").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function openPublicMushaf() {
+  state.pubView = "";
+  MUSHAF.studentId = "";
+  MUSHAF.tab = "index";
+  MUSHAF.page = 0;
+  MUSHAF.open = null;
+  MUSHAF.ayahs = [];
+  MUSHAF.mistakes = [];
+  MUSHAF.student = null;
+  loadAudioPrefs();
+  openPublicView("mushaf");
+}
+
+function openPublicAdhkar() {
+  openPublicView("adhkar");
+}
+
 function openMushaf(studentId) {
   const me = state.user || {};
   MUSHAF.studentId = studentId || me.id;
@@ -6707,9 +6978,11 @@ async function loadMushaf() {
   renderMushaf();
   try {
     if (window.QURAN) { await window.QURAN.load(); try { await window.QURAN.loadLines(); } catch (e) { /* الأسطر اختيارية */ } }
-    await mushafLoadStudent();
-    const r = await api("getStudentMistakes", { studentId: MUSHAF.studentId });
-    MUSHAF.mistakes = (r && r.mistakes) || [];
+    if (!state.pubView) {
+      await mushafLoadStudent();
+      const r = await api("getStudentMistakes", { studentId: MUSHAF.studentId });
+      MUSHAF.mistakes = (r && r.mistakes) || [];
+    }
     if (!MUSHAF.page) MUSHAF.page = 1;
     MUSHAF.ayahs = (window.QURAN && window.QURAN.ready) ? window.QURAN.pageAyahs(MUSHAF.page) : [];
   } catch (e) {
@@ -6981,20 +7254,27 @@ function renderMushaf() {
   if (!box) return;
   const st = mushafStudent();
   const canWrite = hasRole("teacher") || hasRole("tester") || isAdminLike();
-  let h = '<button class="back" type="button" onclick="go(\'' + (hasRole("student") ? "account" : (hasRole("teacher") ? "staff" : "students")) + '\')">‹ رجوع</button>';
+  const pub = state.pubView === "mushaf";
+  let h = pub
+    ? '<button class="back" type="button" onclick="closePublicView()">‹ رجوع</button>'
+    : '<button class="back" type="button" onclick="go(\'' + (hasRole("student") ? "account" : (hasRole("teacher") ? "staff" : "students")) + '\')">‹ رجوع</button>';
   const isOwn = String(MUSHAF.studentId) === String((state.user || {}).id);
   h += '<h1>المصحف</h1>';
+  if (pub) {
+    h += '<div class="muted tiny" style="margin:-4px 0 8px;">اقرأ واستمع من غير حساب.</div>';
+  } else {
   h += '<div class="card" style="padding:12px 14px;margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center;">' +
     '<div><div class="muted tiny">' + (isOwn ? "مصحفك" : "مصحف الطالب") + '</div>' +
     '<div style="font-weight:800;color:var(--green);font-size:16px;">' + esc(st.name || "—") + '</div></div>' +
     (st.studentCode ? '<span class="pill gold">رقم ' + esc(st.studentCode) + '</span>' : '') +
     '</div>';
+  }
 
   const total = (MUSHAF.mistakes || []).length;
   h += '<div class="chip-row" style="margin:10px 0;">' +
     '<button class="chip' + (MUSHAF.tab === "index" ? " on" : "") + '" type="button" onclick="MUSHAF.tab=\'index\';renderMushaf()">الفهرس</button>' +
     '<button class="chip' + (MUSHAF.tab === "page" ? " on" : "") + '" type="button" onclick="MUSHAF.tab=\'page\';renderMushaf()">الصفحة</button>' +
-    '<span class="pill" style="background:#FBDCD6;color:' + BAD_RED + ';border:1px solid #DE948B;">' + arCount(total, { one: "خطأ واحد", two: "خطآن", few: "أخطاء", many: "خطأ" }) + '</span>' +
+    (pub ? '' : '<span class="pill" style="background:#FBDCD6;color:' + BAD_RED + ';border:1px solid #DE948B;">' + arCount(total, { one: "خطأ واحد", two: "خطآن", few: "أخطاء", many: "خطأ" }) + '</span>') +
     '</div>';
 
   if (MUSHAF.busy) { box.innerHTML = h + '<div class="empty">جاري تحميل المصحف…</div>'; return; }
@@ -7034,8 +7314,8 @@ function renderMushaf() {
         '<button class="btn-mini" type="button" style="min-width:74px;height:46px;flex:0 0 auto;border-radius:13px;font-size:13px;" onclick="gotoPageInput()">اذهب</button>' +
       '</div></div>' +
     '<div id="mzErr" class="muted tiny" style="color:#8A3A22;min-height:16px;margin:2px 0 4px;"></div>' +
-    '<button class="btn-mini" type="button" style="width:100%;border-radius:13px;font-size:13px;padding:11px 12px;" onclick="gotoLastRecited()">' + (isOwn ? "آخر صفحة سمعتها" : "آخر صفحة سمعها") + '</button>' +
-    '<div id="mzLast" class="muted tiny" style="min-height:16px;margin-top:4px;">' + esc(MUSHAF.lastNote || "") + '</div>' +
+    (pub ? '' : '<button class="btn-mini" type="button" style="width:100%;border-radius:13px;font-size:13px;padding:11px 12px;" onclick="gotoLastRecited()">' + (isOwn ? "آخر صفحة سمعتها" : "آخر صفحة سمعها") + '</button>' +
+    '<div id="mzLast" class="muted tiny" style="min-height:16px;margin-top:4px;">' + esc(MUSHAF.lastNote || "") + '</div>') +
   '</div>';
 
   /* الاستماع */
@@ -9418,7 +9698,9 @@ function mgCircleForm(c) {
   const days = [0, 1, 2, 3, 4, 5, 6];
   const picked = (c && c.days) || days;
   const tids = ((c && c.teacherIds) || []).concat(c && c.teacherId ? [c.teacherId] : []);
+  const nStudents = (admin.users || []).filter(function (u) { return (u.roles || []).indexOf("student") !== -1; }).length;
   let h = '<div class="card"><div class="q-title">' + (isNew ? "حلقة جديدة" : "تعديل الحلقة") + '</div>' +
+    '<div class="hint" style="margin-bottom:10px;">الحسابات المحمّلة: ' + (admin.users || []).length + ' — فيهم ' + teachers.length + ' معلم و' + nStudents + ' طالب.</div>' +
     '<div class="field"><label for="ciName">اسم الحلقة</label><input id="ciName" class="input" value="' + esc(c ? c.name : "") + '" placeholder="مثال: حلقة الحفظ — المستوى الأول" /></div>' +
     '<div class="form-row">' +
       '<div class="field"><label for="ciTrack">المسار</label><select id="ciTrack" class="input">' +
