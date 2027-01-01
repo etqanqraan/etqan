@@ -3642,6 +3642,7 @@ function accountSwitch(id) {
   state.actions = a.actions || [];
   state.record = null; state.history = []; state.summary = null;
   state.myCerts = []; state.myExams = []; state.myCertsLoaded = false;
+  state.myCircles = []; state.myCirclesLoaded = false;
   state.draft = {}; state.view = "";
   persistSession();
   closeAllOverlays();
@@ -4043,8 +4044,11 @@ async function boot() {
       accountRemember();
       paintHeader();
       buildNav();
+      /* الحلقات بتتحمّل من جديد بعد تحديث الحساب: قبل كده كانت بتفضل على
+         نسخة قديمة من غير الحلقة، فالطالب يشوف «مفيش حلقات» وهو متسجل. */
+      state.myCirclesLoaded = false;
       const wantView = currentView();
-      if (wantView !== state.view) go(wantView);
+      if (wantView !== state.view) go(wantView); else render(state.view);
     }
   } catch (err) {
     if (err.code === "UNAUTHORIZED") return;   // hardLogout اتنفّذ جوه api
@@ -5741,7 +5745,12 @@ function myCircleCardHTML() {
   } else {
     h += '<div class="card"><div class="muted tiny">' +
       (state.myCirclesLoaded ? "لم تُسجَّل في حلقة بعد. كلّم الإدارة لإضافتك." : "جاري التحميل…") +
-      '</div></div>';
+      '</div>' +
+      (state.myCirclesLoaded
+        ? '<div class="muted tiny" style="margin-top:6px;color:#9a8f76;">تشخيص: مسجّل في ' + ids.length + ' حلقة في ملفك · ' +
+          ((state.myCircles || []).length) + ' حلقة متاحة للعرض</div>'
+        : '') +
+      '</div>';
   }
   return h;
 }
@@ -11918,7 +11927,10 @@ function mgSaveCircle(id) {
     if (r && Array.isArray(r.circles)) admin.circles = r.circles;
     const cid = id || (r && r.circle && r.circle.id) || "";
     const box = document.getElementById("ciStudents");
-    if (cid && box) {
+    /* لو قايمة الطلاب ما اترسمتش خالص (بيانات لسه ما وصلتش) ما نمسحش اللي متسجلين.
+       قبل كده الحفظ بقايمة فاضية كان بيلغي كل طلاب الحلقة. */
+    const rendered = box ? box.querySelectorAll("input[data-stu]").length : 0;
+    if (cid && box && rendered) {
       const picked = Array.prototype.slice.call(box.querySelectorAll("input[data-stu]:checked")).map(function (i) { return i.getAttribute("data-stu"); });
       return api("setCircleStudents", { circleId: cid, studentIds: picked });
     }
@@ -11933,7 +11945,7 @@ function mgSaveCircle(id) {
     if (r2 && typeof r2.added === "number") {
       msg += " — طلاب: +" + r2.added + " / -" + r2.removed + " · إجمالي " + r2.total;
     } else if (r2 === null || r2 === undefined) {
-      msg += " — لكن الطلاب لم يُحفظوا";
+      msg += " — والطلاب زي ما هم (القايمة ما كانتش ظاهرة، فما لمستهمش)";
     }
     mgOk(msg);
   }).catch(mgFail);
