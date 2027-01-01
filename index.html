@@ -1027,7 +1027,13 @@ body.pub-view .app-main { padding-bottom: 24px; }
 .alx-gt { font-size: 12.5px; font-weight: 800; color: #4a4436; }
 .alx-cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #efeade; color: #5d5647; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
 .alx-cnt.hot { background: #fbdcd6; color: #a3342a; }
-.alx-row { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; margin-bottom: 5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; font: inherit; text-align: start; cursor: pointer; }
+.alx-row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 8px 7px 11px; margin-bottom: 5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; font: inherit; text-align: start; }
+.alx-main { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; background: none; border: 0; padding: 2px 0; font: inherit; text-align: start; color: inherit; cursor: pointer; }
+.alx-acts { display: flex; gap: 4px; flex: 0 0 auto; }
+.alx-act { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 13px; line-height: 1; cursor: pointer; color: #4b5f55; }
+.alx-act:active { background: #f1f5f2; }
+.alx-snoozed { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 11px; background: #F6F4EC; border: 1px dashed #DCD3BE; border-radius: 12px; font-size: 12.5px; color: #6b7a72; }
+.alx-snoozed button { background: none; border: 0; color: #14503c; font: inherit; font-weight: 700; cursor: pointer; }
 .alx-row.new { border-color: #bcd9c6; background: #f4faf6; }
 .alx-dot { width: 7px; height: 7px; border-radius: 50%; background: #d9a441; flex: 0 0 7px; }
 .alx-dot.high { background: #d94a3d; }
@@ -2437,6 +2443,8 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
     </div>
   </footer>
 
+</div>
+
   <div id="loginModal" class="modal hidden">
     <div class="modal-bg" onclick="closeLogin()"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -2465,7 +2473,6 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
       <p class="wa-note" data-i18n="ft.waNote">تواصل مع الإدارة لاستخراج رقمك إذا لم يكن لديك</p>
     </div>
   </div>
-</div>
 
   <!-- ============ التطبيق ============ -->
   <div id="appView" class="hidden">
@@ -2479,10 +2486,6 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
           <button class="bell-btn hidden" id="installHdrBtn" type="button" data-install onclick="doInstall()" aria-label="تنزيل التطبيق على الجهاز">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8.2 10.4 12 14.2l3.8-3.8"/><path d="M5 19h14"/></svg>
           </button>
-          <div class="lang-switch" role="group" aria-label="اللغة">
-            <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
-            <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
-          </div>
           <button class="bell-btn" id="homeBtn" type="button" onclick="go(homeView())" aria-label="الرئيسية">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M10 20v-5h4v5"/></svg>
           </button>
@@ -3582,6 +3585,23 @@ function accountForget(id) {
   accountsSet(accountsAll().filter(function (a) { return String(a.id) !== String(id); }));
   paintAccounts();
 }
+/* لو الحساب محفوظ بتوكنه بندخل على طول، ولو مسجّل خروج بنملا الرقم بس */
+function accountTap(id) {
+  const a = accountsAll().filter(function (x) { return String(x.id) === String(id); })[0];
+  if (a && a.token) { accountSwitch(id); return; }
+  const i = el("loginId");
+  if (i && a) { i.value = a.code || ""; }
+  const pp = el("loginPass");
+  setTimeout(function () { try { if (pp) pp.focus(); } catch (e) {} }, 120);
+  toast("اكتب كلمة المرور وهتدخل");
+}
+function accountStrip(id) {
+  const list = accountsAll().map(function (a) {
+    if (String(a.id) !== String(id)) return a;
+    return { id: a.id, name: a.name, role: a.role, code: a.code, token: "", user: a.user, actions: [], t: a.t };
+  });
+  accountsSet(list);
+}
 function accountSwitch(id) {
   const a = accountsAll().filter(function (x) { return String(x.id) === String(id); })[0];
   if (!a) { toast("الحساب ده مش محفوظ على الجهاز", "err"); return; }
@@ -3608,7 +3628,7 @@ function paintAccounts() {
       list.map(function (a) {
         const id = String(a.id).replace(/[^0-9A-Za-z_-]/g, "");
         return '<div class="saved-acc-row">' +
-          '<button type="button" class="saved-acc-go" onclick="accountSwitch(\'' + id + '\')">' +
+          '<button type="button" class="saved-acc-go" onclick="accountTap(\'' + id + '\')">' +
             '<b>' + esc(a.name || "حساب") + '</b>' +
             '<span>' + esc(a.role || "") + (a.code ? " · " + esc(a.code) : "") + '</span>' +
           '</button>' +
@@ -3726,7 +3746,10 @@ function avatarFallback() {
 function paintHeader() {
   const u = state.user || {};
   el("greetName").textContent = u.name || "—";
-  el("greetMeta").textContent = (roleText(u.roles) + (u.student_code ? " • رقم " + u.student_code : ""));
+  const _roles = (u.roles || []);
+  const _short = _roles.slice(0, 2).map(function (r) { return (ROLE_LABELS && ROLE_LABELS[r]) ? ROLE_LABELS[r] : r; }).join(" · ") +
+    (_roles.length > 2 ? " وغيرها" : "");
+  el("greetMeta").textContent = (_short + (u.student_code ? " • رقم " + u.student_code : ""));
   el("greetHi").textContent = greetingWord();
   const ava = el("avatarBtn");
   const mark = '<span>' + esc(initials(u.name)) + "</span>";
@@ -3746,7 +3769,7 @@ function greetingWord() {
 }
 
 function hardLogout(message) {
-  try { if (state.user && state.user.id) accountForget(state.user.id); } catch (e) {}
+  try { if (state.user && state.user.id) accountStrip(state.user.id); } catch (e) {}
   clearSession();
   try { cacheClear(); } catch (e) {}
   state.posts = [];
@@ -4161,9 +4184,41 @@ function alertKind(k) { return ALERT_KINDS[k] || { ar: "تنبيه", own: "", go
 const ALX = { seen: {}, marked: false, filter: "all" };
 
 function alxKey() { return "itqan_alerts_seen_" + String((state.user || {}).id || "anon"); }
-function alxLoad() { try { ALX.seen = JSON.parse(localStorage.getItem(alxKey()) || "{}") || {}; } catch (e) { ALX.seen = {}; } }
+function alxLoad() {
+  try { ALX.seen = JSON.parse(localStorage.getItem(alxKey()) || "{}") || {}; } catch (e) { ALX.seen = {}; }
+  alxSnoozeLoad();
+}
+function alxSnoozeKey() { return "itqan_alerts_snooze_" + String((state.user || {}).id || "anon"); }
+function alxSnoozeLoad() { try { ALX.snooze = JSON.parse(localStorage.getItem(alxSnoozeKey()) || "{}") || {}; } catch (e) { ALX.snooze = {}; } }
+function alxSnoozeSave() { try { localStorage.setItem(alxSnoozeKey(), JSON.stringify(ALX.snooze || {})); } catch (e) {} }
+/* التنبيه المؤجل بيختفي من القايمة لحد ما الوقت يخلص، وبيرجع لوحده */
+function alxLive() {
+  const now = Date.now();
+  return (NOTIF.alerts || []).filter(function (a) {
+    const until = Number((ALX.snooze || {})[a.id] || 0);
+    return !until || until <= now;
+  });
+}
+function alxSnooze(id, days) {
+  ALX.snooze = ALX.snooze || {};
+  ALX.snooze[id] = Date.now() + days * 86400000;
+  alxSnoozeSave();
+  renderAlerts();
+  toast("تم تأجيل التنبيه " + days + " أيام");
+}
+function alxMarkRead(id) {
+  ALX.seen[id] = 1;
+  alxSave();
+  try { paintBell(); } catch (e) {}
+  renderAlerts();
+}
+function alxSnoozedCount() {
+  const now = Date.now();
+  return Object.keys(ALX.snooze || {}).filter(function (k) { return Number(ALX.snooze[k]) > now; }).length;
+}
+function alxSnoozeClear() { ALX.snooze = {}; alxSnoozeSave(); renderAlerts(); toast("رجعت التنبيهات المؤجلة"); }
 function alxSave() { try { localStorage.setItem(alxKey(), JSON.stringify(ALX.seen)); } catch (e) {} }
-function alxUnseen() { return (NOTIF.alerts || []).filter(function (a) { return !ALX.seen[a.id]; }); }
+function alxUnseen() { return alxLive().filter(function (a) { return !ALX.seen[a.id]; }); }
 
 function alxGroups(list, filter) {
   const map = {};
@@ -4198,7 +4253,7 @@ function renderAlerts() {
     loadNotifications();
     return;
   }
-  const all = NOTIF.alerts || [];
+  const all = alxLive();
   const fresh = {};
   if (!ALX.marked) {
     alxUnseen().forEach(function (a) { fresh[a.id] = 1; });
@@ -4210,6 +4265,11 @@ function renderAlerts() {
     (freshCount ? ' · ' + freshCount + ' جديد' : '') + '</span></div>';
   if (!all.length) { box.innerHTML = h + '<div class="empty">لا توجد تنبيهات. كل شيء على ما يرام.</div>'; return; }
   const kinds = alxGroups(all, "all");
+  const snoozed = alxSnoozedCount();
+  if (snoozed) {
+    h += '<div class="alx-snoozed"><span>' + snoozed + ' تنبيه مؤجل</span>' +
+      '<button type="button" onclick="alxSnoozeClear()">إظهارها</button></div>';
+  }
   h += '<div class="chip-row" style="margin:0 0 12px;">' +
     '<button class="chip' + (ALX.filter === "all" ? " on" : "") + '" type="button" onclick="ALX.filter=\'all\';renderAlerts()">الكل ' + all.length + '</button>' +
     kinds.map(function (g) {
@@ -4222,11 +4282,17 @@ function renderAlerts() {
       (g.own ? '<span class="alx-tag">' + esc(g.own) + '</span>' : '') + '</div>';
     out += g.items.map(function (a) {
       const isNew = !!fresh[a.id];
-      return '<button class="alx-row' + (isNew ? " new" : "") + '" type="button" onclick="alxOpen(\'' + esc(a.id) + '\')">' +
-        '<span class="alx-dot' + (a.level === "high" ? " high" : (isNew ? "" : " seen")) + '"></span>' +
-        '<span class="alx-body"><span class="alx-t">' + esc(alxTitle(a)) + '</span>' +
-        '<span class="alx-m">' + esc(alxSub(a)) + '</span></span>' +
-        '<span class="alx-go">‹</span></button>';
+      return '<div class="alx-row' + (isNew ? " new" : "") + '">' +
+        '<button class="alx-main" type="button" onclick="alxOpen(\'' + esc(a.id) + '\')">' +
+          '<span class="alx-dot' + (a.level === "high" ? " high" : (isNew ? "" : " seen")) + '"></span>' +
+          '<span class="alx-body"><span class="alx-t">' + esc(alxTitle(a)) + '</span>' +
+          '<span class="alx-m">' + esc(alxSub(a)) + '</span></span>' +
+        '</button>' +
+        '<span class="alx-acts">' +
+          '<button type="button" class="alx-act" aria-label="تعيين كمقروء" onclick="alxMarkRead(\'' + esc(a.id) + '\')">✓</button>' +
+          '<button type="button" class="alx-act" aria-label="تأجيل" onclick="alxSnooze(\'' + esc(a.id) + '\', 3)">⏰</button>' +
+        '</span>' +
+      '</div>';
     }).join("");
     return out + '</div>';
   }).join("");
@@ -5504,31 +5570,41 @@ function renderAccount() {
     '<button class="btn" id="vcBtn" type="button" onclick="sendVoice()">إرسال</button>' +
   '</div>';
 
-  html += '<div class="section-title"><h2>تعديل بياناتي</h2></div>';
+  const ACCX = (window.ACCX = window.ACCX || { edit: false, pass: false });
+  const dis = ACCX.edit ? "" : " disabled";
+  html += '<div class="section-title"><h2>بياناتي</h2></div>';
   html += '<div class="card">' +
-    '<div class="muted tiny" style="margin:-2px 0 10px;">يمكنك تعديل كل بياناتك بنفسك ما عدا الرقم المؤسسي، فهو ثابت لكل أحد.</div>' +
+    '<div class="muted tiny" style="margin:-2px 0 10px;">' +
+      (ACCX.edit ? "عدّل اللي محتاجه وبعدها اضغط حفظ." : "بياناتك محفوظة زي ما هي. اضغط «تعديل بياناتي» لو عايز تغيّر حاجة.") +
+    '</div>' +
     '<div class="field"><label for="myName">الاسم</label>' +
-      '<input id="myName" class="input" type="text" value="' + esc(u.name || "") + '" /></div>' +
+      '<input id="myName" class="input"' + dis + ' type="text" value="' + esc(u.name || "") + '" /></div>' +
     '<div class="field"><label for="myEmail">البريد الإلكتروني</label>' +
-      '<input id="myEmail" class="input" type="email" inputmode="email" dir="ltr" value="' + esc(u.email || "") + '" placeholder="name@example.com" /></div>' +
+      '<input id="myEmail" class="input"' + dis + ' type="email" inputmode="email" dir="ltr" value="' + esc(u.email || "") + '" placeholder="name@example.com" /></div>' +
     '<div class="field"><label for="myPhone">رقم الهاتف</label>' +
-      '<input id="myPhone" class="input" type="tel" inputmode="tel" dir="ltr" value="' + esc(u.phone || "") + '" placeholder="01xxxxxxxxx" /></div>' +
+      '<input id="myPhone" class="input"' + dis + ' type="tel" inputmode="tel" dir="ltr" value="' + esc(u.phone || "") + '" placeholder="01xxxxxxxxx" /></div>' +
     '<div class="field"><label for="myCity">المدينة</label>' +
-      '<input id="myCity" class="input" type="text" value="' + esc(u.city || "") + '" /></div>' +
+      '<input id="myCity" class="input"' + dis + ' type="text" value="' + esc(u.city || "") + '" /></div>' +
     '<div class="field"><label for="myGuardian">اسم ولي الأمر</label>' +
-      '<input id="myGuardian" class="input" type="text" value="' + esc(u.guardianName || "") + '" /></div>' +
+      '<input id="myGuardian" class="input"' + dis + ' type="text" value="' + esc(u.guardianName || "") + '" /></div>' +
     '<div class="field"><label for="myGuardianPhone">هاتف ولي الأمر</label>' +
-      '<input id="myGuardianPhone" class="input" type="tel" inputmode="tel" dir="ltr" value="' + esc(u.guardianPhone || "") + '" placeholder="01xxxxxxxxx" /></div>' +
+      '<input id="myGuardianPhone" class="input"' + dis + ' type="tel" inputmode="tel" dir="ltr" value="' + esc(u.guardianPhone || "") + '" placeholder="01xxxxxxxxx" /></div>' +
     '<div class="field"><label>النوع</label><div class="opt-grid">' +
       [["male", "ذكر"], ["female", "أنثى"]].map(function (g) {
         return '<button type="button" class="opt' + (String(u.gender || "") === g[0] ? " on" : "") + '" data-pg="' + g[0] + '" onclick="setProfileGender(\'' + g[0] + '\',this)">' + g[1] + '</button>';
       }).join("") + '</div></div>' +
     '<div class="list-row"><span class="k">الرقم المؤسسي</span><span class="v">' + esc(u.student_code || u.studentCode || "—") + '</span></div>' +
-    '<button class="btn" id="contactBtn" onclick="saveMyContact()">حفظ البيانات</button>' +
+    (ACCX.edit
+      ? '<button class="btn" id="contactBtn" onclick="saveMyContact()">حفظ البيانات</button>' +
+        '<button class="btn btn-line" type="button" onclick="ACCX.edit=false;renderAccount()">إلغاء</button>'
+      : '<button class="btn" id="contactBtn" type="button" onclick="ACCX.edit=true;renderAccount()">تعديل بياناتي</button>') +
   '</div>';
 
-  html += '<div class="section-title"><h2>تغيير كلمة المرور</h2></div>';
+  html += '<div class="section-title"><h2>كلمة المرور</h2></div>';
   html += '<div class="card">' +
+    (ACCX.pass ? "" : '<div class="muted tiny" style="margin:-2px 0 10px;">كلمة المرور مش بتتغير غير لما تطلبها.</div>' +
+      '<button class="btn" type="button" onclick="ACCX.pass=true;renderAccount()">تغيير كلمة المرور</button>') +
+    (ACCX.pass ? '' +
     '<div class="field"><label for="curPass">كلمة المرور الحالية</label>' +
       '<input id="curPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" /></div>' +
     '<div class="field"><label for="newPass">كلمة المرور الجديدة</label>' +
@@ -5536,6 +5612,7 @@ function renderAccount() {
     '<div class="field"><label for="newPass2">تأكيد كلمة المرور</label>' +
       '<input id="newPass2" class="input" type="password" autocomplete="new-password" placeholder="••••••••" /></div>' +
     '<button class="btn" id="passBtn" onclick="changePassword()">حفظ كلمة المرور</button>' +
+    '<button class="btn btn-line" type="button" onclick="ACCX.pass=false;renderAccount()">إلغاء</button>' : '') +
   '</div>';
 
   html += '<div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;">' +
@@ -5682,6 +5759,7 @@ async function saveMyContact() {
     if (r && r.user) state.user = Object.assign({}, state.user, r.user);
     paintHeader();
     toast((r && r.changed && r.changed.length) ? "تم حفظ بياناتك" : "لا يوجد تغيير");
+    try { if (window.ACCX) window.ACCX.edit = false; } catch (e) {}
     renderAccount();
   } catch (e) {
     toast(e.message || "تعذر الحفظ", "err");
@@ -5759,6 +5837,7 @@ async function changePassword() {
     el("newPass").value = "";
     el("newPass2").value = "";
     toast("تم تغيير كلمة المرور");
+    try { if (window.ACCX) window.ACCX.pass = false; } catch (e) {}
   } catch (err) {
     if (err.code !== "UNAUTHORIZED") toast(err.message || "تعذر تغيير كلمة المرور", "err");
   } finally {
