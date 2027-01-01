@@ -27,6 +27,7 @@
         notifyButton: { enable: false },
         allowLocalhostAsSecureOrigin: false
       });
+      window.OS_READY = true;
     } catch (e) { /* لو فشل، باقي المنصة بتشتغل عادي */ }
   });
 </script>
@@ -5679,7 +5680,7 @@ function renderAccount() {
   html += '<div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;">' +
     '<button class="btn btn-line" type="button" onclick="openLogin()">تبديل الحساب</button>' +
     '<button class="btn btn-line hidden" type="button" data-install onclick="doInstall()">تنزيل التطبيق على الجهاز</button>' +
-    '<button class="btn btn-line" type="button" onclick="enablePush()">تشغيل إشعارات الموبايل</button>' +
+    '<button class="btn btn-line" type="button" onclick="enablePush()">' + esc(pushButtonLabel()) + '</button>' +
     '<div class="muted tiny" style="text-align:center;">' + esc(pushStatusText()) + '</div>' +
     '<button class="btn btn-danger" onclick="confirmLogout()">تسجيل خروج</button></div>';
   html += '<div class="login-foot">إتقان — الإصدار الأول</div>';
@@ -8435,23 +8436,34 @@ function pushPush(fn) {
   OneSignalDeferred.push(fn);
 }
 function enablePush() {
-  if (!("Notification" in window)) {
-    toast("المتصفح ده مش بيدعم الإشعارات", "err");
-    return;
-  }
+  if (!("Notification" in window)) { toast("المتصفح ده مش بيدعم الإشعارات", "err"); return; }
   if (!isStandalone() && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
     toast("على الآيفون: ضيف المنصة على الشاشة الرئيسية الأول، وبعدها افتحها من الأيقونة وشغّل الإشعارات.");
     return;
   }
+  toast("بجهّز الإشعارات…");
+  setTimeout(function () {
+    if (!window.OS_READY) toast("الإشعارات مش جاهزة على المتصفح ده. جرّب تحديث الصفحة، ولو لسه، كلّمني.", "err");
+  }, 5000);
   pushPush(async function (OneSignal) {
     try {
+      const sub = OneSignal.User && OneSignal.User.PushSubscription;
+      if (sub && sub.optedIn) { sub.optOut(); toast("تم إيقاف الإشعارات"); try { renderAccount(); } catch (e) {} return; }
       await OneSignal.Notifications.requestPermission();
       const ok = OneSignal.Notifications.permission;
+      if (ok && sub) sub.optIn();
       if (ok && state.user && state.user.id) { try { await OneSignal.login(String(state.user.id)); } catch (e) {} }
       toast(ok ? "تم تشغيل الإشعارات" : "الإشعارات مقفولة من إعدادات المتصفح");
       try { renderAccount(); } catch (e) {}
-    } catch (e) { toast("تعذر تشغيل الإشعارات", "err"); }
+    } catch (e) { toast("تعذر تشغيل الإشعارات: " + (e && e.message ? e.message : "خطأ"), "err"); }
   });
+}
+function pushButtonLabel() {
+  try {
+    if (!("Notification" in window)) return "الإشعارات مش مدعومة";
+    if (Notification.permission === "granted") return "إيقاف إشعارات الموبايل";
+    return "تشغيل إشعارات الموبايل";
+  } catch (e) { return "تشغيل إشعارات الموبايل"; }
 }
 function pushStatusText() {
   try {
