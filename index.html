@@ -2169,21 +2169,40 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 .saved-acc-go b { font-size: 14.5px; color: #14503c; }
 .saved-acc-go span { font-size: 12px; color: #6b7a72; }
 .saved-acc-x { width: 44px; border: 1.5px solid #E4D3D3; background: #FCF4F4; color: #a33; border-radius: 14px; font-size: 18px; cursor: pointer; }
-.chat-card { max-height: 86vh; display: flex; flex-direction: column; }
-.chat-body { flex: 1; overflow-y: auto; background: #F7F5EE; border-radius: 14px; padding: 10px; margin: 10px 0; min-height: 220px; }
-.chat-msg { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; margin-bottom: 8px; max-width: 88%; }
-.chat-msg.mine { background: #EAF3EC; border-color: #C9DFCF; margin-inline-start: auto; }
-.chat-meta { font-size: 11px; color: #7b8a80; margin-bottom: 3px; }
-.chat-txt { font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
-.chat-day { text-align: center; margin: 10px 0 8px; }
-.chat-day span { display: inline-block; background: #E6E1D3; color: #6b7a70; font-size: 11px; padding: 3px 10px; border-radius: 999px; }
-.chat-sys { text-align: center; font-size: 12px; color: #5d6b62; background: #EFEBDF; border-radius: 12px; padding: 7px 12px; margin: 8px auto; max-width: 92%; word-break: break-word; line-height: 1.8; }
-.chat-sys a { color: #14503c; }
-.chat-typing { font-size: 12px; color: #7b8a80; padding: 2px 6px 6px; }
-.chat-time { font-size: 10.5px; color: #93a09a; margin-top: 3px; text-align: left; }
-.chat-msg.mine .chat-time { text-align: right; }
-.chat-input { display: flex; gap: 8px; align-items: center; }
-.chat-input .input { flex: 1; }
+.chat-card { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; display: flex; flex-direction: column; background: #EFEBDF; padding: 0; overflow: hidden; }
+@media (min-width: 720px) { .chat-card { position: relative; inset: auto; max-width: 560px; height: 82vh; margin: auto; border-radius: 20px; } }
+.chat-head { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--green); color: #fff; flex: 0 0 auto; }
+.chat-back { background: none; border: 0; color: #fff; font-size: 26px; line-height: 1; padding: 0 8px 0 2px; cursor: pointer; }
+.chat-name { font-weight: 800; font-size: 15px; }
+.chat-sub { font-size: 11px; opacity: .82; margin-top: 1px; }
+.chat-body { flex: 1; overflow-y: auto; padding: 12px 10px 6px; background: #EFEBDF; display: flex; flex-direction: column; }
+.chat-msg { background: #fff; border-radius: 16px; border-bottom-right-radius: 6px; padding: 7px 12px; margin-bottom: 6px; max-width: 82%; align-self: flex-start; box-shadow: 0 1px 2px rgba(20,80,60,.08); }
+.chat-msg.mine { background: var(--green); align-self: flex-end; border-bottom-right-radius: 16px; border-bottom-left-radius: 6px; }
+.chat-msg.cont { margin-top: -2px; }
+.chat-meta { font-size: 11px; color: #7b8a80; margin-bottom: 2px; font-weight: 700; }
+.chat-txt { font-size: 14px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; color: #1d2a24; }
+.chat-msg.mine .chat-txt { color: #fff; }
+.chat-time { font-size: 10px; color: #93a09a; margin-top: 3px; text-align: left; }
+.chat-msg.mine .chat-time { color: rgba(255,255,255,.78); text-align: right; }
+.chat-sticker { font-size: 46px; line-height: 1.25; }
+.chat-day { text-align: center; margin: 12px 0 8px; align-self: center; }
+.chat-day span { display: inline-block; background: rgba(20,80,60,.1); color: #4a5b52; font-size: 11px; padding: 4px 12px; border-radius: 999px; }
+.chat-sys { align-self: center; text-align: center; font-size: 12px; color: #5d6b62; background: rgba(20,80,60,.08); border-radius: 12px; padding: 7px 12px; margin: 8px auto; max-width: 92%; word-break: break-word; line-height: 1.8; }
+.chat-sys a { color: #14503c; font-weight: 700; }
+.chat-typing { font-size: 12px; color: #7b8a80; padding: 2px 6px 6px; align-self: flex-start; }
+.chat-input { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: #fff; border-top: 1px solid rgba(20,80,60,.1); flex: 0 0 auto; }
+.chat-field { flex: 1; border: 1px solid var(--line); background: #F7F5EE; border-radius: 22px; padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; }
+.chat-ico { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #F0EDE2; font-size: 19px; cursor: pointer; flex: 0 0 auto; }
+.chat-send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 15px; cursor: pointer; flex: 0 0 auto; }
+.emoji-panel { background: #fff; border-top: 1px solid rgba(20,80,60,.1); max-height: 34vh; overflow-y: auto; padding: 8px; flex: 0 0 auto; }
+.emoji-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.emoji-tab { border: 0; background: #F0EDE2; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
+.emoji-tab.on { background: var(--green); color: #fff; }
+.emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.emoji-grid button { border: 0; background: none; font-size: 22px; padding: 5px 0; cursor: pointer; border-radius: 8px; }
+.emoji-grid button:active { background: #F0EDE2; }
+.emoji-grid.stickers button { font-size: 34px; }
+#chatNotifyRow { padding: 8px 12px !important; background: #fff; border-top: 1px solid rgba(20,80,60,.08); }
 .chat-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #E7E2D3; }
 .chat-line:last-child { border-bottom: 0; }
 .chat-line-t { font-weight: 700; font-size: 13.5px; color: #14503c; }
@@ -8530,14 +8549,20 @@ function openChat(circleId, name) {
     m.className = "modal hidden";
     m.innerHTML = '<div class="modal-bg" onclick="closeChat()"></div>' +
       '<div class="modal-card chat-card" role="dialog" aria-modal="true" aria-labelledby="chatTitle">' +
-        '<button class="modal-close" type="button" onclick="closeChat()" aria-label="إغلاق">×</button>' +
-        '<h2 id="chatTitle">المحادثة</h2>' +
+        '<div class="chat-head">' +
+          '<button class="chat-back" type="button" onclick="closeChat()" aria-label="رجوع">‹</button>' +
+          '<div><div id="chatTitle" class="chat-name">المحادثة</div><div class="chat-sub">محادثة الحلقة</div></div>' +
+        '</div>' +
         '<div id="chatBody" class="chat-body"><div class="empty">جاري تحميل الرسائل…</div></div>' +
-        '<label id="chatNotifyRow" style="display:none;align-items:center;gap:8px;padding:6px 2px 10px;font-size:13px;color:#4a5b52;cursor:pointer;">' +
+        '<label id="chatNotifyRow" style="display:none;align-items:center;gap:8px;font-size:13px;color:#4a5b52;cursor:pointer;">' +
           '<input type="checkbox" id="chatNotify" checked style="width:18px;height:18px;accent-color:#14503c;" />' +
           '<span>إشعار على الموبايل لكل طالب في الحلقة</span></label>' +
-        '<div class="chat-input"><input id="chatText" class="input" placeholder="اكتب رسالة…" />' +
-        '<button class="btn" type="button" onclick="sendChatMsg()">إرسال</button></div>' +
+        '<div id="emojiPanel" class="emoji-panel hidden"></div>' +
+        '<div class="chat-input">' +
+          '<button class="chat-ico" type="button" onclick="toggleEmoji()" aria-label="رموز">😊</button>' +
+          '<input id="chatText" class="chat-field" placeholder="اكتب رسالة…" />' +
+          '<button class="chat-send" type="button" onclick="sendChatMsg()" aria-label="إرسال">➤</button>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(m);
     m.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); sendChatMsg(); } });
@@ -8618,6 +8643,11 @@ function sendTypingSoon() {
   CHAT.lastTypingAt = now;
   api("setTyping", { circleId: CHAT.circleId }).catch(function () {});
 }
+function isStickerBody(body) {
+  const t = String(body || "").trim();
+  if (!t || t.length > 12) return false;
+  try { return /^[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\s]+$/u.test(t); } catch (e) { return false; }
+}
 function paintChat(list, meta) {
   const b = el("chatBody");
   if (!b) return;
@@ -8626,29 +8656,95 @@ function paintChat(list, meta) {
   const me = String((state.user || {}).id || "");
   const out = [];
   let lastDay = "";
+  let lastAuthor = null;
   list.forEach(function (m) {
     const t = String(m.createdAt || "");
     const day = t ? localDayOf(t) : "";
     if (day && day !== lastDay) {
       lastDay = day;
+      lastAuthor = null;
       out.push('<div class="chat-day"><span>' + esc(chatDayLabel(day)) + '</span></div>');
     }
     if (String(m.kind || "") === "system") {
+      lastAuthor = null;
       out.push('<div class="chat-sys">' + chatLinkify(m.body || "") + '</div>');
       return;
     }
     const mine = String(m.authorId) === me;
+    const who = String(m.authorId || "");
+    const cont = (lastAuthor === who);
+    lastAuthor = who;
     const when = t ? localTimeOf(t) : "";
     const readByOther = Boolean(mine && meta && meta.othersReadAt && t && t <= meta.othersReadAt);
     const tick = mine ? (readByOther ? " ✓✓" : " ✓") : "";
-    out.push('<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-      (mine ? "" : '<div class="chat-meta">' + esc(m.authorName || "") + '</div>') +
-      '<div class="chat-txt">' + esc(m.body || "") + '</div>' +
+    const sticker = isStickerBody(m.body);
+    out.push('<div class="chat-msg' + (mine ? " mine" : "") + (cont ? " cont" : "") + '">' +
+      (!mine && !cont ? '<div class="chat-meta">' + esc(m.authorName || "") + '</div>' : '') +
+      (sticker
+        ? '<div class="chat-sticker">' + esc(m.body) + '</div>'
+        : '<div class="chat-txt">' + esc(m.body || "") + '</div>') +
       (when ? '<div class="chat-time">' + esc(when + tick) + '</div>' : '') + '</div>');
   });
   const typers = ((meta && meta.typing) || []).filter(Boolean);
   if (typers.length) out.push('<div class="chat-typing">' + esc(typers.join("، ") + " بيكتب…") + '</div>');
   b.innerHTML = out.join("");
+  b.scrollTop = b.scrollHeight;
+}
+
+/* ---------------- الرموز والملصقات ---------------- */
+const EMOJI_TABS = [
+  { k: "وجوه", e: ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😋","😛","😝","🤪","🤨","🧐","🤓","😎","🥳","😏","😒","😞","😔","😟","😕","🙁","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","😶","😐","😑","😬","🙄","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷"] },
+  { k: "إيدين", e: ["👍","👎","👌","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","☝️","✋","🤚","🖐️","🖖","👋","🤝","🙏","💪","👏","🙌","🤲","🫶","❤️","🧡","💛","💚","💙","💜","🖤","🤍","💔","💕","💞","💓","💗","💖","💘","💝","✨","⭐","🌟","🔥","💯","🎉","🎊","🎁"] },
+  { k: "دين", e: ["🕌","🕋","📖","📿","☪️","🌙","🤲","🙏","🌹","🌸","🌷","💐","🍃","☀️","⏰","📅","📝","✅","❌","📌","🔔","📣","💡","🏆","🥇","🎯","🚀","💫","👀","🫡","🤍","❤️"] },
+  { k: "ملصقات", stickers: true, e: ["😀","😂","🥰","😎","😭","🤲","🙏","👏","👍","❤️","🌹","🌟","🎉","💯","🔥","🕌","📖","☪️","🤝","💪","🥳","😴","🤔","😅"] }
+];
+let EMOJI_TAB = 0;
+function toggleEmoji() {
+  const p = el("emojiPanel");
+  if (!p) return;
+  if (p.classList.contains("hidden")) { renderEmojiPanel(EMOJI_TAB); p.classList.remove("hidden"); }
+  else p.classList.add("hidden");
+}
+function renderEmojiPanel(idx) {
+  EMOJI_TAB = idx;
+  const p = el("emojiPanel");
+  if (!p) return;
+  const tab = EMOJI_TABS[idx] || EMOJI_TABS[0];
+  const tabs = EMOJI_TABS.map(function (t, i) {
+    return '<button class="emoji-tab' + (i === idx ? " on" : "") + '" type="button" onclick="renderEmojiPanel(' + i + ')">' + esc(t.k) + '</button>';
+  }).join("");
+  const grid = tab.e.map(function (e) {
+    const act = tab.stickers ? 'sendSticker(this.dataset.e)' : 'insertEmoji(this.dataset.e)';
+    return '<button type="button" data-e="' + esc(e) + '" onclick="' + act + '">' + esc(e) + '</button>';
+  }).join("");
+  p.innerHTML = '<div class="emoji-tabs">' + tabs + '</div><div class="emoji-grid' + (tab.stickers ? " stickers" : "") + '">' + grid + '</div>';
+}
+function insertEmoji(e) {
+  const t = el("chatText");
+  if (!t) return;
+  const start = (t.selectionStart === undefined) ? t.value.length : t.selectionStart;
+  const end = (t.selectionEnd === undefined) ? t.value.length : t.selectionEnd;
+  t.value = t.value.slice(0, start) + e + t.value.slice(end);
+  const pos = start + e.length;
+  try { t.setSelectionRange(pos, pos); } catch (err) {}
+  t.focus();
+}
+async function sendSticker(e) {
+  if (!CHAT.circleId) return;
+  try {
+    await api("sendChat", { circleId: CHAT.circleId, body: e, notify: false });
+    const p = el("emojiPanel"); if (p) p.classList.add("hidden");
+    await loadChat();
+  } catch (err) { toast(err.message || "تعذر الإرسال", "err"); }
+}
+function pushLocalMessage(body) {
+  const b = el("chatBody");
+  if (!b) return;
+  const div = document.createElement("div");
+  div.className = "chat-msg mine";
+  div.innerHTML = '<div class="chat-txt">' + esc(body) + '</div>' +
+    '<div class="chat-time">' + esc(localTimeOf(new Date().toISOString()) + " ·") + '</div>';
+  b.appendChild(div);
   b.scrollTop = b.scrollHeight;
 }
 async function sendChatMsg() {
@@ -8657,6 +8753,8 @@ async function sendChatMsg() {
   if (!body || !CHAT.circleId) return;
   const notify = Boolean(el("chatNotify") && el("chatNotify").checked && canNotifyCircle(CHAT.circleId));
   t.value = "";
+  pushLocalMessage(body);
+  const ep = el("emojiPanel"); if (ep) ep.classList.add("hidden");
   try {
     const r = await api("sendChat", { circleId: CHAT.circleId, body: body, notify: notify });
     await loadChat();
