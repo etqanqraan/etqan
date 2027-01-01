@@ -5739,6 +5739,7 @@ function myCircleCardHTML() {
         (days ? '<div class="muted tiny">' + esc(days) + (c.meetingTime ? " · " + esc(c.meetingTime) : "") + '</div>' : "") +
         '<div class="chip-row" style="margin-top:10px;">' +
           '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="openChat(this.dataset.cid, this.dataset.cname)">محادثة الحلقة</button>' +
+          '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" onclick="joinCircleCall(this.dataset.cid)">غرفة التسميع</button>' +
         '</div>' +
         '</div>';
     }).join("");
@@ -8532,6 +8533,33 @@ function startCall(circleId, name) {
     .then(function () { if (CHAT.circleId) loadChat(); })
     .catch(function () {});
   try { staffHome(el("view-staff")); } catch (e) {}
+}
+
+/* الطالب بيدخل الغرفة من زرار على طول، من غير ما يفتح المحادثة ويدوّر على اللينك.
+   بنقرا آخر لينك اتبعت في محادثة الحلقة، ولو عدّى عليه أكتر من 95 دقيقة يبقى الغرفة قفلت. */
+async function joinCircleCall(circleId) {
+  const cid = String(circleId || "");
+  if (!cid) return;
+  toast("بجيب لينك الغرفة…");
+  try {
+    const r = await api("getChat", { circleId: cid });
+    const list = (r && r.messages) || [];
+    const now = Date.now();
+    let url = "";
+    for (let i = list.length - 1; i >= 0; i--) {
+      const b = String(list[i].body || "");
+      const m = b.match(/https?:\/\/[^\s]+/);
+      if (!m) continue;
+      const t = Date.parse(String(list[i].createdAt || ""));
+      if (t && (now - t) > CALL_MINUTES * 60000) break;
+      url = m[0];
+      break;
+    }
+    if (!url) { toast("مفيش غرفة تسميع شغالة دلوقتي. استنى المعلم يفتحها."); return; }
+    window.open(url, "_blank", "noopener");
+  } catch (e) {
+    toast(e.message || "تعذر جلب لينك الغرفة", "err");
+  }
 }
 
 /* نطاق العمل: لو المدير حدّد للمختبر أو المتابع مسارًا واحدًا، ما يشوفش طلاب المسار التاني.
