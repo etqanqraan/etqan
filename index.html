@@ -20,6 +20,13 @@
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function (OneSignal) {
     try {
+      /* على الآيفون لازم ملف التشغيل يكون مسجّل وشغال قبل تشغيل الإشعارات */
+      if ("serviceWorker" in navigator) {
+        try {
+          await navigator.serviceWorker.register("sw.js");
+          await navigator.serviceWorker.ready;
+        } catch (e) { window.OS_SW_ERR = (e && e.message) ? e.message : String(e); }
+      }
       await OneSignal.init({
         appId: "73648ea3-35d4-469e-963e-c9130c7a1e7b",
         serviceWorkerPath: "etqan/sw.js",
@@ -28,7 +35,11 @@
         allowLocalhostAsSecureOrigin: false
       });
       window.OS_READY = true;
-    } catch (e) { /* لو فشل، باقي المنصة بتشتغل عادي */ }
+    } catch (e) {
+      /* لو فشل، باقي المنصة بتشتغل عادي — بس بنسجّل السبب عشان نعرضه */
+      window.OS_ERROR = ((e && e.message) ? e.message : String(e)) +
+        (window.OS_SW_ERR ? " | SW: " + window.OS_SW_ERR : "");
+    }
   });
 </script>
 <meta name="theme-color" content="#14503c" />
@@ -2164,6 +2175,13 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 .chat-msg.mine { background: #EAF3EC; border-color: #C9DFCF; margin-inline-start: auto; }
 .chat-meta { font-size: 11px; color: #7b8a80; margin-bottom: 3px; }
 .chat-txt { font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+.chat-day { text-align: center; margin: 10px 0 8px; }
+.chat-day span { display: inline-block; background: #E6E1D3; color: #6b7a70; font-size: 11px; padding: 3px 10px; border-radius: 999px; }
+.chat-sys { text-align: center; font-size: 12px; color: #5d6b62; background: #EFEBDF; border-radius: 12px; padding: 7px 12px; margin: 8px auto; max-width: 92%; word-break: break-word; line-height: 1.8; }
+.chat-sys a { color: #14503c; }
+.chat-typing { font-size: 12px; color: #7b8a80; padding: 2px 6px 6px; }
+.chat-time { font-size: 10.5px; color: #93a09a; margin-top: 3px; text-align: left; }
+.chat-msg.mine .chat-time { text-align: right; }
 .chat-input { display: flex; gap: 8px; align-items: center; }
 .chat-input .input { flex: 1; }
 .chat-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #E7E2D3; }
@@ -4066,6 +4084,7 @@ async function boot() {
          نسخة قديمة من غير الحلقة، فالطالب يشوف «مفيش حلقات» وهو متسجل. */
       state.myCirclesLoaded = false;
       try { pushPush(function (o) { if (state.user && state.user.id) o.login(String(state.user.id)); }); } catch (e) {}
+      try { loadCalls(); } catch (e) {}
       const wantView = currentView();
       if (wantView !== state.view) go(wantView); else render(state.view);
     }
@@ -8428,7 +8447,7 @@ async function loadStaff(force) {
 }
 
 /* ══════════════ محادثة الحلقة + غرفة التسميع ══════════════ */
-const CHAT = { circleId: "", timer: null, busy: false };
+const CHAT = { circleId: "", timer: null, busy: false, lastReadAt: 0, lastTypingAt: 0 };
 
 /* ══════════════ إشعارات الموبايل ══════════════ */
 function pushPush(fn) {
@@ -8443,8 +8462,10 @@ function enablePush() {
   }
   toast("بجهّز الإشعارات…");
   setTimeout(function () {
-    if (!window.OS_READY) toast("الإشعارات مش جاهزة على المتصفح ده. جرّب تحديث الصفحة، ولو لسه، كلّمني.", "err");
-  }, 5000);
+    if (!window.OS_READY) {
+      toast("الإشعارات مش جاهزة على المتصفح ده" + (window.OS_ERROR ? ": " + window.OS_ERROR : ". جرّب تحديث الصفحة"), "err");
+    }
+  }, 8000);
   pushPush(async function (OneSignal) {
     try {
       const sub = OneSignal.User && OneSignal.User.PushSubscription;
@@ -8506,15 +8527,18 @@ function openChat(circleId, name) {
       '</div>';
     document.body.appendChild(m);
     m.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); sendChatMsg(); } });
+    const ti = el("chatText");
+    if (ti) ti.addEventListener("input", function () { sendTypingSoon(); });
   }
   m.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   el("chatTitle").textContent = "محادثة " + (name || "الحلقة");
+  CHAT.lastReadAt = 0; CHAT.lastTypingAt = 0;
   const nrow = el("chatNotifyRow");
   if (nrow) nrow.style.display = canNotifyCircle(CHAT.circleId) ? "flex" : "none";
   loadChat();
   clearInterval(CHAT.timer);
-  CHAT.timer = setInterval(loadChat, 8000);
+  CHAT.timer = setInterval(loadChat, 3500);
 }
 function closeChat() {
   const m = el("chatModal");
@@ -8529,27 +8553,83 @@ async function loadChat() {
   CHAT.busy = true;
   try {
     const r = await api("getChat", { circleId: CHAT.circleId });
-    paintChat((r && r.messages) || []);
+    paintChat((r && r.messages) || [], r || {});
+    markChatReadSoon();
   } catch (e) {
     const b = el("chatBody");
     if (b && !b.getAttribute("data-ok")) b.innerHTML = '<div class="empty">' + esc(e.message || "تعذر تحميل الرسائل") + '</div>';
   }
   CHAT.busy = false;
 }
-function paintChat(list) {
+/* السيرفر بيحفظ بالتوقيت العالمي، والعرض لازم بتوقيت الموبايل. */
+function localTimeOf(t) {
+  const d = new Date(t);
+  if (isNaN(d.getTime())) return "";
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function localDayOf(t) {
+  const d = new Date(t);
+  if (isNaN(d.getTime())) return "";
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function chatDayLabel(day) {
+  try {
+    const d = new Date(day + "T00:00:00");
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - d) / 86400000);
+    if (diff === 0) return "النهاردة";
+    if (diff === 1) return "امبارح";
+    return day.split("-").reverse().join("/");
+  } catch (e) { return day; }
+}
+function chatLinkify(txt) {
+  return esc(txt).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function markChatReadSoon() {
+  if (!CHAT.circleId) return;
+  const now = Date.now();
+  if (CHAT.lastReadAt && (now - CHAT.lastReadAt) < 12000) return;
+  CHAT.lastReadAt = now;
+  api("markChatRead", { circleId: CHAT.circleId }).catch(function () {});
+}
+function sendTypingSoon() {
+  if (!CHAT.circleId) return;
+  const now = Date.now();
+  if (CHAT.lastTypingAt && (now - CHAT.lastTypingAt) < 4000) return;
+  CHAT.lastTypingAt = now;
+  api("setTyping", { circleId: CHAT.circleId }).catch(function () {});
+}
+function paintChat(list, meta) {
   const b = el("chatBody");
   if (!b) return;
   b.setAttribute("data-ok", "1");
   if (!list.length) { b.innerHTML = '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة.</div>'; return; }
   const me = String((state.user || {}).id || "");
-  b.innerHTML = list.map(function (m) {
-    const mine = String(m.authorId) === me;
+  const out = [];
+  let lastDay = "";
+  list.forEach(function (m) {
     const t = String(m.createdAt || "");
-    const when = t ? t.slice(11, 16) : "";
-    return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
-      '<div class="chat-meta">' + esc(m.authorName || "") + (when ? " · " + esc(when) : "") + '</div>' +
-      '<div class="chat-txt">' + esc(m.body || "") + '</div></div>';
-  }).join("");
+    const day = t ? localDayOf(t) : "";
+    if (day && day !== lastDay) {
+      lastDay = day;
+      out.push('<div class="chat-day"><span>' + esc(chatDayLabel(day)) + '</span></div>');
+    }
+    if (String(m.kind || "") === "system") {
+      out.push('<div class="chat-sys">' + chatLinkify(m.body || "") + '</div>');
+      return;
+    }
+    const mine = String(m.authorId) === me;
+    const when = t ? localTimeOf(t) : "";
+    const readByOther = Boolean(mine && meta && meta.othersReadAt && t && t <= meta.othersReadAt);
+    const tick = mine ? (readByOther ? " ✓✓" : " ✓") : "";
+    out.push('<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+      (mine ? "" : '<div class="chat-meta">' + esc(m.authorName || "") + '</div>') +
+      '<div class="chat-txt">' + esc(m.body || "") + '</div>' +
+      (when ? '<div class="chat-time">' + esc(when + tick) + '</div>' : '') + '</div>');
+  });
+  const typers = ((meta && meta.typing) || []).filter(Boolean);
+  if (typers.length) out.push('<div class="chat-typing">' + esc(typers.join("، ") + " بيكتب…") + '</div>');
+  b.innerHTML = out.join("");
   b.scrollTop = b.scrollHeight;
 }
 async function sendChatMsg() {
@@ -8571,86 +8651,63 @@ async function sendChatMsg() {
   catch (e) { toast(e.message || "تعذر الإرسال", "err"); }
 }
 
-/* غرفة تسميع جديدة كل مرة: جيتسي بيدي 95 دقيقة للمكالمة والاسم القديم ما ينفعش يتعاد،
-   فالمنصة تولّد اسم جديد، وتفتحه في تاب لوحده، وتبعت اللينك في محادثة الحلقة. */
-/* مضيف الغرفة. meet.jit.si بيرجّع 502 على إنشاء الغرف دلوقتي،
-   فبنستخدم نسخة عامة تانية من جيتسي. لو حصلت مشكلة تانية بنغيّر السطر ده بس. */
-const CALL_HOST = "https://meet.ffmuc.net";
-const CALL_MINUTES = 95;
-const CALL_KEY = "itqan_calls";
+/* غرفة التسميع: حالتها على السيرفر، مش على جهاز المعلم.
+   القفل بيوصل للطالب كرسالة نظام في المحادثة، والدخول بيتقفل فعلاً. */
+let CALLS = {};
 
-function callsAll() { try { return JSON.parse(localStorage.getItem(CALL_KEY) || "{}") || {}; } catch (e) { return {}; } }
-function callsSave(o) { try { localStorage.setItem(CALL_KEY, JSON.stringify(o || {})); } catch (e) {} }
-/* الغرفة بتفضل شغالة ساعة ونص من أول ما تفتح. الضغط تاني بيدخلك نفس الغرفة
-   مش بيفتح واحدة جديدة، لحد ما الوقت يخلص أو تنهيها بنفسك. */
+async function loadCalls() {
+  try {
+    const r = await api("getCalls", {}, { fresh: true });
+    CALLS = (r && r.calls) || {};
+  } catch (e) { CALLS = {}; }
+  return CALLS;
+}
 function activeCall(circleId) {
-  const rec = callsAll()[String(circleId)];
-  if (!rec || !rec.url) return null;
-  const age = Date.now() - Number(rec.startedAt || 0);
-  if (age > CALL_MINUTES * 60000) return null;
-  return { url: rec.url, startedAt: Number(rec.startedAt || 0), minutes: Math.floor(age / 60000) };
+  return CALLS[String(circleId)] || null;
 }
 function callLabel(circleId) {
   const a = activeCall(circleId);
-  return a ? "ادخل غرفة التسميع · " + a.minutes + " د" : "ابدأ تسميع";
+  if (!a) return "ابدأ تسميع";
+  const t = Date.parse(a.openedAt || "");
+  const mins = t ? Math.max(0, Math.floor((Date.now() - t) / 60000)) : 0;
+  return "ادخل غرفة التسميع · " + mins + " د";
 }
-function endCall(circleId) {
-  const all = callsAll();
-  delete all[String(circleId)];
-  callsSave(all);
-  try { staffHome(el("view-staff")); } catch (e) {}
-  toast("اتقفلت الغرفة. الضغط على ابدأ تسميع هيفتح واحدة جديدة.");
-}
-function startCall(circleId, name) {
+async function endCall(circleId) {
   const cid = String(circleId || "");
   if (!cid) return;
-  const live = activeCall(cid);
-  if (live) {
-    try { window.open(live.url, "_blank", "noopener"); } catch (e) {}
-    try { if (navigator.clipboard) navigator.clipboard.writeText(live.url); } catch (e) {}
-    toast("الغرفة مفتوحة من " + live.minutes + " دقيقة، دخلتك عليها ونفس اللينك اتحفظ.");
-    return;
-  }
-  const id = cid.replace(/[^a-zA-Z0-9]/g, "").slice(-6) || "room";
-  const rnd = Math.random().toString(36).slice(2, 7);
-  const url = CALL_HOST + "/etqan-" + id + "-" + rnd;
-  const all = callsAll();
-  all[cid] = { url: url, startedAt: Date.now() };
-  callsSave(all);
-  try { window.open(url, "_blank", "noopener"); } catch (e) {}
-  try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
-  toast("اتفتحت غرفة التسميع، واللينك اتحفظ. هتفضل شغالة ساعة ونص.");
-  api("sendChat", { circleId: cid, body: "بدأ التسميع — غرفة الحلقة: " + url })
-    .then(function () { if (CHAT.circleId) loadChat(); })
-    .catch(function () {});
+  try {
+    await api("closeCall", { circleId: cid });
+    toast("اتقفلت الغرفة، والطلاب مش هيقدروا يدخلوا تاني.");
+  } catch (e) { toast(e.message || "تعذر قفل الغرفة", "err"); }
+  delete CALLS[cid];
+  await loadCalls();
   try { staffHome(el("view-staff")); } catch (e) {}
+  try { if (CHAT.circleId) loadChat(); } catch (e) {}
 }
-
-/* الطالب بيدخل الغرفة من زرار على طول، من غير ما يفتح المحادثة ويدوّر على اللينك.
-   بنقرا آخر لينك اتبعت في محادثة الحلقة، ولو عدّى عليه أكتر من 95 دقيقة يبقى الغرفة قفلت. */
+async function startCall(circleId, name) {
+  const cid = String(circleId || "");
+  if (!cid) return;
+  try {
+    const r = await api("openCall", { circleId: cid });
+    const url = r && r.call && r.call.url;
+    if (!url) { toast("تعذر فتح الغرفة", "err"); return; }
+    try { window.open(url, "_blank", "noopener"); } catch (e) {}
+    try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
+    toast(r.reused ? "الغرفة مفتوحة، دخلتك عليها." : "اتفتحت الغرفة، واللينك اتنزل في المحادثة.");
+  } catch (e) { toast(e.message || "تعذر فتح الغرفة", "err"); }
+  await loadCalls();
+  try { staffHome(el("view-staff")); } catch (e) {}
+  try { if (CHAT.circleId) loadChat(); } catch (e) {}
+}
+/* الطالب بيدخل من زرار على طول. بنسأل السيرفر الأول، فلو المعلم قفل، الدخول بيتقفل. */
 async function joinCircleCall(circleId) {
   const cid = String(circleId || "");
   if (!cid) return;
   toast("بجيب لينك الغرفة…");
-  try {
-    const r = await api("getChat", { circleId: cid });
-    const list = (r && r.messages) || [];
-    const now = Date.now();
-    let url = "";
-    for (let i = list.length - 1; i >= 0; i--) {
-      const b = String(list[i].body || "");
-      const m = b.match(/https?:\/\/[^\s]+/);
-      if (!m) continue;
-      const t = Date.parse(String(list[i].createdAt || ""));
-      if (t && (now - t) > CALL_MINUTES * 60000) break;
-      url = m[0];
-      break;
-    }
-    if (!url) { toast("مفيش غرفة تسميع شغالة دلوقتي. استنى المعلم يفتحها."); return; }
-    window.open(url, "_blank", "noopener");
-  } catch (e) {
-    toast(e.message || "تعذر جلب لينك الغرفة", "err");
-  }
+  await loadCalls();
+  const a = activeCall(cid);
+  if (!a) { toast("الغرفة مقفولة دلوقتي. استنى المعلم يفتحها."); return; }
+  try { window.open(a.url, "_blank", "noopener"); } catch (e) {}
 }
 
 /* نطاق العمل: لو المدير حدّد للمختبر أو المتابع مسارًا واحدًا، ما يشوفش طلاب المسار التاني.
@@ -8804,12 +8861,27 @@ function staffSwitcherHTML(modes, current) {
   }).join("") + '</div>';
 }
 
+let CALLS_FETCHING = false;
+function refreshCallsQuiet() {
+  if (CALLS_FETCHING) return;
+  CALLS_FETCHING = true;
+  api("getCalls", {}, { fresh: true }).then(function (r) {
+    CALLS_FETCHING = false;
+    const n = (r && r.calls) || {};
+    if (JSON.stringify(n) !== JSON.stringify(CALLS)) {
+      CALLS = n;
+      try { if (currentView() === "staff") staffHome(el("view-staff")); } catch (e) {}
+    }
+  }).catch(function () { CALLS_FETCHING = false; });
+}
+
 function staffHome(box) {
   if (!STAFF.loaded && !STAFF.loading) {
     box.innerHTML = '<div class="ad-head"><h2>لوحتي</h2></div><div class="empty">جاري تحميل بياناتك…</div>';
     loadStaff(true).then(function () { staffHome(box); });
     return;
   }
+  refreshCallsQuiet();
   const modes = staffModesForMe();
   const mode = (STAFF_VIEW.mode && modes.indexOf(STAFF_VIEW.mode) !== -1) ? STAFF_VIEW.mode : (modes[0] || "");
   if (mode === "teacher") staffTeacher(box);
