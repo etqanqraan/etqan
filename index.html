@@ -6683,6 +6683,20 @@ function navItems() {
   } else if (hasRole("section_manager")) {
     items.push({ v: "students", label: "طلاب قسمي", ico: NAV_ICONS.students });
     items.push({ v: "circles", label: "حلقات قسمي", ico: NAV_ICONS.circles });
+  } else {
+    /* أي دور عنده صلاحية على الطلاب أو الحلقات أو الطلبات لازم يشوف شاشته،
+       مش بس الأدوار المعروفة بالاسم. ده اللي كان مخلي «مسؤول البيانات»
+       يشوف الأذكار والمصحف وبس. */
+    const has = function (v) { return items.some(function (i) { return i.v === v; }); };
+    if (!has("students") && (canDo("getUsers") || canDo("createUser") || canDo("updateUser"))) {
+      items.push({ v: "students", label: "الطلاب", ico: NAV_ICONS.students });
+    }
+    if (!has("circles") && (canDo("syncCircles") || canDo("createCircle") || canDo("updateCircle") || canDo("setCircleStudents"))) {
+      items.push({ v: "circles", label: "الحلقات", ico: NAV_ICONS.circles });
+    }
+    if (!has("apps") && (canDo("list") || canDo("updateStatus") || canDo("approveApplication"))) {
+      items.push({ v: "apps", label: "الطلبات", ico: NAV_ICONS.apps });
+    }
   }
   if (hasRole("teacher") || hasRole("tester") || hasRole("followup") || hasRole("data_manager")) {
     /* مدير القسم لو عنده وظيفة كمان (مختبر أو متابع) لازم يوصله شاشتها.
@@ -8565,7 +8579,12 @@ async function loadChat() {
 function localTimeOf(t) {
   const d = new Date(t);
   if (isNaN(d.getTime())) return "";
-  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const ap = h < 12 ? "ص" : "م";
+  h = h % 12;
+  if (h === 0) h = 12;
+  return h + ":" + m + " " + ap;
 }
 function localDayOf(t) {
   const d = new Date(t);
