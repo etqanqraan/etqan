@@ -2140,7 +2140,20 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 .saved-acc-go b { font-size: 14.5px; color: #14503c; }
 .saved-acc-go span { font-size: 12px; color: #6b7a72; }
 .saved-acc-x { width: 44px; border: 1.5px solid #E4D3D3; background: #FCF4F4; color: #a33; border-radius: 14px; font-size: 18px; cursor: pointer; }
+.chat-card { max-height: 86vh; display: flex; flex-direction: column; }
+.chat-body { flex: 1; overflow-y: auto; background: #F7F5EE; border-radius: 14px; padding: 10px; margin: 10px 0; min-height: 220px; }
+.chat-msg { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; margin-bottom: 8px; max-width: 88%; }
+.chat-msg.mine { background: #EAF3EC; border-color: #C9DFCF; margin-inline-start: auto; }
+.chat-meta { font-size: 11px; color: #7b8a80; margin-bottom: 3px; }
+.chat-txt { font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+.chat-input { display: flex; gap: 8px; align-items: center; }
+.chat-input .input { flex: 1; }
+.chat-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #E7E2D3; }
+.chat-line:last-child { border-bottom: 0; }
+.chat-line-t { font-weight: 700; font-size: 13.5px; color: #14503c; }
+.chat-line-b { display: flex; gap: 6px; flex: 0 0 auto; }
 .btn-line { background: #fff !important; color: #14503c !important; border: 1.5px solid #14503c !important; margin-top: 10px; }
+.opt.rev { background: #FCF1F0 !important; border-color: #E4B4AF !important; color: #a3403a !important; text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -3122,6 +3135,8 @@ const CH_ICONS = {
 function renderChannels() {
   const box = document.getElementById("channelsGrid");
   if (!box) return;
+  /* كارت «تطبيق الصلوات — قريبًا» بيفضل ظاهر في الرئيسية العامة زي ما هو،
+     والإخفاء بس جوه المنصة للطلاب. */
   box.innerHTML = CHANNELS.map(function (c) {
     const name = isEN() ? c.en : c.ar;
     const desc = isEN() ? c.descEn : c.descAr;
@@ -3489,6 +3504,23 @@ function cacheClear() {
    فالأوفلاين كان بيفتح فاضي. */
 function cacheEpoch() { try { return localStorage.getItem("itqan_epoch") || "0"; } catch (e) { return "0"; } }
 function cacheBump() { try { localStorage.setItem("itqan_epoch", String(Date.now())); } catch (e) {} }
+/* تصدير أي جدول لملف CSV يفتح في إكسل بالعربي من غير ما يبوظ الحروف */
+function csvDownload(filename, rows) {
+  try {
+    const cell = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    const csv = "\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 1500);
+    toast("تم تصدير الملف");
+  } catch (e) { toast("تعذر التصدير", "err"); }
+}
+
 function cacheSave(key, data) {
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), e: cacheEpoch(), data: data })); } catch (e) {}
 }
@@ -4055,6 +4087,9 @@ window.addEventListener("offline", offlineHint);
 
 /* ------------------------------ التنقل ------------------------------ */
 
+/* تسجيل الصلوات موقوف مؤقتًا: لا شاشة، لا نقاط، ولا لوحة شرف، لحد ما يفعّله المدير. */
+const PRAYERS_ON = false;
+
 const VIEWS = ["start", "alerts", "home", "prayers", "adhkar", "community", "account", "admin", "apps", "students", "users", "circles", "staff", "manage", "guardian", "decisions", "report", "mushaf"];
 
 /* الصلاحية الفعلية = صلاحيات الأدوار + الممنوح شخصيًا − المسحوب. السيرفر هو اللي بيحكم،
@@ -4124,6 +4159,10 @@ window.addEventListener("resize", function () {
 
 function go(view) {
   try { if (AUDIO && AUDIO.el) AUDIO.el.pause(); AUDIO.playing = null; } catch (e) {}
+  if (view === "prayers" && !PRAYERS_ON) {
+    toast("تسجيل الصلوات متوقف حاليًا");
+    view = homeView();
+  }
   closeNotif();
   state.view = view;
   if (view === "alerts") ALX.marked = false;
@@ -4810,7 +4849,7 @@ function renderHome() {
 
   let html = "";
 
-  html += '<div class="card">' +
+  if (PRAYERS_ON) html += '<div class="card">' +
     '<div class="ring-card">' +
     '<div class="ring">' +
       '<svg width="92" height="92" viewBox="0 0 92 92">' +
@@ -5694,6 +5733,9 @@ function myCircleCardHTML() {
         '<div style="font-weight:800;color:var(--green);font-size:15px;">' + esc(c.name || "حلقة") + '</div>' +
         (teachers ? '<div class="muted tiny" style="margin-top:4px;">المعلم: ' + esc(teachers) + '</div>' : "") +
         (days ? '<div class="muted tiny">' + esc(days) + (c.meetingTime ? " · " + esc(c.meetingTime) : "") + '</div>' : "") +
+        '<div class="chip-row" style="margin-top:10px;">' +
+          '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="openChat(this.dataset.cid, this.dataset.cname)">محادثة الحلقة</button>' +
+        '</div>' +
         '</div>';
     }).join("");
   } else {
@@ -6616,7 +6658,7 @@ function navItems() {
   if (hasRole("student")) {
     items.push({ v: "home", label: "الرئيسية", ico: '<path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M10 20v-5h4v5"/>' });
     items.push({ v: "mushaf", label: "المصحف", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
-    items.push({ v: "prayers", label: "الصلوات", ico: '<path d="M3.5 20.5v-8.4L12 5.2l8.5 6.9v8.4"/><path d="M9.6 20.5v-3.6a2.4 2.4 0 0 1 4.8 0v3.6"/>' });
+    if (PRAYERS_ON) items.push({ v: "prayers", label: "الصلوات", ico: '<path d="M3.5 20.5v-8.4L12 5.2l8.5 6.9v8.4"/><path d="M9.6 20.5v-3.6a2.4 2.4 0 0 1 4.8 0v3.6"/>' });
     items.push({ v: "adhkar", label: "الأذكار", ico: '<path d="M4.5 5.6A2.4 2.4 0 0 1 6.9 3.2H20v14.6H6.9A2.4 2.4 0 0 0 4.5 20.2z"/><path d="M4.5 20.2A2.4 2.4 0 0 1 6.9 17.8H20"/>' });
     items.push({ v: "community", label: "المجتمع", ico: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.4 20c0-3 2.5-5 5.6-5s5.6 2 5.6 5"/><path d="M16.2 5.6a3 3 0 0 1 0 5.5"/><path d="M17.4 15.2c1.9.5 3.2 2 3.2 4.8"/>' });
   }
@@ -7127,13 +7169,24 @@ async function adminReject() {
 function adminStudents(box) {
   if (admin.selUser) return adminUserDetail(box);
   const q = admin.q.toLowerCase();
+  const arch = admin.arch || "active";
   const list = admin.users.filter(function (u) {
     if ((u.roles || []).indexOf("student") === -1) return false;
+    const st = String(u.status || "active");
+    const isArch = (st !== "active" && st !== "pending" && st !== "new");
+    if (arch === "active" && isArch) return false;
+    if (arch === "archive" && !isArch) return false;
     if (!q) return true;
     return (String(u.name || "") + " " + String(u.email || "") + " " + String(u.studentCode || "")).toLowerCase().indexOf(q) !== -1;
   });
-  let h = admHero("الطلاب", "ابحث في الطلاب وافتح ملف أي طالب.");
-  h += '<input class="input" style="margin-bottom:14px;" placeholder="ابحث بالاسم أو البريد أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
+  let h = admHero("الطلاب", "ابحث في الطلاب وافتح ملف أي طالب.",
+    '<button class="btn-mini" type="button" onclick="exportStudents()">تصدير CSV</button>');
+  h += '<input class="input" style="margin-bottom:10px;" placeholder="ابحث بالاسم أو البريد أو الرقم" value="' + esc(admin.q) + '" oninput="adminSearch(this.value)" />';
+  h += '<div class="chip-row" style="margin:0 0 12px;">' +
+    '<button class="chip' + (arch === "active" ? " on" : "") + '" type="button" onclick="adminArch(\'active\')">الطلاب الحاليون</button>' +
+    '<button class="chip' + (arch === "archive" ? " on" : "") + '" type="button" onclick="adminArch(\'archive\')">الأرشيف</button>' +
+    '<button class="chip' + (arch === "all" ? " on" : "") + '" type="button" onclick="adminArch(\'all\')">الكل</button>' +
+    '</div>';
   h += adminPendingBlock();
   if (!list.length) {
     h += '<div class="empty">' + (admin.users.length ? "لا يوجد طالب بهذا البحث." : "لا يوجد طلاب في تبويب Users بعد.") + "</div>";
@@ -7148,6 +7201,77 @@ function adminStudents(box) {
     }).join("") + "</div>";
   }
   box.innerHTML = h;
+}
+
+function exportStudents() {
+  const list = admin.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; });
+  if (!list.length) { toast("لا يوجد طلاب لتصديرهم", "err"); return; }
+  const rows = [["الاسم", "الرقم المؤسسي", "البريد", "الهاتف", "المدينة", "ولي الأمر", "هاتف ولي الأمر", "الحلقات", "الحالة", "مجمد"]];
+  list.forEach(function (u) {
+    const circs = (u.enrolledCircleIds || []).map(function (id) {
+      const c = (admin.circles || []).filter(function (x) { return String(x.id) === String(id); })[0];
+      return c ? c.name : id;
+    }).join(" / ");
+    rows.push([u.name || "", u.studentCode || "", u.email || "", u.phone || "", u.city || "",
+      u.guardianName || "", u.guardianPhone || "", circs,
+      (USER_STATE_AR[u.status] || u.status || ""), u.frozenAt ? "نعم" : "لا"]);
+  });
+  csvDownload("students-" + todayISO() + ".csv", rows);
+}
+
+function adminArch(v) { admin.arch = v; adminRender(state.view); }
+function adminLoadRoles() {
+  if (admin.rolesCfg || admin.rolesLoading) return;
+  admin.rolesLoading = true;
+  api("getRoles").then(function (r) {
+    admin.rolesCfg = r || {};
+    admin.rolesLoading = false;
+    if (admin.selUser) adminRender(state.view);
+  }).catch(function () { admin.rolesLoading = false; });
+}
+
+/* الصلاحيات الشخصية: كل صلاحية ليه ٣ حالات — من الدور، ممنوحة له شخصيًا، أو مسحوبة منه شخصيًا.
+   الضغط على الشيب بيبدّل بين الحالتين اللي تخصه، والحفظ بيبعت الاتنين للسيرفر. */
+function adminPermCard(u) {
+  const cfg = admin.rolesCfg;
+  if (!cfg) { adminLoadRoles(); return '<div class="card" style="margin-top:14px;"><div class="q-title">الصلاحيات الشخصية</div><div class="muted tiny" style="margin-top:6px;">جاري تحميل صلاحيات الأدوار…</div></div>'; }
+  const roles = cfg.roles || {};
+  const inherited = {};
+  (u.roles || []).forEach(function (rk) {
+    const r = roles[rk];
+    if (!r) return;
+    const acts = r.actions || [];
+    if (acts.indexOf("*") !== -1) { Object.keys(ACT_LABELS).forEach(function (a) { inherited[a] = 1; }); return; }
+    acts.forEach(function (a) { inherited[a] = 1; });
+  });
+  const gArr = String(u.permission_grants || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  const rArr = String(u.permission_revokes || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  const keys = Object.keys(ACT_LABELS);
+  const have = keys.filter(function (k) { return inherited[k] || gArr.indexOf(k) !== -1; });
+  const more = keys.filter(function (k) { return !inherited[k] && gArr.indexOf(k) === -1; });
+
+  function chip(k) {
+    const inh = !!inherited[k];
+    const st = rArr.indexOf(k) !== -1 ? "revoke" : (gArr.indexOf(k) !== -1 ? "grant" : (inh ? "role" : "none"));
+    const cls = st === "revoke" ? "opt rev" : ((st === "grant" || inh) ? "opt on" : "opt");
+    return '<button type="button" class="' + cls + '" data-perm="' + k + '" data-inh="' + (inh ? "1" : "0") + '" data-st="' + st + '" onclick="permCycle(this)">' + esc(ACT_LABELS[k]) + '</button>';
+  }
+  let h = '<div class="card" style="margin-top:14px;"><div class="q-title">الصلاحيات الشخصية</div>' +
+    '<div class="hint" style="margin:6px 0 10px;">اللي معلّم بالأخضر بيقدر عليه. اضغط على أي صلاحية عشان تسحبها منه أو ترجّعها، والسحب والمنح هنا للشخص ده بس، مش للدور كله.</div>';
+  h += '<div class="opt-grid">' + have.map(chip).join("") + '</div>';
+  if (more.length) {
+    h += '<details style="margin-top:12px;"><summary class="muted tiny" style="cursor:pointer;">صلاحيات مش عنده — أضفها له</summary>' +
+      '<div class="opt-grid" style="margin-top:10px;">' + more.map(chip).join("") + '</div></details>';
+  }
+  return h + '</div>';
+}
+function permCycle(btn) {
+  const inh = btn.getAttribute("data-inh") === "1";
+  const st = btn.getAttribute("data-st");
+  const next = inh ? (st === "revoke" ? "role" : "revoke") : (st === "grant" ? "none" : "grant");
+  btn.setAttribute("data-st", next);
+  btn.classList.toggle("on", (inh && next === "role") || next === "grant");
+  btn.classList.toggle("rev", next === "revoke");
 }
 
 function adminSearch(v) { admin.q = v; adminRender(state.view); }
@@ -7180,6 +7304,16 @@ function adminUserDetail(box) {
       return '<button type="button" class="opt' + (on ? " on" : "") + '" data-role="' + r.k + '" onclick="this.classList.toggle(\'on\')">' + r.ar + "</button>";
     }).join("") + "</div>" +
     '<div class="hint">يمكن أن يكون لنفس الشخص أكثر من دور.</div></div>';
+  h += adminPermCard(u);
+  const _gr = String(u.permission_grants || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  const _sc = _gr.filter(function (x) { return x.indexOf("scope_") === 0; });
+  h += '<div class="card" style="margin-top:14px;"><div class="q-title">نطاق العمل</div>' +
+    '<div class="opt-grid" style="margin-top:10px;">' +
+    [["memorization", "حفظ"], ["recitation", "تلاوة"]].map(function (k) {
+      const on = _sc.indexOf("scope_" + k[0]) !== -1;
+      return '<button type="button" class="opt' + (on ? " on" : "") + '" data-scope="' + k[0] + '" onclick="this.classList.toggle(\'on\')">' + k[1] + '</button>';
+    }).join("") + '</div>' +
+    '<div class="hint">لو مفيش حاجة مختارة، بيشوف كل المسارات. ولو مختار واحد، مايشوفش طلاب المسار التاني.</div></div>';
   h += '<div class="card" style="margin-top:14px;"><div class="q-title">الحلقات</div>';
   if (!admin.circles.length) {
     h += '<div class="hint">لا توجد حلقات في تبويب Circles.</div>';
@@ -7200,6 +7334,25 @@ function adminUserDetail(box) {
   box.innerHTML = h;
 }
 
+/* بيقرا الاختيارات من الكروت: الممنوح شخصيًا، والمسحوب شخصيًا، ونطاق العمل */
+function _permRead(kind) {
+  const u = (admin.users || []).filter(function (x) { return x.id === admin.selUser; })[0] || {};
+  const chips = Array.prototype.slice.call(document.querySelectorAll("[data-perm]"));
+  if (!chips.length) {
+    return kind === "grant" ? String(u.permission_grants || "") : String(u.permission_revokes || "");
+  }
+  const out = chips.filter(function (c) { return c.getAttribute("data-st") === kind; })
+    .map(function (c) { return c.getAttribute("data-perm"); });
+  if (kind === "grant") return out.concat(_scopeGrants());
+  return out;
+}
+
+/* نطاق العمل: أكواد بسيطة بتتخزن مع الصلاحيات الشخصية */
+function _scopeGrants() {
+  return Array.prototype.slice.call(document.querySelectorAll("[data-scope].on"))
+    .map(function (b) { return "scope_" + b.getAttribute("data-scope"); });
+}
+
 async function adminSaveUser() {
   const ids = Array.prototype.slice.call(document.querySelectorAll("[data-cid].on")).map(function (b) { return b.getAttribute("data-cid"); });
   const roles = Array.prototype.slice.call(document.querySelectorAll("[data-role].on")).map(function (b) { return b.getAttribute("data-role"); });
@@ -7214,7 +7367,9 @@ async function adminSaveUser() {
       guardian_name: el("uGuardian") ? el("uGuardian").value.trim() : undefined,
       guardian_phone: el("uGuardianPhone") ? el("uGuardianPhone").value.trim() : undefined,
       enrolledCircleIds: ids,
-      roles: roles
+      roles: roles,
+      permissionGrants: _permRead("grant"),
+      permissionRevokes: _permRead("revoke")
     });
     admin.loaded = false;
     await loadAdminData(true);
@@ -8241,8 +8396,116 @@ async function loadStaff(force) {
   }
 }
 
+/* ══════════════ محادثة الحلقة + غرفة التسميع ══════════════ */
+const CHAT = { circleId: "", timer: null, busy: false };
+
+function openChat(circleId, name) {
+  CHAT.circleId = String(circleId || "");
+  if (!CHAT.circleId) return;
+  let m = el("chatModal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "chatModal";
+    m.className = "modal hidden";
+    m.innerHTML = '<div class="modal-bg" onclick="closeChat()"></div>' +
+      '<div class="modal-card chat-card" role="dialog" aria-modal="true" aria-labelledby="chatTitle">' +
+        '<button class="modal-close" type="button" onclick="closeChat()" aria-label="إغلاق">×</button>' +
+        '<h2 id="chatTitle">المحادثة</h2>' +
+        '<div id="chatBody" class="chat-body"><div class="empty">جاري تحميل الرسائل…</div></div>' +
+        '<div class="chat-input"><input id="chatText" class="input" placeholder="اكتب رسالة…" />' +
+        '<button class="btn" type="button" onclick="sendChatMsg()">إرسال</button></div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); sendChatMsg(); } });
+  }
+  m.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  el("chatTitle").textContent = "محادثة " + (name || "الحلقة");
+  loadChat();
+  clearInterval(CHAT.timer);
+  CHAT.timer = setInterval(loadChat, 8000);
+}
+function closeChat() {
+  const m = el("chatModal");
+  if (m) m.classList.add("hidden");
+  clearInterval(CHAT.timer);
+  CHAT.timer = null;
+  document.body.style.overflow = "";
+  CHAT.circleId = "";
+}
+async function loadChat() {
+  if (!CHAT.circleId || CHAT.busy) return;
+  CHAT.busy = true;
+  try {
+    const r = await api("getChat", { circleId: CHAT.circleId });
+    paintChat((r && r.messages) || []);
+  } catch (e) {
+    const b = el("chatBody");
+    if (b && !b.getAttribute("data-ok")) b.innerHTML = '<div class="empty">' + esc(e.message || "تعذر تحميل الرسائل") + '</div>';
+  }
+  CHAT.busy = false;
+}
+function paintChat(list) {
+  const b = el("chatBody");
+  if (!b) return;
+  b.setAttribute("data-ok", "1");
+  if (!list.length) { b.innerHTML = '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة.</div>'; return; }
+  const me = String((state.user || {}).id || "");
+  b.innerHTML = list.map(function (m) {
+    const mine = String(m.authorId) === me;
+    const t = String(m.createdAt || "");
+    const when = t ? t.slice(11, 16) : "";
+    return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+      '<div class="chat-meta">' + esc(m.authorName || "") + (when ? " · " + esc(when) : "") + '</div>' +
+      '<div class="chat-txt">' + esc(m.body || "") + '</div></div>';
+  }).join("");
+  b.scrollTop = b.scrollHeight;
+}
+async function sendChatMsg() {
+  const t = el("chatText");
+  const body = t ? String(t.value || "").trim() : "";
+  if (!body || !CHAT.circleId) return;
+  t.value = "";
+  try { await api("sendChat", { circleId: CHAT.circleId, body: body }); await loadChat(); }
+  catch (e) { toast(e.message || "تعذر الإرسال", "err"); }
+}
+
+/* غرفة تسميع جديدة كل مرة: جيتسي بيدي 95 دقيقة للمكالمة والاسم القديم ما ينفعش يتعاد،
+   فالمنصة تولّد اسم جديد، وتفتحه في تاب لوحده، وتبعت اللينك في محادثة الحلقة. */
+function startCall(circleId, name) {
+  const id = String(circleId || "").replace(/[^a-zA-Z0-9]/g, "").slice(-6) || "room";
+  const rnd = Math.random().toString(36).slice(2, 7);
+  const room = "etqan-" + id + "-" + rnd;
+  const url = "https://meet.jit.si/" + room;
+  try { window.open(url, "_blank", "noopener"); } catch (e) {}
+  try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
+  toast("اتفتحت غرفة التسميع، واللينك اتحفظ. ابعت اللينك للطلاب.");
+  if (circleId) {
+    api("sendChat", { circleId: String(circleId), body: "غرفة التسميع النهارده: " + url })
+      .then(function () { if (CHAT.circleId) loadChat(); })
+      .catch(function () {});
+  }
+}
+
+/* نطاق العمل: لو المدير حدّد للمختبر أو المتابع مسارًا واحدًا، ما يشوفش طلاب المسار التاني.
+   النطاق بيتخزن في نفس صلاحيات الشخص (permissionGrants) باسم scope_<track>. */
+function myTrackScope() {
+  const g = (state.user && (state.user.permissionGrants || state.user.permission_grants)) || [];
+  const arr = Array.isArray(g) ? g : String(g).split(",");
+  const out = [];
+  if (arr.map(String).indexOf("scope_memorization") !== -1) out.push("memorization");
+  if (arr.map(String).indexOf("scope_recitation") !== -1) out.push("recitation");
+  return out;
+}
+function inMyTrackScope(u) {
+  const sc = myTrackScope();
+  if (!sc.length) return true;
+  const tr = String((u && u.tracks) || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!tr.length) return true;
+  return tr.some(function (t) { return sc.indexOf(t) !== -1; });
+}
 function staffStudents() {
-  return STAFF.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1; });
+  return STAFF.users.filter(function (u) { return (u.roles || []).indexOf("student") !== -1 && inMyTrackScope(u); });
 }
 function staffStudentById(id) {
   return staffStudents().filter(function (u) { return String(u.id) === String(id); })[0] || null;
@@ -8304,6 +8567,49 @@ function staffSwitch(mode) {
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
+function staffUserName(id) {
+  const u = (STAFF.users || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  return u ? (u.name || "") : "";
+}
+function staffCircleName(id) {
+  const c = (STAFF.circles || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  return c ? (c.name || "") : "";
+}
+function exportStaff(what) {
+  const mine = STAFF.circles.map(function (c) { return String(c.id); });
+  const inMine = function (x) { return mine.indexOf(String(x.circleId || x.circle_id || "")) !== -1; };
+  if (what === "attendance") {
+    const rows = [["الطالب", "الحلقة", "التاريخ", "الحالة"]];
+    (STAFF.attendance || []).filter(inMine).forEach(function (a) {
+      rows.push([staffUserName(a.studentId || a.student_id), staffCircleName(a.circleId || a.circle_id),
+        String(a.date || "").slice(0, 10), a.status === "present" ? "حاضر" : (a.status === "absent_excused" ? "غائب بعذر" : "غائب")]);
+    });
+    if (rows.length === 1) { toast("لا يوجد حضور لتصديره", "err"); return; }
+    csvDownload("attendance-" + todayISO() + ".csv", rows);
+    return;
+  }
+  if (what === "recitations") {
+    const rows = [["الطالب", "الحلقة", "التاريخ", "الصفحات", "درجة الحفظ", "درجة التجويد", "درجة المراجعة"]];
+    (STAFF.recitations || []).filter(inMine).forEach(function (r) {
+      rows.push([staffUserName(r.studentId || r.student_id), staffCircleName(r.circleId || r.circle_id),
+        String(r.date || "").slice(0, 10), r.pagesCount == null ? "" : r.pagesCount,
+        r.memorizationScore == null ? "" : r.memorizationScore,
+        r.tajweedScore == null ? "" : r.tajweedScore,
+        r.revisionScore == null ? "" : r.revisionScore]);
+    });
+    if (rows.length === 1) { toast("لا يوجد تسميع لتصديره", "err"); return; }
+    csvDownload("recitations-" + todayISO() + ".csv", rows);
+    return;
+  }
+  const rows = [["الطالب", "الحلقة", "التاريخ", "النوع", "الدرجة"]];
+  (STAFF.exams || []).filter(inMine).forEach(function (x) {
+    rows.push([staffUserName(x.studentId || x.student_id), staffCircleName(x.circleId || x.circle_id),
+      String(x.date || "").slice(0, 10), x.type || x.examType || "", x.score == null ? "" : x.score]);
+  });
+  if (rows.length === 1) { toast("لا يوجد اختبارات لتصديرها", "err"); return; }
+  csvDownload("exams-" + todayISO() + ".csv", rows);
+}
+
 function staffSwitcherHTML(modes, current) {
   return '<div class="chip-row" style="margin:2px 0 12px;">' + modes.map(function (k) {
     const m = STAFF_MODES.filter(function (x) { return x.k === k; })[0];
@@ -8335,6 +8641,21 @@ function staffHome(box) {
 function staffTeacher(box) {
   const u = state.user || {};
   let h = '<div class="adm-hero"><div class="ah-kicker">لوحتي</div><h2>لوحة المعلم</h2><div class="ah-actions"><button class="btn-mini" type="button" onclick="staffRefresh()">تحديث البيانات</button></div></div>';
+  h += '<div class="chip-row" style="margin:0 0 12px;">' +
+    '<button class="chip" type="button" onclick="exportStaff(\'attendance\')">تصدير الحضور</button>' +
+    '<button class="chip" type="button" onclick="exportStaff(\'recitations\')">تصدير التسميع</button>' +
+    '<button class="chip" type="button" onclick="exportStaff(\'exams\')">تصدير الدرجات</button>' +
+    '</div>';
+  if ((STAFF.circles || []).length) {
+    h += '<div class="card" style="margin-bottom:12px;"><div class="q-title">محادثة الحلقة وغرفة التسميع</div>' +
+      STAFF.circles.map(function (c) {
+        return '<div class="chat-line"><div class="chat-line-t">' + esc(c.name || "حلقة") + '</div>' +
+          '<div class="chat-line-b">' +
+            '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="openChat(this.dataset.cid, this.dataset.cname)">المحادثة</button>' +
+            '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="startCall(this.dataset.cid, this.dataset.cname)">ابدأ تسميع</button>' +
+          '</div></div>';
+      }).join("") + '</div>';
+  }
   h += '<div class="card" style="padding:16px;"><div style="font-weight:800;font-size:17px;color:var(--green);">' + esc(u.name || "—") + '</div>' +
     '<div class="muted tiny" style="margin-top:2px;">' + arCount(STAFF.circles.length, { one: "حلقة واحدة", two: "حلقتان", few: "حلقات", many: "حلقة" }) +
     ' · ' + arCount(staffStudents().length, { one: "طالب واحد", two: "طالبان", few: "طلاب", many: "طالبًا" }) + '</div></div>';
