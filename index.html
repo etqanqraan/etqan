@@ -15,15 +15,15 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-  /* إشعارات الموبايل: OneSignal. الملف بتاعها في /etqan/push/ عشان مايتعارضش
-     مع ملف التشغيل من غير نت بتاعنا. */
+  /* إشعارات الموبايل: OneSignal بيستخدم نفس ملف التشغيل بتاعنا (sw.js).
+     ملف واحد للاتنين عشان أندرويد يوصّل الإشعار للتطبيق وهو مقفول. */
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function (OneSignal) {
     try {
       await OneSignal.init({
         appId: "73648ea3-35d4-469e-963e-c9130c7a1e7b",
-        serviceWorkerPath: "etqan/push/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/etqan/push/" },
+        serviceWorkerPath: "etqan/sw.js",
+        serviceWorkerParam: { scope: "/etqan/" },
         notifyButton: { enable: false },
         allowLocalhostAsSecureOrigin: false
       });
@@ -8474,6 +8474,17 @@ function pushStatusText() {
   } catch (e) { return ""; }
 }
 
+/** هل ده معلم الحلقة أو مدير؟ الإشعار لكل الحلقة ليهم بس. */
+function canNotifyCircle(circleId) {
+  const u = state.user || {};
+  let roles = u.roles;
+  if (Array.isArray(roles)) roles = roles.join(",");
+  roles = String(roles || "").split(",").map(function (x) { return x.trim(); });
+  if (roles.indexOf("admin") !== -1) return true;
+  const tc = listOf(u.teacherCircleIds || u.teacher_circle_ids || []);
+  return tc.map(String).indexOf(String(circleId)) !== -1;
+}
+
 function openChat(circleId, name) {
   CHAT.circleId = String(circleId || "");
   if (!CHAT.circleId) return;
@@ -8487,6 +8498,9 @@ function openChat(circleId, name) {
         '<button class="modal-close" type="button" onclick="closeChat()" aria-label="إغلاق">×</button>' +
         '<h2 id="chatTitle">المحادثة</h2>' +
         '<div id="chatBody" class="chat-body"><div class="empty">جاري تحميل الرسائل…</div></div>' +
+        '<label id="chatNotifyRow" style="display:none;align-items:center;gap:8px;padding:6px 2px 10px;font-size:13px;color:#4a5b52;cursor:pointer;">' +
+          '<input type="checkbox" id="chatNotify" checked style="width:18px;height:18px;accent-color:#14503c;" />' +
+          '<span>إشعار على الموبايل لكل طالب في الحلقة</span></label>' +
         '<div class="chat-input"><input id="chatText" class="input" placeholder="اكتب رسالة…" />' +
         '<button class="btn" type="button" onclick="sendChatMsg()">إرسال</button></div>' +
       '</div>';
@@ -8496,6 +8510,8 @@ function openChat(circleId, name) {
   m.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   el("chatTitle").textContent = "محادثة " + (name || "الحلقة");
+  const nrow = el("chatNotifyRow");
+  if (nrow) nrow.style.display = canNotifyCircle(CHAT.circleId) ? "flex" : "none";
   loadChat();
   clearInterval(CHAT.timer);
   CHAT.timer = setInterval(loadChat, 8000);
@@ -8540,8 +8556,18 @@ async function sendChatMsg() {
   const t = el("chatText");
   const body = t ? String(t.value || "").trim() : "";
   if (!body || !CHAT.circleId) return;
+  const notify = Boolean(el("chatNotify") && el("chatNotify").checked && canNotifyCircle(CHAT.circleId));
   t.value = "";
-  try { await api("sendChat", { circleId: CHAT.circleId, body: body }); await loadChat(); }
+  try {
+    const r = await api("sendChat", { circleId: CHAT.circleId, body: body, notify: notify });
+    await loadChat();
+    if (!notify) return;
+    const p = (r && r.push) || {};
+    if (p.ok) toast("اتبعتت، والإشعار وصل " + (p.recipients || 0) + " طالب");
+    else if (p.reason === "no_key") toast("الرسالة اتبعتت، بس الإشعارات محتاجة مفتاح ون سيجنال", "err");
+    else if (p.reason === "no_students") toast("الرسالة اتبعتت، بس مفيش طلاب مسجلين في الحلقة", "err");
+    else toast("الرسالة اتبعتت، والإشعار ماحصلش (" + (p.reason || "خطأ") + ")", "err");
+  }
   catch (e) { toast(e.message || "تعذر الإرسال", "err"); }
 }
 
