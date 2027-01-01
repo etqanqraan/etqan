@@ -4036,7 +4036,7 @@ async function boot() {
   checkProfileComplete();
 
   try {
-    const me = await api("me");
+    const me = await api("me", {}, { fresh: true });   /* من الخادم على طول: المحفوظ ممكن يكون قبل أي تعديل */
     if (me && me.user) {
       state.user = normalizeMe(me.user);
       state.actions = Array.isArray(me.actions) ? me.actions : [];
@@ -5713,7 +5713,7 @@ function myRecordsHTML() {
 function loadMyCircles() {
   if (state.myCirclesLoading || state.myCirclesLoaded) return;
   state.myCirclesLoading = true;
-  api("bootstrap").then(function (b) {
+  api("bootstrap", {}, { fresh: true }).then(function (b) {
     state.myCircles = (b && b.circles) || [];
     state.myCirclesLoaded = true;
   }).catch(function () {
@@ -6812,7 +6812,7 @@ function loadAdminData(force) {
        فخمس نداءات متتالية = ١٠ ثواني انتظار. مع بعض = رحلة واحدة. */
     const soft = function (pr) { return pr.catch(function () { return null; }); };
     const res = await Promise.all([
-      api("bootstrap"),
+      api("bootstrap", {}, { fresh: true }),
       soft(api("listApplications")),
       soft(api("getPendingUsers", {})),
       soft(api("overview"))
