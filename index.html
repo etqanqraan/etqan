@@ -13,6 +13,23 @@
 <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
 <link rel="apple-touch-icon" sizes="512x512" href="assets/icon-512.png" />
 <link rel="manifest" href="manifest.webmanifest" />
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  /* إشعارات الموبايل: OneSignal. الملف بتاعها في /etqan/push/ عشان مايتعارضش
+     مع ملف التشغيل من غير نت بتاعنا. */
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function (OneSignal) {
+    try {
+      await OneSignal.init({
+        appId: "73648ea3-35d4-469e-963e-c9130c7a1e7b",
+        serviceWorkerPath: "etqan/push/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/etqan/push/" },
+        notifyButton: { enable: false },
+        allowLocalhostAsSecureOrigin: false
+      });
+    } catch (e) { /* لو فشل، باقي المنصة بتشتغل عادي */ }
+  });
+</script>
 <meta name="theme-color" content="#14503c" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="إتقان" />
@@ -4047,6 +4064,7 @@ async function boot() {
       /* الحلقات بتتحمّل من جديد بعد تحديث الحساب: قبل كده كانت بتفضل على
          نسخة قديمة من غير الحلقة، فالطالب يشوف «مفيش حلقات» وهو متسجل. */
       state.myCirclesLoaded = false;
+      try { pushPush(function (o) { if (state.user && state.user.id) o.login(String(state.user.id)); }); } catch (e) {}
       const wantView = currentView();
       if (wantView !== state.view) go(wantView); else render(state.view);
     }
@@ -5661,6 +5679,8 @@ function renderAccount() {
   html += '<div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;">' +
     '<button class="btn btn-line" type="button" onclick="openLogin()">تبديل الحساب</button>' +
     '<button class="btn btn-line hidden" type="button" data-install onclick="doInstall()">تنزيل التطبيق على الجهاز</button>' +
+    '<button class="btn btn-line" type="button" onclick="enablePush()">تشغيل إشعارات الموبايل</button>' +
+    '<div class="muted tiny" style="text-align:center;">' + esc(pushStatusText()) + '</div>' +
     '<button class="btn btn-danger" onclick="confirmLogout()">تسجيل خروج</button></div>';
   html += '<div class="login-foot">إتقان — الإصدار الأول</div>';
 
@@ -8408,6 +8428,39 @@ async function loadStaff(force) {
 
 /* ══════════════ محادثة الحلقة + غرفة التسميع ══════════════ */
 const CHAT = { circleId: "", timer: null, busy: false };
+
+/* ══════════════ إشعارات الموبايل ══════════════ */
+function pushPush(fn) {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(fn);
+}
+function enablePush() {
+  if (!("Notification" in window)) {
+    toast("المتصفح ده مش بيدعم الإشعارات", "err");
+    return;
+  }
+  if (!isStandalone() && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    toast("على الآيفون: ضيف المنصة على الشاشة الرئيسية الأول، وبعدها افتحها من الأيقونة وشغّل الإشعارات.");
+    return;
+  }
+  pushPush(async function (OneSignal) {
+    try {
+      await OneSignal.Notifications.requestPermission();
+      const ok = OneSignal.Notifications.permission;
+      if (ok && state.user && state.user.id) { try { await OneSignal.login(String(state.user.id)); } catch (e) {} }
+      toast(ok ? "تم تشغيل الإشعارات" : "الإشعارات مقفولة من إعدادات المتصفح");
+      try { renderAccount(); } catch (e) {}
+    } catch (e) { toast("تعذر تشغيل الإشعارات", "err"); }
+  });
+}
+function pushStatusText() {
+  try {
+    if (!("Notification" in window)) return "المتصفح مش بيدعم الإشعارات";
+    if (Notification.permission === "granted") return "الإشعارات شغالة";
+    if (Notification.permission === "denied") return "الإشعارات مقفولة من إعدادات المتصفح";
+    return "الإشعارات مشغّلة؟ شغّلها عشان يوصلك التنبيه وانت مش فاتح المنصة";
+  } catch (e) { return ""; }
+}
 
 function openChat(circleId, name) {
   CHAT.circleId = String(circleId || "");
