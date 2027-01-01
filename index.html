@@ -2194,10 +2194,12 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 .chat-field { flex: 1; border: 1px solid var(--line); background: #F7F5EE; border-radius: 22px; padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; }
 .chat-ico { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #F0EDE2; font-size: 19px; cursor: pointer; flex: 0 0 auto; }
 .chat-send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: 15px; cursor: pointer; flex: 0 0 auto; }
-.emoji-panel { background: #fff; border-top: 1px solid rgba(20,80,60,.1); max-height: 34vh; overflow-y: auto; padding: 8px; flex: 0 0 auto; }
+.emoji-panel { background: #fff; border-top: 1px solid rgba(20,80,60,.1); max-height: 30vh; overflow-y: auto; padding: 8px; flex: 0 0 auto; }
 .emoji-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .emoji-tab { border: 0; background: #F0EDE2; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
 .emoji-tab.on { background: var(--green); color: #fff; }
+.emoji-tab.close { background: #fff; border: 1px solid var(--line); }
+.chat-ico.on { background: var(--green); }
 .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
 .emoji-grid button { border: 0; background: none; font-size: 22px; padding: 5px 0; cursor: pointer; border-radius: 8px; }
 .emoji-grid button:active { background: #F0EDE2; }
@@ -8481,6 +8483,8 @@ async function loadStaff(force) {
 
 /* ══════════════ محادثة الحلقة + غرفة التسميع ══════════════ */
 const CHAT = { circleId: "", timer: null, busy: false, lastReadAt: 0, lastTypingAt: 0 };
+/* الإشعارات موقوفة مؤقتًا بقرار المدير، فالسطر بتاعها مخفي ومش بيتبعت إشعار. */
+const PUSH_UI_ON = false;
 
 /* ══════════════ إشعارات الموبايل ══════════════ */
 function pushPush(fn) {
@@ -8559,7 +8563,7 @@ function openChat(circleId, name) {
           '<span>إشعار على الموبايل لكل طالب في الحلقة</span></label>' +
         '<div id="emojiPanel" class="emoji-panel hidden"></div>' +
         '<div class="chat-input">' +
-          '<button class="chat-ico" type="button" onclick="toggleEmoji()" aria-label="رموز">😊</button>' +
+          '<button class="chat-ico" id="chatEmojiBtn" type="button" onclick="toggleEmoji()" aria-label="رموز">😊</button>' +
           '<input id="chatText" class="chat-field" placeholder="اكتب رسالة…" />' +
           '<button class="chat-send" type="button" onclick="sendChatMsg()" aria-label="إرسال">➤</button>' +
         '</div>' +
@@ -8574,7 +8578,7 @@ function openChat(circleId, name) {
   el("chatTitle").textContent = "محادثة " + (name || "الحلقة");
   CHAT.lastReadAt = 0; CHAT.lastTypingAt = 0;
   const nrow = el("chatNotifyRow");
-  if (nrow) nrow.style.display = canNotifyCircle(CHAT.circleId) ? "flex" : "none";
+  if (nrow) nrow.style.display = (PUSH_UI_ON && canNotifyCircle(CHAT.circleId)) ? "flex" : "none";
   loadChat();
   clearInterval(CHAT.timer);
   CHAT.timer = setInterval(loadChat, 3500);
@@ -8632,14 +8636,14 @@ function chatLinkify(txt) {
 function markChatReadSoon() {
   if (!CHAT.circleId) return;
   const now = Date.now();
-  if (CHAT.lastReadAt && (now - CHAT.lastReadAt) < 12000) return;
+  if (CHAT.lastReadAt && (now - CHAT.lastReadAt) < 25000) return;
   CHAT.lastReadAt = now;
   api("markChatRead", { circleId: CHAT.circleId }).catch(function () {});
 }
 function sendTypingSoon() {
   if (!CHAT.circleId) return;
   const now = Date.now();
-  if (CHAT.lastTypingAt && (now - CHAT.lastTypingAt) < 4000) return;
+  if (CHAT.lastTypingAt && (now - CHAT.lastTypingAt) < 6000) return;
   CHAT.lastTypingAt = now;
   api("setTyping", { circleId: CHAT.circleId }).catch(function () {});
 }
@@ -8702,8 +8706,21 @@ let EMOJI_TAB = 0;
 function toggleEmoji() {
   const p = el("emojiPanel");
   if (!p) return;
-  if (p.classList.contains("hidden")) { renderEmojiPanel(EMOJI_TAB); p.classList.remove("hidden"); }
-  else p.classList.add("hidden");
+  const btn = el("chatEmojiBtn");
+  if (p.classList.contains("hidden")) {
+    renderEmojiPanel(EMOJI_TAB);
+    p.classList.remove("hidden");
+    if (btn) btn.classList.add("on");
+  } else {
+    p.classList.add("hidden");
+    if (btn) btn.classList.remove("on");
+  }
+}
+function closeEmoji() {
+  const p = el("emojiPanel");
+  if (p) p.classList.add("hidden");
+  const btn = el("chatEmojiBtn");
+  if (btn) btn.classList.remove("on");
 }
 function renderEmojiPanel(idx) {
   EMOJI_TAB = idx;
@@ -8717,7 +8734,9 @@ function renderEmojiPanel(idx) {
     const act = tab.stickers ? 'sendSticker(this.dataset.e)' : 'insertEmoji(this.dataset.e)';
     return '<button type="button" data-e="' + esc(e) + '" onclick="' + act + '">' + esc(e) + '</button>';
   }).join("");
-  p.innerHTML = '<div class="emoji-tabs">' + tabs + '</div><div class="emoji-grid' + (tab.stickers ? " stickers" : "") + '">' + grid + '</div>';
+  p.innerHTML = '<div class="emoji-tabs">' + tabs +
+    '<button class="emoji-tab close" type="button" onclick="closeEmoji()" style="margin-inline-start:auto;">إغلاق ×</button>' +
+    '</div><div class="emoji-grid' + (tab.stickers ? " stickers" : "") + '">' + grid + '</div>';
 }
 function insertEmoji(e) {
   const t = el("chatText");
@@ -8733,7 +8752,7 @@ async function sendSticker(e) {
   if (!CHAT.circleId) return;
   try {
     await api("sendChat", { circleId: CHAT.circleId, body: e, notify: false });
-    const p = el("emojiPanel"); if (p) p.classList.add("hidden");
+    closeEmoji();
     await loadChat();
   } catch (err) { toast(err.message || "تعذر الإرسال", "err"); }
 }
@@ -8751,10 +8770,10 @@ async function sendChatMsg() {
   const t = el("chatText");
   const body = t ? String(t.value || "").trim() : "";
   if (!body || !CHAT.circleId) return;
-  const notify = Boolean(el("chatNotify") && el("chatNotify").checked && canNotifyCircle(CHAT.circleId));
+  const notify = Boolean(PUSH_UI_ON && el("chatNotify") && el("chatNotify").checked && canNotifyCircle(CHAT.circleId));
   t.value = "";
   pushLocalMessage(body);
-  const ep = el("emojiPanel"); if (ep) ep.classList.add("hidden");
+  closeEmoji();
   try {
     const r = await api("sendChat", { circleId: CHAT.circleId, body: body, notify: notify });
     await loadChat();
