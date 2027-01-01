@@ -3831,7 +3831,7 @@ async function doLogin(ev) {
   try {
     const data = await api("login", { identifier: id, password: pass, date: todayISO() });
     state.token = data.token || "";
-    state.user = data.user || null;
+    state.user = normalizeMe(data.user || null);
     state.record = data.currentRecord || null;
     state.history = Array.isArray(data.history) ? data.history : [];
     state.summary = data.summary || null;
@@ -4037,7 +4037,7 @@ async function boot() {
   try {
     const me = await api("me");
     if (me && me.user) {
-      state.user = me.user;
+      state.user = normalizeMe(me.user);
       state.actions = Array.isArray(me.actions) ? me.actions : [];
       save(STORE.user, state.user);
       accountRemember();
@@ -5722,7 +5722,7 @@ function loadMyCircles() {
 
 function myCircleCardHTML() {
   if (!state.myCirclesLoaded) loadMyCircles();
-  const ids = ((state.user || {}).enrolledCircleIds || []).map(String);
+  const ids = listOf((state.user || {}).enrolledCircleIds || (state.user || {}).enrolled_circle_ids);
   const mine = (state.myCircles || []).filter(function (c) { return ids.indexOf(String(c.id)) !== -1; });
   let h = '<div class="section-title"><h2>حلقتي</h2></div>';
   if (mine.length) {
@@ -8472,23 +8472,82 @@ async function sendChatMsg() {
 
 /* غرفة تسميع جديدة كل مرة: جيتسي بيدي 95 دقيقة للمكالمة والاسم القديم ما ينفعش يتعاد،
    فالمنصة تولّد اسم جديد، وتفتحه في تاب لوحده، وتبعت اللينك في محادثة الحلقة. */
+/* مضيف الغرفة. meet.jit.si بيرجّع 502 على إنشاء الغرف دلوقتي،
+   فبنستخدم نسخة عامة تانية من جيتسي. لو حصلت مشكلة تانية بنغيّر السطر ده بس. */
+const CALL_HOST = "https://meet.ffmuc.net";
+const CALL_MINUTES = 95;
+const CALL_KEY = "itqan_calls";
+
+function callsAll() { try { return JSON.parse(localStorage.getItem(CALL_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function callsSave(o) { try { localStorage.setItem(CALL_KEY, JSON.stringify(o || {})); } catch (e) {} }
+/* الغرفة بتفضل شغالة ساعة ونص من أول ما تفتح. الضغط تاني بيدخلك نفس الغرفة
+   مش بيفتح واحدة جديدة، لحد ما الوقت يخلص أو تنهيها بنفسك. */
+function activeCall(circleId) {
+  const rec = callsAll()[String(circleId)];
+  if (!rec || !rec.url) return null;
+  const age = Date.now() - Number(rec.startedAt || 0);
+  if (age > CALL_MINUTES * 60000) return null;
+  return { url: rec.url, startedAt: Number(rec.startedAt || 0), minutes: Math.floor(age / 60000) };
+}
+function callLabel(circleId) {
+  const a = activeCall(circleId);
+  return a ? "ادخل غرفة التسميع · " + a.minutes + " د" : "ابدأ تسميع";
+}
+function endCall(circleId) {
+  const all = callsAll();
+  delete all[String(circleId)];
+  callsSave(all);
+  try { staffHome(el("view-staff")); } catch (e) {}
+  toast("اتقفلت الغرفة. الضغط على ابدأ تسميع هيفتح واحدة جديدة.");
+}
 function startCall(circleId, name) {
-  const id = String(circleId || "").replace(/[^a-zA-Z0-9]/g, "").slice(-6) || "room";
+  const cid = String(circleId || "");
+  if (!cid) return;
+  const live = activeCall(cid);
+  if (live) {
+    try { window.open(live.url, "_blank", "noopener"); } catch (e) {}
+    try { if (navigator.clipboard) navigator.clipboard.writeText(live.url); } catch (e) {}
+    toast("الغرفة مفتوحة من " + live.minutes + " دقيقة، دخلتك عليها ونفس اللينك اتحفظ.");
+    return;
+  }
+  const id = cid.replace(/[^a-zA-Z0-9]/g, "").slice(-6) || "room";
   const rnd = Math.random().toString(36).slice(2, 7);
-  const room = "etqan-" + id + "-" + rnd;
-  const url = "https://meet.jit.si/" + room;
+  const url = CALL_HOST + "/etqan-" + id + "-" + rnd;
+  const all = callsAll();
+  all[cid] = { url: url, startedAt: Date.now() };
+  callsSave(all);
   try { window.open(url, "_blank", "noopener"); } catch (e) {}
   try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
-  toast("اتفتحت غرفة التسميع، واللينك اتحفظ. ابعت اللينك للطلاب.");
-  if (circleId) {
-    api("sendChat", { circleId: String(circleId), body: "غرفة التسميع النهارده: " + url })
-      .then(function () { if (CHAT.circleId) loadChat(); })
-      .catch(function () {});
-  }
+  toast("اتفتحت غرفة التسميع، واللينك اتحفظ. هتفضل شغالة ساعة ونص.");
+  api("sendChat", { circleId: cid, body: "بدأ التسميع — غرفة الحلقة: " + url })
+    .then(function () { if (CHAT.circleId) loadChat(); })
+    .catch(function () {});
+  try { staffHome(el("view-staff")); } catch (e) {}
 }
 
 /* نطاق العمل: لو المدير حدّد للمختبر أو المتابع مسارًا واحدًا، ما يشوفش طلاب المسار التاني.
    النطاق بيتخزن في نفس صلاحيات الشخص (permissionGrants) باسم scope_<track>. */
+/* الرد بيوصل أحيانًا بأسماء حقول الشيت (enrolled_circle_ids) وأحيانًا بالشكل اللي الكود بيقراه
+   (enrolledCircleIds). من غير التوحيد ده الطالب بيشوف «لم تُسجَّل في حلقة» وهو متسجل. */
+function listOf(v) {
+  if (Array.isArray(v)) return v.map(String).filter(Boolean);
+  return String(v == null ? "" : v).split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function normalizeMe(u) {
+  if (!u) return u;
+  const o = Object.assign({}, u);
+  if (o.enrolledCircleIds === undefined) o.enrolledCircleIds = listOf(o.enrolled_circle_ids);
+  else o.enrolledCircleIds = listOf(o.enrolledCircleIds);
+  if (o.teacherCircleIds === undefined) o.teacherCircleIds = listOf(o.teacher_circle_ids);
+  else o.teacherCircleIds = listOf(o.teacherCircleIds);
+  if (!o.studentCode && o.student_code) o.studentCode = o.student_code;
+  if (o.permissionGrants === undefined) o.permissionGrants = listOf(o.permission_grants);
+  else o.permissionGrants = listOf(o.permissionGrants);
+  if (o.permissionRevokes === undefined) o.permissionRevokes = listOf(o.permission_revokes);
+  else o.permissionRevokes = listOf(o.permissionRevokes);
+  return o;
+}
+
 function myTrackScope() {
   const g = (state.user && (state.user.permissionGrants || state.user.permission_grants)) || [];
   const arr = Array.isArray(g) ? g : String(g).split(",");
@@ -8652,7 +8711,8 @@ function staffTeacher(box) {
         return '<div class="chat-line"><div class="chat-line-t">' + esc(c.name || "حلقة") + '</div>' +
           '<div class="chat-line-b">' +
             '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="openChat(this.dataset.cid, this.dataset.cname)">المحادثة</button>' +
-            '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="startCall(this.dataset.cid, this.dataset.cname)">ابدأ تسميع</button>' +
+            '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" data-cname="' + esc(c.name || "") + '" onclick="startCall(this.dataset.cid, this.dataset.cname)">' + esc(callLabel(c.id)) + '</button>' +
+            (activeCall(c.id) ? '<button class="btn-mini" type="button" data-cid="' + esc(c.id) + '" onclick="endCall(this.dataset.cid)">إنهاء</button>' : '') +
           '</div></div>';
       }).join("") + '</div>';
   }
