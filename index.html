@@ -2125,6 +2125,8 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
 }
 
 
+.saved-empty { font-size: 12.5px; line-height: 1.8; color: #6b7a72; background: #F6F4EC; border: 1px dashed #DCD3BE; border-radius: 12px; padding: 10px 12px; }
+.saved-add { width: 100%; background: #fff; color: #14503c; border: 1.5px dashed #9DB7A8; border-radius: 12px; padding: 9px 12px; font: inherit; font-weight: 700; cursor: pointer; }
 /* حسابات متعددة على نفس الجهاز + زرار تنزيل التطبيق */
 .saved-acc { margin: 2px 0 14px; display: flex; flex-direction: column; gap: 8px; }
 .saved-acc-row { display: flex; gap: 8px; align-items: stretch; }
@@ -2474,6 +2476,9 @@ body.nav-hidden #appView { padding-inline-start: 0 !important; }
           <span><b>إتقان</b><i>لتحفيظ القرآن الكريم</i></span>
         </a>
         <div class="app-tools">
+          <button class="bell-btn hidden" id="installHdrBtn" type="button" data-install onclick="doInstall()" aria-label="تنزيل التطبيق على الجهاز">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8.2 10.4 12 14.2l3.8-3.8"/><path d="M5 19h14"/></svg>
+          </button>
           <div class="lang-switch" role="group" aria-label="اللغة">
             <button type="button" data-lang-btn="ar" onclick="setLang('ar')">ع</button>
             <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
@@ -3595,20 +3600,37 @@ function paintAccounts() {
   const box = el("savedAccounts");
   if (!box) return;
   const cur = state.user && state.user.id ? String(state.user.id) : "";
-  const list = accountsAll().filter(function (a) { return String(a.id) !== cur; });
-  if (!list.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const all = accountsAll();
+  const list = all.filter(function (a) { return String(a.id) !== cur; });
+  let html = "";
+  if (list.length) {
+    html += '<div class="muted tiny">حسابات محفوظة على هذا الجهاز</div>' +
+      list.map(function (a) {
+        const id = String(a.id).replace(/[^0-9A-Za-z_-]/g, "");
+        return '<div class="saved-acc-row">' +
+          '<button type="button" class="saved-acc-go" onclick="accountSwitch(\'' + id + '\')">' +
+            '<b>' + esc(a.name || "حساب") + '</b>' +
+            '<span>' + esc(a.role || "") + (a.code ? " · " + esc(a.code) : "") + '</span>' +
+          '</button>' +
+          '<button type="button" class="saved-acc-x" aria-label="حذف الحساب من الجهاز" onclick="accountForget(\'' + id + '\')">×</button>' +
+        '</div>';
+      }).join("");
+  } else {
+    html += '<div class="saved-empty">لا يوجد حساب آخر محفوظ على هذا الجهاز. سجّل دخول بحساب تاني وهو هيتحفظ هنا، والتبديل بينهم بيبقى بضغطة.</div>';
+  }
+  if (all.length >= 5) {
+    html += '<div class="muted tiny">وصلت للحد الأقصى: 5 حسابات على الجهاز. امسح حساب بالضرب على × عشان تضيف غيره.</div>';
+  } else {
+    html += '<button type="button" class="saved-add" onclick="focusAddAccount()">+ إضافة حساب آخر</button>';
+  }
+  box.innerHTML = html;
   box.classList.remove("hidden");
-  box.innerHTML = '<div class="muted tiny">حسابات محفوظة على هذا الجهاز</div>' +
-    list.map(function (a) {
-      const id = String(a.id).replace(/[^0-9A-Za-z_-]/g, "");
-      return '<div class="saved-acc-row">' +
-        '<button type="button" class="saved-acc-go" onclick="accountSwitch(\'' + id + '\')">' +
-          '<b>' + esc(a.name || "حساب") + '</b>' +
-          '<span>' + esc(a.role || "") + (a.code ? " · " + esc(a.code) : "") + '</span>' +
-        '</button>' +
-        '<button type="button" class="saved-acc-x" aria-label="حذف الحساب من الجهاز" onclick="accountForget(\'' + id + '\')">×</button>' +
-      '</div>';
-    }).join("");
+}
+function focusAddAccount() {
+  const i = el("loginId");
+  if (!i) return;
+  try { i.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+  setTimeout(function () { try { i.focus(); } catch (e) {} }, 120);
 }
 
 /* ══════════════ تنزيل التطبيق على الجهاز ══════════════
@@ -3977,6 +3999,19 @@ async function boot() {
   if (myQueue().length) flushQueue(true);
   loadNotifications();
   offlineHint();
+  installNudge();
+}
+
+/* تذكير بالتثبيت من وقت للتانى: مرة كل 3 أيام، وبس لو المنصة مفتوحة من المتصفح. */
+function installNudge() {
+  if (isStandalone()) return;
+  let last = 0;
+  try { last = Number(localStorage.getItem("itqan_install_nudge") || 0); } catch (e) {}
+  if (last && (Date.now() - last) < 3 * 24 * 60 * 60 * 1000) return;
+  try { localStorage.setItem("itqan_install_nudge", String(Date.now())); } catch (e) {}
+  setTimeout(function () {
+    toast("ثبّت إتقان على جهازك: بيفتح أسرع، وبيفتح من غير نت، وبيبقى ليه أيقونة على الشاشة.");
+  }, 2500);
 }
 
 /* أوفلاين: البيانات نفسها مستحيل تيجي من الشيت من غير نت، فبنقول له بصراحة
