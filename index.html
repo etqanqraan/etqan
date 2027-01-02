@@ -4926,6 +4926,19 @@ function myRank() {
 
 /* اختبار الطالب: قسم ثابت تحت «حلقتي». بنحفظ آخر شكل رُسم عشان أي إعادة رسم ما تمسحهوش. */
 const MYEXAM = { at: 0, html: "" };
+const NOM_LABELS = {
+  pending: "مرشّح للاختبار",
+  accepted: "جارٍ الاختبار",
+  done: "تم الاختبار",
+  cancelled: "اتلغى",
+  postponed: "اتأجل"
+};
+function nomLabel(st) { return NOM_LABELS[st] || "مرشّح للاختبار"; }
+function nomDate(iso) {
+  const d = String(iso || "").slice(0, 10);
+  if (!d) return "";
+  try { return prettyDate(d); } catch (e) { return d; }
+}
 function myExamHTML() {
   const head = '<div class="section-title"><h2>الاختبارات</h2></div>';
   if (MYEXAM.html) return head + MYEXAM.html;
@@ -4935,6 +4948,24 @@ function paintMyExam() {
   const box = el("myExamCard");
   if (box) box.innerHTML = myExamHTML();
 }
+function examHistoryHTML(list) {
+  if (!list || !list.length) return "";
+  let h = '<div class="muted tiny" style="margin:14px 2px 6px;">آخر الاختبارات</div>';
+  list.forEach(function (n) {
+    const st = String(n.status || "");
+    const tone = st === "done" ? (n.resultPassed === false ? "off" : "gold") : "off";
+    const bits = [];
+    if (st === "done" && n.resultScore !== null && n.resultScore !== undefined) bits.push("الدرجة " + n.resultScore);
+    if (n.statusNote) bits.push(n.statusNote);
+    if (n.closedAt || n.nominatedAt) bits.push(nomDate(n.closedAt || n.nominatedAt));
+    h += '<div class="card" style="padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+      '<div><div style="font-weight:700;font-size:13.5px;">' + esc(nomLabel(st)) + '</div>' +
+      '<div class="muted tiny" style="margin-top:3px;">' + esc(bits.filter(Boolean).join(" · ")) + '</div></div>' +
+      (st === "done" ? '<span class="pill ' + tone + '">' + (n.resultPassed === false ? "يحتاج مراجعة" : "ناجح") + '</span>' : '<span class="pill ' + tone + '">' + esc(nomLabel(st)) + '</span>') +
+      '</div>';
+  });
+  return h;
+}
 async function loadMyExam(force) {
   const now = Date.now();
   if (!force && MYEXAM.at && (now - MYEXAM.at) < 30000) { paintMyExam(); return; }
@@ -4943,22 +4974,28 @@ async function loadMyExam(force) {
   try {
     const r = await api("getMyExam", {}, { fresh: true });
     const ex = r && r.exam;
+    const hist = examHistoryHTML((r && r.history) || []);
     if (!ex) {
-      MYEXAM.html = '<div class="card" style="padding:14px 16px;"><div class="muted tiny">مفيش اختبار مرشّح له دلوقتي.</div></div>';
+      MYEXAM.html = '<div class="card" style="padding:14px 16px;"><div class="muted tiny">مفيش اختبار مرشّح له دلوقتي.</div></div>' + hist;
       paintMyExam();
       return;
     }
     const key = (r && r.roomKey) || ("exam-" + String((state.user || {}).id || ""));
     const live = activeCall(key);
+    const st = String(ex.status || "pending");
     MYEXAM.html = '<div class="card" style="padding:14px 16px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
-        '<div style="font-weight:800;color:var(--green);font-size:15px;">اختبارك</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+          '<div style="font-weight:800;color:var(--green);font-size:15px;">اختبارك</div>' +
+          '<span class="pill gold">' + esc(nomLabel(st)) + '</span>' +
+        '</div>' +
         '<div class="muted tiny" style="margin-top:4px;">' + (ex.testerName ? 'المختبر: ' + esc(ex.testerName) : 'المختبر: لسه ماتحددش') + '</div>' +
+        (ex.nominatedByName ? '<div class="muted tiny" style="margin-top:2px;">رشّحه: ' + esc(ex.nominatedByName) + '</div>' : '') +
         (ex.note ? '<div class="muted tiny" style="margin-top:6px;line-height:1.8;">ملاحظة: ' + esc(ex.note) + '</div>' : '') +
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
           '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="openChat(this.dataset.k, \'غرفة الاختبار\')">محادثة المختبر</button>' +
           '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="joinCircleCall(this.dataset.k)">' + (live ? 'ادخل غرفة الاختبار' : 'غرفة الاختبار') + '</button>' +
         '</div>' +
-      '</div>';
+      '</div>' + hist;
     paintMyExam();
   } catch (e) {
     MYEXAM.html = '<div class="card" style="padding:14px 16px;"><div class="muted tiny">تعذر تحميل الاختبارات: ' + esc(e.message || "خطأ") + '</div></div>';
@@ -10238,12 +10275,33 @@ async function loadNominations() {
             '<button class="btn-mini" type="button" data-k="' + esc("exam-" + n.studentId) + '" data-n="' + esc(n.studentName || "") + '" onclick="openChat(this.dataset.k, this.dataset.n)">محادثة</button>' +
             '<button class="btn-mini" type="button" data-k="' + esc("exam-" + n.studentId) + '" onclick="startCall(this.dataset.k)">' + esc(callLabel("exam-" + n.studentId)) + '</button>' +
             (activeCall("exam-" + n.studentId) ? '<button class="btn-mini" type="button" data-k="' + esc("exam-" + n.studentId) + '" onclick="endCall(this.dataset.k)">إنهاء</button>' : '') +
+            '<button class="btn-mini" type="button" data-id="' + esc(n.id) + '" onclick="nomPostpone(this.dataset.id)">تأجيل</button>' +
+            '<button class="btn-mini" type="button" data-id="' + esc(n.id) + '" onclick="nomCancel(this.dataset.id)">إلغاء</button>' +
           '</div>' +
         '</div>' +
         (n.note ? '<div class="muted tiny" style="margin-top:6px;line-height:1.8;">' + esc(n.note) + '</div>' : '') +
         '</div>';
     }).join("");
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message || "تعذر تحميل المرشّحين") + '</div>'; }
+}
+async function nomPostpone(id) {
+  if (!id) return;
+  let why = "";
+  try { why = window.prompt("سبب التأجيل (اختياري)") || ""; } catch (e) { why = ""; }
+  try {
+    await api("postponeNomination", { id: id, note: why }, { fresh: true });
+    toast("اتأجل، والطالب هيشوفه");
+    loadNominations();
+  } catch (e) { toast(e.message || "تعذر التأجيل", "err"); }
+}
+async function nomCancel(id) {
+  if (!id) return;
+  if (!window.confirm("إلغاء الترشيح؟ الطالب هيشوف إنه اتلغى.")) return;
+  try {
+    await api("cancelNomination", { id: id }, { fresh: true });
+    toast("اتلغى الترشيح");
+    loadNominations();
+  } catch (e) { toast(e.message || "تعذر الإلغاء", "err"); }
 }
 function nomPickStudent(id) {
   EX.studentId = String(id || "");
