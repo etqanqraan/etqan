@@ -4924,27 +4924,33 @@ function myRank() {
   return null;
 }
 
-/* اختبار الطالب: قسم ثابت تحت «حلقتي». لو مترشح بيظهر، ولو لأ بيفضل فاضي برسالة. */
-const MYEXAM = { at: 0 };
-async function loadMyExam(force) {
-  const box = el("myExamCard");
-  if (!box) return;
-  const now = Date.now();
-  if (!force && MYEXAM.at && (now - MYEXAM.at) < 30000) return;
-  MYEXAM.at = now;
+/* اختبار الطالب: قسم ثابت تحت «حلقتي». بنحفظ آخر شكل رُسم عشان أي إعادة رسم ما تمسحهوش. */
+const MYEXAM = { at: 0, html: "" };
+function myExamHTML() {
   const head = '<div class="section-title"><h2>الاختبارات</h2></div>';
-  box.innerHTML = head + '<div class="empty">جاري التحميل…</div>';
+  if (MYEXAM.html) return head + MYEXAM.html;
+  return head + '<div class="empty">جاري التحميل…</div>';
+}
+function paintMyExam() {
+  const box = el("myExamCard");
+  if (box) box.innerHTML = myExamHTML();
+}
+async function loadMyExam(force) {
+  const now = Date.now();
+  if (!force && MYEXAM.at && (now - MYEXAM.at) < 30000) { paintMyExam(); return; }
+  MYEXAM.at = now;
+  paintMyExam();
   try {
     const r = await api("getMyExam", {}, { fresh: true });
     const ex = r && r.exam;
     if (!ex) {
-      box.innerHTML = head + '<div class="card" style="padding:14px 16px;"><div class="muted tiny">مفيش اختبار مرشّح له دلوقتي.</div></div>';
+      MYEXAM.html = '<div class="card" style="padding:14px 16px;"><div class="muted tiny">مفيش اختبار مرشّح له دلوقتي.</div></div>';
+      paintMyExam();
       return;
     }
     const key = (r && r.roomKey) || ("exam-" + String((state.user || {}).id || ""));
     const live = activeCall(key);
-    box.innerHTML = head +
-      '<div class="card" style="padding:14px 16px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
+    MYEXAM.html = '<div class="card" style="padding:14px 16px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
         '<div style="font-weight:800;color:var(--green);font-size:15px;">اختبارك</div>' +
         '<div class="muted tiny" style="margin-top:4px;">' + (ex.testerName ? 'المختبر: ' + esc(ex.testerName) : 'المختبر: لسه ماتحددش') + '</div>' +
         (ex.note ? '<div class="muted tiny" style="margin-top:6px;line-height:1.8;">ملاحظة: ' + esc(ex.note) + '</div>' : '') +
@@ -4953,8 +4959,10 @@ async function loadMyExam(force) {
           '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="joinCircleCall(this.dataset.k)">' + (live ? 'ادخل غرفة الاختبار' : 'غرفة الاختبار') + '</button>' +
         '</div>' +
       '</div>';
+    paintMyExam();
   } catch (e) {
-    box.innerHTML = head + '<div class="card" style="padding:14px 16px;"><div class="muted tiny">تعذر تحميل الاختبارات: ' + esc(e.message || "خطأ") + '</div></div>';
+    MYEXAM.html = '<div class="card" style="padding:14px 16px;"><div class="muted tiny">تعذر تحميل الاختبارات: ' + esc(e.message || "خطأ") + '</div></div>';
+    paintMyExam();
   }
 }
 
@@ -4992,7 +5000,7 @@ function renderHome() {
   '</div>';
 
   if (hasRole("student")) html += myCircleCardHTML();
-  if (hasRole("student")) html += '<div id="myExamCard"></div>';
+  if (hasRole("student")) html += '<div id="myExamCard">' + myExamHTML() + '</div>';
 
   html += '<div class="section-title"><h2>أرقامك</h2><span class="link" onclick="go(\'community\')">لوحة الشرف</span></div>';
   html += '<div class="stat-grid">' +
