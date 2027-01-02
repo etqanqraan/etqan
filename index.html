@@ -4924,7 +4924,7 @@ function myRank() {
   return null;
 }
 
-/* اختبار الطالب: بيظهر بس لما يكون له ترشيح مفتوح */
+/* اختبار الطالب: قسم ثابت تحت «حلقتي». لو مترشح بيظهر، ولو لأ بيفضل فاضي برسالة. */
 const MYEXAM = { at: 0 };
 async function loadMyExam(force) {
   const box = el("myExamCard");
@@ -4932,25 +4932,30 @@ async function loadMyExam(force) {
   const now = Date.now();
   if (!force && MYEXAM.at && (now - MYEXAM.at) < 30000) return;
   MYEXAM.at = now;
+  const head = '<div class="section-title"><h2>الاختبارات</h2></div>';
+  box.innerHTML = head + '<div class="empty">جاري التحميل…</div>';
   try {
     const r = await api("getMyExam", {}, { fresh: true });
     const ex = r && r.exam;
-    if (/[?&]dbg=1/.test(String(location.search || ""))) {
-      box.innerHTML = '<div class="card" style="margin-top:14px;font-size:11px;direction:ltr;text-align:left;word-break:break-all;">' +
-        esc(JSON.stringify({ userId: (state.user || {}).id, res: r })) + '</div>';
+    if (!ex) {
+      box.innerHTML = head + '<div class="card" style="padding:14px 16px;"><div class="muted tiny">مفيش اختبار مرشّح له دلوقتي.</div></div>';
+      return;
     }
-    if (!ex) { if (!/[?&]dbg=1/.test(String(location.search || ""))) box.innerHTML = ""; return; }
     const key = (r && r.roomKey) || ("exam-" + String((state.user || {}).id || ""));
     const live = activeCall(key);
-    box.innerHTML = '<div class="card" style="margin-top:14px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
-      '<div style="font-weight:800;color:var(--green);font-size:15px;">اختبارك</div>' +
-      '<div class="muted tiny" style="margin-top:4px;">' + (ex.testerName ? 'المختبر: ' + esc(ex.testerName) : 'المختبر: لسه ماتحددش') + '</div>' +
-      (ex.note ? '<div class="muted tiny" style="margin-top:6px;line-height:1.8;">ملاحظة: ' + esc(ex.note) + '</div>' : '') +
-      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
-        '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="openChat(this.dataset.k, \'غرفة الاختبار\')">محادثة المختبر</button>' +
-        '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="joinCircleCall(this.dataset.k)">' + (live ? 'ادخل غرفة الاختبار' : 'غرفة الاختبار') + '</button>' +
-      '</div></div>';
-  } catch (e) { box.innerHTML = ""; }
+    box.innerHTML = head +
+      '<div class="card" style="padding:14px 16px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
+        '<div style="font-weight:800;color:var(--green);font-size:15px;">اختبارك</div>' +
+        '<div class="muted tiny" style="margin-top:4px;">' + (ex.testerName ? 'المختبر: ' + esc(ex.testerName) : 'المختبر: لسه ماتحددش') + '</div>' +
+        (ex.note ? '<div class="muted tiny" style="margin-top:6px;line-height:1.8;">ملاحظة: ' + esc(ex.note) + '</div>' : '') +
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+          '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="openChat(this.dataset.k, \'غرفة الاختبار\')">محادثة المختبر</button>' +
+          '<button class="btn-mini" type="button" data-k="' + esc(key) + '" onclick="joinCircleCall(this.dataset.k)">' + (live ? 'ادخل غرفة الاختبار' : 'غرفة الاختبار') + '</button>' +
+        '</div>' +
+      '</div>';
+  } catch (e) {
+    box.innerHTML = head + '<div class="card" style="padding:14px 16px;"><div class="muted tiny">تعذر تحميل الاختبارات: ' + esc(e.message || "خطأ") + '</div></div>';
+  }
 }
 
 function renderHome() {
