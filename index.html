@@ -8649,7 +8649,7 @@ function openChat(circleId, name) {
   if (nrow) nrow.style.display = (PUSH_UI_ON && canNotifyCircle(CHAT.circleId)) ? "flex" : "none";
   loadChat();
   clearInterval(CHAT.timer);
-  CHAT.timer = setInterval(loadChat, 3500);
+  CHAT.timer = setInterval(function () { if (!document.hidden) loadChat(); }, 3500);
 }
 function closeChat() {
   const m = el("chatModal");
@@ -8662,13 +8662,18 @@ function closeChat() {
 async function loadChat() {
   if (!CHAT.circleId || CHAT.busy) return;
   CHAT.busy = true;
+  const openedFor = CHAT.circleId;
   try {
-    const r = await api("getChat", { circleId: CHAT.circleId });
+    const r = await api("getChat", { circleId: openedFor });
+    if (CHAT.circleId !== openedFor) { CHAT.busy = false; return; }
     paintChat((r && r.messages) || [], r || {});
     markChatReadSoon();
   } catch (e) {
     const b = el("chatBody");
-    if (b && !b.getAttribute("data-ok")) b.innerHTML = '<div class="empty">' + esc(e.message || "تعذر تحميل الرسائل") + '</div>';
+    if (b && !b.getAttribute("data-ok")) {
+      b.innerHTML = '<div class="empty">' + esc(e.message || "تعذر تحميل الرسائل") +
+        '<br><button class="btn-mini" type="button" style="margin-top:8px;" onclick="loadChat()">إعادة المحاولة</button></div>';
+    }
   }
   CHAT.busy = false;
 }
