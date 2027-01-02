@@ -4935,7 +4935,11 @@ async function loadMyExam(force) {
   try {
     const r = await api("getMyExam", {}, { fresh: true });
     const ex = r && r.exam;
-    if (!ex) { box.innerHTML = ""; return; }
+    if (/[?&]dbg=1/.test(String(location.search || ""))) {
+      box.innerHTML = '<div class="card" style="margin-top:14px;font-size:11px;direction:ltr;text-align:left;word-break:break-all;">' +
+        esc(JSON.stringify({ userId: (state.user || {}).id, res: r })) + '</div>';
+    }
+    if (!ex) { if (!/[?&]dbg=1/.test(String(location.search || ""))) box.innerHTML = ""; return; }
     const key = (r && r.roomKey) || ("exam-" + String((state.user || {}).id || ""));
     const live = activeCall(key);
     box.innerHTML = '<div class="card" style="margin-top:14px;border:1px solid #C9DFCF;background:#F3F8F5;">' +
